@@ -7,13 +7,15 @@ import RosterManager from "../components/RosterManager";
 import CompetitionManager from "../components/CompetitionManager";
 import ContentManager from "../components/ContentManager";
 import ExportButton from "../components/ExportButton";
-import { CalendarDays,Newspaper,LayoutDashboard,Flag } from "lucide-react";
+import { CalendarDays,Newspaper,LayoutDashboard,RefreshCw,ArrowRight } from "lucide-react";
+import { managedTournamentId } from "../utils/professional";
+import { statusText } from "../utils/navigation";
 
 const emptyForm={username:"",displayName:"",password:"",tournamentId:""};
 const inputClass="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 export default function AdminDashboard(){
   const {user,status,logout,refreshSession}=useAuth();
-  const {refresh:refreshPublic}=useTournament();
+  const {refresh:refreshPublic,selectedId:publicId}=useTournament();
   const [overview,setOverview]=useState(null);
   const [loading,setLoading]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -21,9 +23,7 @@ export default function AdminDashboard(){
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState(emptyForm);
   const [assign,setAssign]=useState({});
-  const [rosterId,setRosterId]=useState("");
-  const [competitionId,setCompetitionId]=useState("");
-  const [contentId,setContentId]=useState("");
+  const [requestedManagedId,setManagedId]=useState("");
   const [panel,setPanel]=useState("overview");
   const load=useCallback(async(signal)=>{
     if(!user)return;
@@ -63,8 +63,10 @@ export default function AdminDashboard(){
   const admin=user.role==="admin";
   const tournaments=overview?.tournaments||[];
   const users=overview?.users||[];
+  const managedId=managedTournamentId(tournaments,requestedManagedId,publicId);
+  const managed=tournaments.find(t=>t.id===managedId);
   const items=[["overview","Tổng quan",LayoutDashboard],["tournaments","Giải đấu",Trophy],["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper],...(admin?[["users","Tài khoản",ShieldCheck]]:[])];
-  function go(p,id){if(id){if(p==="roster")setRosterId(id);if(p==="competition")setCompetitionId(id);if(p==="content")setContentId(id);}setPanel(p);}
+  function go(p,id){if(id)setManagedId(id);setPanel(p);}
   return <main className="site-container py-6"><div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]"><aside className="site-surface p-3 lg:sticky lg:top-24"><p className="px-2 py-2 text-xs font-bold uppercase text-slate-500">Điều hành hệ thống</p><nav aria-label="Quản trị" className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">{items.map(([key,label,Icon])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>go(key)} className={"admin-nav "+(panel===key?"admin-nav-active":"")}><Icon size={17}/>{label}</button>)}</nav><a href="#/" className="mt-3 block px-2 text-xs font-bold text-pitch">← Trang công khai</a></aside><div className="min-w-0">
     <header className="home-hero rounded-xl p-6 text-white md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -74,15 +76,15 @@ export default function AdminDashboard(){
     </header>
     {error&&<p role="alert" className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
     {notice&&<p role="status" className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm font-bold text-green-800">{notice}</p>}
-    {panel==="overview"&&<><div className="mt-6 grid gap-4 sm:grid-cols-2">
+    {panel==="overview"&&<><section className="site-surface mt-5 p-4 sm:p-5"><div className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="font-extrabold text-navypro">Không gian điều hành</h2><label className="mt-3 block text-xs font-bold text-slate-600">Giải đang quản lý<select className="site-select mt-1.5 w-full" disabled={!tournaments.length||loading} value={managedId} onChange={e=>setManagedId(e.target.value)}>{!tournaments.length&&<option value="">Chưa có giải đấu</option>}{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label></div><button type="button" className="site-button site-button-secondary" disabled={loading} onClick={()=>load()}><RefreshCw size={16} className={loading?"animate-spin":""}/> Tải lại</button></div>{managed&&<><p className="mt-3 text-xs font-semibold text-slate-600">{statusText(managed.status)} · {managed.isPublished?"Đã công bố":"Chưa công bố"}{managed.isDemo?" · Minh họa":""}</p><div className="mt-4 grid gap-2 sm:grid-cols-3">{[["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper]].map(([id,label,Icon])=><button key={id} type="button" className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 p-3 text-left text-sm font-bold text-navypro hover:border-emerald-300 hover:bg-emerald-50" onClick={()=>go(id,managedId)}><Icon size={17} className="shrink-0 text-pitch"/><span className="min-w-0 flex-1">{label}</span><ArrowRight size={15} className="shrink-0 text-pitch"/></button>)}</div></>}{!managed&&!loading&&<p className="mt-3 text-sm text-slate-500">Chọn mục Giải đấu để tạo hoặc quản lý giải được phân công.</p>}</section><div className="mt-5 grid gap-4 sm:grid-cols-2">
       <div className="rounded-lg border bg-white p-5"><Trophy className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Giải đấu có quyền quản lý</p><p className="text-3xl font-black text-navypro">{overview?tournaments.length:"–"}</p></div>
       {admin&&<div className="rounded-lg border bg-white p-5"><Users className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Tài khoản hệ thống</p><p className="text-3xl font-black text-navypro">{overview?users.length:"–"}</p></div>}
     </div>
     <section className="site-surface mt-4 p-5"><h2 className="font-extrabold">Trạng thái giải đấu</h2>{[["draft","Nháp"],["registration","Mở đăng ký"],["in_progress","Đang thi đấu"],["completed","Đã kết thúc"]].map(([k,l])=>{const n=tournaments.filter(t=>t.status===k).length;return <div key={k} className="mt-3"><div className="flex justify-between text-sm"><span>{l}</span><b>{n}</b></div><div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-pitch" style={{width:100*n/Math.max(1,tournaments.length)+"%"}}/></div></div>})}<div className="mt-4 flex flex-wrap gap-2"><button className="site-button site-button-primary" onClick={()=>go("tournaments")}>Quản lý giải đấu</button><ExportButton name="giai-dau" rows={[["Tên giải","Mùa giải","Trạng thái","Địa điểm"],...tournaments.map(t=>[t.name,t.season,t.status,t.venue])]} /></div></section></>}
     {panel==="tournaments"&&<TournamentManager canMarkDemo={admin} onContent={id=>go("content",id)} tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} onRoster={id=>go("roster",id)} onCompetition={id=>go("competition",id)} /> }
-    {panel==="roster"&&<RosterManager tournaments={tournaments} selectedId={rosterId} onSelect={setRosterId}/>}
-    {panel==="competition"&&<CompetitionManager tournaments={tournaments} selectedId={competitionId} onSelect={setCompetitionId} onChanged={()=>load()}/>}
-    {panel==="content"&&<ContentManager tournaments={tournaments} selectedId={contentId} onSelect={setContentId}/>}
+    {panel==="roster"&&<RosterManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
+    {panel==="competition"&&<CompetitionManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId} onChanged={()=>load()}/>}
+    {panel==="content"&&<ContentManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
     {admin&&panel==="users"&&<>
       <section className="mt-6 rounded-lg border bg-white p-5">
         <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Tạo tài khoản ban tổ chức</h2>

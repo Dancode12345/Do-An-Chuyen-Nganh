@@ -252,3 +252,25 @@ button:disabled { cursor: not-allowed; }
 /* Transparent trophy branding */
 .site-brand-mark{width:48px;height:52px;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;overflow:visible;}
 .site-brand-mark img{width:100%;height:100%;object-fit:contain;}
+
+
+/* Professional content pages: input spacing, reading rhythm, print-only rules. */
+.portal-search{position:relative;display:block;min-width:0}
+.portal-search-input{display:block;width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:9px 38px 9px 38px;color:var(--fm-ink);font-size:13px;font-weight:400}
+.portal-search-input::-webkit-search-cancel-button{display:none}
+.portal-search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;pointer-events:none}
+.portal-search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;width:34px;height:34px;place-items:center;border-radius:7px;color:#475569}
+.portal-search-clear:hover{background:#f1f5f9}
+.article-copy{color:#334155;font-size:15px;line-height:1.85;overflow-wrap:anywhere}
+.article-copy p{margin:0 0 1rem;white-space:pre-wrap}
+.article-copy strong{font-weight:750;color:var(--fm-ink)}
+.regulation-print{display:none}
+@media print {
+ body:has(.regulation-page) .site-header,body:has(.regulation-page) .site-tournament-bar,body:has(.regulation-page) .site-footer,body:has(.regulation-page) .site-skip,body:has(.regulation-page) .regulation-screen{display:none!important}
+ body:has(.regulation-page),body:has(.regulation-page) #root{background:#fff!important;color:#111!important}
+ .regulation-page{padding:0!important;max-width:none!important}
+ .regulation-print{display:block;font-family:system-ui,sans-serif;font-size:11pt;line-height:1.6;color:#111}
+ .regulation-print h1{font-size:18pt;font-weight:bold;margin-bottom:8pt}
+ .regulation-print h2{font-size:13pt;font-weight:bold;margin:16pt 0 6pt;break-after:avoid}
+ .regulation-print p{white-space:pre-wrap;overflow-wrap:anywhere}
+}

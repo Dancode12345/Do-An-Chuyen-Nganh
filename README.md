@@ -98,3 +98,7 @@ Tải mã trang theo nhu cầu bằng React.lazy, bổ sung xuất lịch/kết 
 ## Khắc phục màn hình trắng khi khởi động
 
 Khôi phục import trực tiếp các trang React để ưu tiên tương thích, giữ nguyên chức năng đăng ký và ảnh tải lên. Bổ sung thông báo khởi tạo, bootstrap bắt lỗi tải module và ErrorBoundary cho toàn ứng dụng/trang. Nếu gặp lỗi, dừng máy chủ, npm run dev -- --force, mở trình duyệt thường tại http://127.0.0.1:5173/ và Ctrl+F5. Kiểm tra /api/status và Console nếu còn lỗi. Không seed lại DB; migration db:setup cần chạy một lần nếu chưa cập nhật cấu trúc giai đoạn 7.
+
+## Nâng cấp Professional — Trung tâm nội dung và thống kê
+
+Đồng bộ trang Tin tức, Điều lệ và Thống kê với design system navy/xanh sân cỏ; tìm không dấu, lọc chuyên mục, ngày mới/cũ, bài liên quan, sao chép liên kết và ảnh dự phòng nội bộ không phụ thuộc Unsplash. Điều lệ có tìm kiếm, mở/thu gọn, in toàn bộ văn bản đã công bố bằng hộp thoại trình duyệt (không cần thư viện PDF). Thống kê có tổng quan, bộ lọc cầu thủ/đội, đồng hạng, CSV, số liệu từ tỷ số/sự kiện đã kết thúc, cảnh báo biên bản thiếu. Quản trị dùng cùng giải đang chọn khi chuyển phân hệ; mặc định giải công khai nếu có quyền, nếu không chọn giải đầu tiên được phân công. Sửa khoảng cách icon ô tìm đội. Giữ logo cúp, schema, API, xác thực và npm run dev. Chạy npm run check và kiểm thử browser sau cập nhật.
