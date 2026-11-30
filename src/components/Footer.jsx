@@ -8,7 +8,7 @@ export default function Footer(){
   return <footer className="site-footer">
     <div className="site-container grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr_1fr] md:py-12">
       <div>
-        <a href="#/" className="flex items-center gap-3"><span className="site-brand-mark" aria-hidden="true"><img src="/brand-logo.webp" alt="" width={44} height={44}/></span><span className="max-w-[245px] text-base font-extrabold leading-snug text-white">Hệ thống quản lý giải bóng đá</span></a>
+        <a href="#/" className="flex items-center gap-3"><span className="site-brand-mark" aria-hidden="true"><img src="/brand-logo-transparent.webp" alt="" width={44} height={44}/></span><span className="max-w-[245px] text-base font-extrabold leading-snug text-white">Hệ thống quản lý giải bóng đá</span></a>
         <p className="mt-4 max-w-sm text-sm leading-7 text-slate-300">Theo dõi lịch thi đấu, kết quả, đội bóng và bảng xếp hạng. Hỗ trợ quản lý nhiều giải đấu trên cùng một nền tảng.</p>
       </div>
       <div>
