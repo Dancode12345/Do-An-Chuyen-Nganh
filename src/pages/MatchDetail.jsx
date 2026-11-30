@@ -23,14 +23,14 @@ export default function MatchDetail({ matchId }) {
   const starImage = match.starPlayer?.image || "/gallery/20nam.jpg";
   const playerImageFallback = "/gallery/20nam.jpg";
   const highlightVideoPath = match.highlightVideo || "";
-  const highlightVideo = highlightVideoPath.startsWith("/") ? highlightVideoPath : `/${highlightVideoPath}`;
+  const highlightVideo = !highlightVideoPath ? "" : highlightVideoPath.startsWith("/") ? highlightVideoPath : `/${highlightVideoPath}`;
 
   const formatScorerLabel = (scorer) => {
     const jersey = scorer.number != null ? ` (${scorer.number})` : "";
     const goalCount = Number(scorer.goals ?? 1);
     let goalSuffix = "";
 
-    if (scorer.goalType === "OG") {
+    if (["og", "phản lưới", "phản lưới nhà"].includes(String(scorer.goalType || "").toLowerCase())) {
       goalSuffix = " OG";
     } else if (goalCount > 1) {
       goalSuffix = ` x${goalCount}`;
@@ -187,7 +187,6 @@ export default function MatchDetail({ matchId }) {
                         crossOrigin="anonymous"
                       >
                         <source src={highlightVideo} type="video/mp4" />
-                        <track kind="captions" srcLang="vi" label="Phụ đề" src="" />
                         Trình duyệt của bạn không hỗ trợ phát video.
                       </video>
                     </div>

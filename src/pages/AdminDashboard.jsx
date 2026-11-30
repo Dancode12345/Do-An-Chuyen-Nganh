@@ -6,6 +6,7 @@ import { getTeam } from "../utils/standings";
 
 export default function AdminDashboard() {
   const { data, updateMatch, addNews, addTeam, addPlayer, updatePlayerStats, resetData } = useTournament();
+  const [notice, setNotice] = useState("");
   const [selectedMatch, setSelectedMatch] = useState(data.matches[0]?.id);
   const match = useMemo(() => data.matches.find((item) => item.id === selectedMatch) || data.matches[0], [data.matches, selectedMatch]);
   const [matchForm, setMatchForm] = useState(() => ({
@@ -14,7 +15,7 @@ export default function AdminDashboard() {
     awayScore: match?.awayScore ?? ""
   }));
   const [newsForm, setNewsForm] = useState({ title: "", content: "", imageUrl: "" });
-  const [teamForm, setTeamForm] = useState({ name: "", shortName: "", logo: "", color: "#17A964" });
+  const [teamForm, setTeamForm] = useState({ name: "", shortName: "", logo: "", color: "#17A964", group: "A" });
   const [playerForm, setPlayerForm] = useState({ teamId: data.teams[0]?.id, name: "", number: "", position: "Tiền đạo" });
 
   const syncMatch = (id) => {
@@ -25,7 +26,11 @@ export default function AdminDashboard() {
 
   const saveMatch = (event) => {
     event.preventDefault();
-    updateMatch(match.id, matchForm);
+    if (!match || !updateMatch(match.id, matchForm)) {
+      setNotice("Tỷ số phải là số nguyên không âm. Trận đang đá hoặc đã kết thúc cần đủ hai tỷ số.");
+      return;
+    }
+    setNotice("Đã lưu kết quả thử nghiệm trên trình duyệt.");
   };
 
   const saveNews = (event) => {
@@ -37,15 +42,28 @@ export default function AdminDashboard() {
 
   const saveTeam = (event) => {
     event.preventDefault();
-    if (!teamForm.name.trim() || !teamForm.shortName.trim()) return;
-    addTeam(teamForm);
-    setTeamForm({ name: "", shortName: "", logo: "", color: "#17A964" });
+    const name = teamForm.name.trim();
+    const shortName = teamForm.shortName.trim();
+    if (!name || !shortName) { setNotice("Vui lòng nhập tên đội và tên viết tắt."); return; }
+    const id = shortName.toLowerCase().replace(/\s+/g, "-");
+    if (data.teams.some(team => team.id.toLowerCase() === id || team.shortName.toLowerCase() === shortName.toLowerCase() || team.name.toLowerCase() === name.toLowerCase())) {
+      setNotice("Đội bóng đã tồn tại."); return;
+    }
+    addTeam({ ...teamForm, name, shortName });
+    setNotice("Đã thêm đội bóng thử nghiệm.");
+    setTeamForm({ name: "", shortName: "", logo: "", color: "#17A964", group: "A" });
   };
 
   const savePlayer = (event) => {
     event.preventDefault();
-    if (!playerForm.name.trim()) return;
-    addPlayer(playerForm.teamId, playerForm);
+    const team = data.teams.find(item => item.id === playerForm.teamId);
+    const number = Number(playerForm.number);
+    if (!team || !playerForm.name.trim() || playerForm.number.trim() === "" || !Number.isInteger(number) || number < 1 || number > 99) {
+      setNotice("Vui lòng chọn đội, nhập tên và số áo từ 1 đến 99."); return;
+    }
+    if (team.players.some(player => player.number === number)) { setNotice("Số áo đã tồn tại trong đội."); return; }
+    addPlayer(playerForm.teamId, { ...playerForm, name: playerForm.name.trim() });
+    setNotice("Đã thêm cầu thủ thử nghiệm.");
     setPlayerForm({ ...playerForm, name: "", number: "" });
   };
 
@@ -56,11 +74,13 @@ export default function AdminDashboard() {
           <p className="text-sm font-black uppercase text-pitch">BTC Dashboard</p>
           <h1 className="text-4xl font-black text-navypro">Trang quản trị giải đấu</h1>
         </div>
-        <button onClick={resetData} className="inline-flex items-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-black text-navypro">
+        <button onClick={() => { if (window.confirm("Khôi phục dữ liệu mẫu và xóa thay đổi thử nghiệm trên trình duyệt?")) { resetData(); setNotice("Đã khôi phục dữ liệu mẫu. Hãy chọn lại trận đấu để đồng bộ biểu mẫu."); } }} className="inline-flex items-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-black text-navypro">
           <RotateCcw size={16} /> Khôi phục dữ liệu mẫu
         </button>
       </div>
 
+      <p className="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Chế độ thử nghiệm local: dữ liệu chỉ lưu trên trình duyệt, chưa có cơ sở dữ liệu hoặc xác thực máy chủ.</p>
+      {notice && <p role="status" className="mt-3 rounded border bg-white p-3 text-sm font-bold text-navypro">{notice}</p>}
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_0.9fr]">
         <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-2xl font-black text-navypro">Cập nhật trận đấu</h2>
@@ -118,6 +138,11 @@ export default function AdminDashboard() {
             <Input label="Tên ngắn" value={teamForm.shortName} onChange={(value) => setTeamForm({ ...teamForm, shortName: value })} />
             <Input label="Logo URL" value={teamForm.logo} onChange={(value) => setTeamForm({ ...teamForm, logo: value })} />
             <Input label="Màu đội" type="color" value={teamForm.color} onChange={(value) => setTeamForm({ ...teamForm, color: value })} />
+            <label className="grid gap-2 text-sm font-bold text-slate-600">Bảng đấu
+              <select value={teamForm.group} onChange={event => setTeamForm({ ...teamForm, group: event.target.value })} className="rounded border border-slate-300 px-3 py-2">
+                <option value="A">Bảng A</option><option value="B">Bảng B</option>
+              </select>
+            </label>
             <button className="rounded bg-pitch px-4 py-2 text-sm font-black text-white md:col-span-2">Thêm đội</button>
           </form>
 

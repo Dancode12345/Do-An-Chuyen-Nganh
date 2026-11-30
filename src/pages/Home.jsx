@@ -21,20 +21,10 @@ export default function Home() {
     .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
     .find((match) => new Date(match.kickoff) >= now);
   const featuredMatch = liveMatch || upcomingMatch || data.matches.find((match) => match.hot) || nextMatch;
-  const featuredLabel = featuredMatch?.status === "live" ? "Trận đang diễn ra" : "Trận sắp diễn ra";
+  const featuredLabel = featuredMatch?.status === "live" ? "Trận đang diễn ra" : upcomingMatch ? "Trận sắp diễn ra" : "Trận đấu nổi bật";
 
-  // 🌟 KHỚP CHUẨN 100% THEO ẢNH MẪU ĐẦY ĐỦ ĐỘI CỦA BẠN
-  const groupAStandings = standings.filter(row => {
-    if (row.group) return row.group.toUpperCase() === "A";
-    const name = row.name?.toUpperCase() || "";
-    return name.includes("20") || name.includes("21") || name.includes("23") || name.includes("24") || name.includes("SADBOYS");
-  });
-
-  const groupBStandings = standings.filter(row => {
-    if (row.group) return row.group.toUpperCase() === "B";
-    const name = row.name?.toUpperCase() || "";
-    return name.includes("CỰU") || name.includes("22") || name.includes("Q10") || name.includes("XÂY DỰNG") || name.includes("15");
-  });
+  const groupAStandings = standings.filter(row => row.group === "A");
+  const groupBStandings = standings.filter(row => row.group === "B");
 
   return (
     // 🛡️ FIX CHÍ MẠNG: Thêm max-w-full và overflow-x-hidden để triệt tiêu hoàn toàn lỗi tràn mép phải trên điện thoại
@@ -61,10 +51,10 @@ export default function Home() {
               Cổng thông tin chính thức cho lịch thi đấu, kết quả, bảng xếp hạng, tin tức và thống kê cá nhân của giải.
             </p>
             
-            {featuredMatch && (
+            {upcomingMatch && !liveMatch && (
               <div className="mt-6 w-full max-w-xl">
                 <p className="mb-2 text-xs md:text-sm font-black uppercase text-limeflash tracking-wider">{featuredLabel}</p>
-                <Countdown target={featuredMatch.kickoff} />
+                <Countdown target={upcomingMatch.kickoff} />
               </div>
             )}
           </div>

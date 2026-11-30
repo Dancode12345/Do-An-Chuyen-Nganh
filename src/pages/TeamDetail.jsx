@@ -3,7 +3,8 @@ import { useTournament } from "../context/TournamentContext";
 
 export default function TeamDetail({ teamId }) {
   const { data } = useTournament();
-  const team = data.teams.find((item) => item.id === teamId) || data.teams[0];
+  const team = data.teams.find((item) => item.id === teamId);
+  if (!team) return <main className="mx-auto max-w-7xl px-4 py-10 text-center"><h1 className="text-2xl font-black text-navypro">Không tìm thấy đội bóng</h1><a href="#/teams" className="mt-4 inline-block text-pitch font-bold">Về danh sách đội</a></main>;
   const matches = data.matches.filter((match) => match.homeTeamId === team.id || match.awayTeamId === team.id);
 
   return (

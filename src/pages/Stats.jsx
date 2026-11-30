@@ -1,31 +1,10 @@
 import { useTournament } from "../context/TournamentContext";
+import { calculateScorers } from "../utils/standings";
 
 export default function Stats() {
   const { data } = useTournament();
 
-  const scorerMap = {};
-  data.matches.forEach((match) => {
-    match.scorers?.forEach((scorer) => {
-      const key = `${scorer.name.trim()}_${scorer.teamId}`;
-      const count = Number(scorer.goals ?? 1);
-      if (scorerMap[key]) {
-        scorerMap[key].goals += count;
-      } else {
-        const team = data.teams.find((item) => item.id === scorer.teamId);
-        scorerMap[key] = {
-          id: key,
-          name: scorer.name.trim(),
-          number: scorer.number ?? null,
-          team: team?.shortName || team?.name || "Đội bóng",
-          goals: count,
-          assists: 0,
-          position: "-",
-        };
-      }
-    });
-  });
-
-  const topScorers = Object.values(scorerMap).sort((a, b) => b.goals - a.goals).slice(0, 10);
+  const topScorers = calculateScorers(data.teams, data.matches).slice(0, 10);
   const topAssists = [];
 
   return (
@@ -45,6 +24,7 @@ function StatsList({ title, rows, field, suffix }) {
     <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-2xl font-black text-navypro">{title}</h2>
       <div className="mt-4 grid gap-3">
+        {rows.length === 0 && <p className="text-sm text-slate-500">Chưa có dữ liệu được xác nhận.</p>}
         {rows.map((player, index) => (
           <div key={player.id} className="grid grid-cols-[44px_1fr_auto] items-center gap-3 rounded bg-slate-50 p-3">
             <span className="grid h-9 w-9 place-items-center rounded bg-navypro text-sm font-black text-white">{index + 1}</span>

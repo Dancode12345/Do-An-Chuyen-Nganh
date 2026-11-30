@@ -17,26 +17,20 @@ export default function NewsDetail({ newsId }) {
     );
   }
 
-  // Hàm tự động biên dịch ký tự Markdown (** thành thẻ đậm, * thành thẻ nghiêng)
+  // Hiển thị Markdown đơn giản dưới dạng phần tử React, không chèn HTML thô.
   const renderFormattedContent = (text) => {
     if (!text) return null;
-    
-    return text.split("\n").map((paragraph, index) => {
-      // 1. Xử lý định dạng tô đậm **văn bản**
-      let formatted = paragraph.replace(/\*\*(.*?)\*\*/g, '<strong class="font-black text-slate-950">$1</strong>');
-      
-      // 2. Xử lý định dạng in nghiêng *văn bản*
-      formatted = formatted.replace(/\*(.*?)\*/g, '<em class="italic text-slate-900">$1</em>');
-
-      // Trả về từng đoạn văn đã được bọc thẻ p sạch sẽ
-      return (
-        <p 
-          key={index} 
-          className="mb-5 text-slate-800 text-base md:text-lg leading-relaxed font-normal tracking-wide text-justify"
-          dangerouslySetInnerHTML={{ __html: formatted }}
-        />
-      );
-    });
+    return text.split("\n").map((paragraph, index) => (
+      <p key={index} className="mb-5 text-slate-800 text-base md:text-lg leading-relaxed font-normal tracking-wide text-justify">
+        {paragraph.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, i) =>
+          part.startsWith("**") && part.endsWith("**")
+            ? <strong key={i} className="font-black text-slate-950">{part.slice(2, -2)}</strong>
+            : part.startsWith("*") && part.endsWith("*") && part.length > 1
+              ? <em key={i} className="italic text-slate-900">{part.slice(1, -1)}</em>
+              : part
+        )}
+      </p>
+    ));
   };
 
   return (

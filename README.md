@@ -1,38 +1,33 @@
 # HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ
 
-> Hệ thống trực tuyến chính thức phục vụ giải bóng đá truyền thống TN–HS–SV. Hệ thống hỗ trợ người xem theo dõi lịch thi đấu, kết quả, bảng xếp hạng realtime.
+Ứng dụng React + Vite + Tailwind CSS. Dữ liệu mẫu giải truyền thống TN–HS–SV mùa hè 2026 dùng để kiểm tra giao diện và nghiệp vụ.
 
----
+## Chạy dự án
 
-## 🚀 Tính Năng Nổi Bật
-
-### 📱 Giao Diện Người Xem
-* **Trang Chủ (Home):** Hiển thị banner giải đấu, đồng hồ đếm ngược đến trận đấu tiếp theo, bài viết sự kiện nổi bật và khu vực "Trận đấu HOT" (đang trực tiếp hoặc tâm điểm).
-* **Lịch Thi Đấu & Kết Quả:** Cập nhật trạng thái trận đấu trực quan (Chưa đá, Trực tiếp 🔴, Hết giờ).
-* **Bảng Xếp Hạng (Standings):** Tự động chia đều và hiển thị chuẩn xác 10 đội bóng chia làm 2 bảng đấu (Bảng A & Bảng B).
-* **Tin Tức & Sự Kiện:** Nơi cập nhật các thông báo khẩn cấp, hình ảnh bên lề giải đấu.
-* **Thống Kê Giải Đấu:** Danh sách ghi danh Vua phá lưới (Top Scorer) và Vua kiến tạo.
-* **Điều Lệ:** Hiển thị quy chế, luật thi đấu chính thức của giải.
-
----
-
-## 🛠️ Công Nghệ Sử Dụng
-
-* **Framework:** React.js (Cấu trúc và tối ưu hóa bằng Vite)
-* **Styling:** Tailwind CSS (Giao diện chuẩn thể thao, responsive mượt mà trên cả điện thoại và máy tính)
-* **Icons:** Lucide React
-* **Router:** React Router (Cấu hình HashRouter phù hợp tuyệt đối cho việc deploy Vercel tránh lỗi 404)
-
----
-
-## 📦 Hướng Dẫn Chạy Dự Án Dưới Máy Cục Bộ (Local)
-
-Để khởi chạy dự án này ở máy tính cá nhân của bạn, hãy làm theo các bước sau:
-
-### 1. Di chuyển vào thư mục dự án và cài đặt thư viện thư viện bổ sung
 ```bash
 npm install
-
-### 2. Khởi chạy môi trường
-```bash
 npm run dev
+```
+
+Mở địa chỉ Vite hiển thị. Trang thống kê: /#/stats. Trang quản trị thử nghiệm: /#/admin, chỉ mở khi chạy môi trường phát triển. Dữ liệu thử nghiệm lưu trong localStorage (khóa phiên bản v2), không đồng bộ giữa thiết bị. Không phải cơ chế đăng nhập hay cơ sở dữ liệu thật.
+
+## Kiểm thử
+
+```bash
+npm test
+npm run build
+```
+
+Bảng xếp hạng chỉ tính trận vòng bảng đã kết thúc và tỷ số hợp lệ; thứ tự xét điểm, hiệu số, bàn thắng, điểm đối đầu trong nhóm bằng nhau. Nếu vẫn bằng nhau, tên đội chỉ dùng để sắp xếp hiển thị; quy tắc phân hạng cuối cần BTC xác nhận.
+
+## Hạn chế cần xử lý
+
+- Chưa có backend, PostgreSQL, phân quyền hoặc quản lý nhiều giải.
+- Hồ sơ cầu thủ, kết quả bán kết/chung kết, sự kiện bàn thắng và kiến tạo cần đối chiếu biên bản thực tế; không tự tạo dữ liệu lịch sử thiếu căn cứ.
+- Thống kê ghi bàn lấy từ sự kiện trận đã kết thúc, chưa liên kết đầy đủ hồ sơ cầu thủ; một số trận có chi tiết bàn thắng chưa khớp tỷ số.
+- Tệp ảnh/video chưa có được thay bằng trạng thái không có hoặc ảnh mặc định; chưa di chuyển tài nguyên lớn ra dịch vụ lưu trữ.
+- Chưa có kiểm thử giao diện tự động; tiếp tục xác nhận và xử lý cảnh báo npm audit.
+
+## Quy trình phát triển
+
+Sử dụng nhánh develop, kiểm thử từng thay đổi trước khi tích hợp vào main.
