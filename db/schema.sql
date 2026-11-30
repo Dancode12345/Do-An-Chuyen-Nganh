@@ -204,3 +204,14 @@ CREATE TABLE IF NOT EXISTS auth_login_limits (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS auth_login_limits_expiry ON auth_login_limits(expires_at);
+
+
+-- Store the official champion only when a tournament is completed.
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS champion_team_id text;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='tournaments'::regclass AND conname='tournaments_champion_fk') THEN
+    ALTER TABLE tournaments ADD CONSTRAINT tournaments_champion_fk FOREIGN KEY (id,champion_team_id) REFERENCES teams(tournament_id,id);
+  END IF;
+END;
+$$;

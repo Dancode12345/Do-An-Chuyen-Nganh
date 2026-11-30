@@ -18,6 +18,7 @@ export function calculateStandings(teams,matches){
  for(const row of rows){const key=JSON.stringify([row.group,row.points,row.goalDifference,row.goalsFor]);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(row.id);}
  const h2h=new Map(rows.map(row=>[row.id,0]));
  for(const ids of buckets.values()){if(ids.length<2)continue;const set=new Set(ids);for(const m of valid){if(!set.has(m.homeTeamId)||!set.has(m.awayTeamId))continue;h2h.set(m.homeTeamId,h2h.get(m.homeTeamId)+(m.homeScore>m.awayScore?3:m.homeScore===m.awayScore?1:0));h2h.set(m.awayTeamId,h2h.get(m.awayTeamId)+(m.awayScore>m.homeScore?3:m.awayScore===m.homeScore?1:0));}}
+ for(const row of rows)row.headToHeadPoints=h2h.get(row.id);
  return rows.sort((a,b)=>String(a.group||"").localeCompare(String(b.group||""))||b.points-a.points||b.goalDifference-a.goalDifference||b.goalsFor-a.goalsFor||h2h.get(b.id)-h2h.get(a.id)||a.name.localeCompare(b.name,"vi"));
 }
 
@@ -31,7 +32,7 @@ export function calculateScorers(teams,matches){
   if(match.status!=="finished")continue;
   for(const s of match.scorers||[]){
    const name=String(s.name||"").trim(), type=String(s.goalType||"").trim().toLowerCase();
-   if(!name||name.includes("Cầu thủ")||["og","phản lưới","phản lưới nhà","own_goal","own goal"].includes(type)||/\(og\)/i.test(name))continue;
+   if(!name||(!s.playerId&&name.includes("Cầu thủ"))||["og","phản lưới","phản lưới nhà","own_goal","own goal"].includes(type)||/\(og\)/i.test(name))continue;
    const goals=Number(s.goals??1),team=byTeam.get(s.teamId);
    if(!team||![match.homeTeamId,match.awayTeamId].includes(s.teamId)||!Number.isSafeInteger(goals)||goals<=0)continue;
    const id=JSON.stringify([s.teamId,s.playerId||name.normalize("NFC").toLocaleLowerCase("vi")]);

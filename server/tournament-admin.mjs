@@ -40,9 +40,9 @@ export function nextTournamentState(current,action,matchCount=0){
   throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
 }
 
-export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text";
+export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text,champion_team_id";
 export function mapManagedTournament(t) {
-  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on};
+  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on,championTeamId:t.champion_team_id};
 }
 
 // Serialize mutations on the actor and tournament. Membership revocation locks the same user row.
@@ -90,12 +90,16 @@ export async function updateTournament(pool,actor,body){
         const {rows:[counts]}=await client.query("SELECT (SELECT count(*)::int FROM teams WHERE tournament_id=$1) + (SELECT count(*)::int FROM tournament_groups WHERE tournament_id=$1) + (SELECT count(*)::int FROM matches WHERE tournament_id=$1) AS total",[id]);
         if(counts.total>0)throw new HttpError(409,"Không được đổi thể thức sau khi đã thêm đội, chia bảng hoặc lập lịch.");
       }
+      const {rows:[outside]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1 AND (($2::date IS NOT NULL AND (kickoff AT TIME ZONE 'Asia/Ho_Chi_Minh')::date<$2::date) OR ($3::date IS NOT NULL AND (kickoff AT TIME ZONE 'Asia/Ho_Chi_Minh')::date>$3::date))) AS found",[id,f.startsOn,f.endsOn]);
+      if(outside?.found)throw new HttpError(409,"Ngày tổ chức mới không bao gồm toàn bộ lịch đã lập.");
       ({rows:[row]}=await client.query(`UPDATE tournaments SET name=$2,season=$3,organizer=$4,venue=$5,format=$6,starts_on=$7,ends_on=$8 WHERE id=$1 RETURNING ${tournamentFields}`,[id,f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn]));
     }else{
       let matchCount=0;
       if(action==="start"){
         const {rows:[count]}=await client.query("SELECT count(*)::int AS total FROM matches WHERE tournament_id=$1 AND kickoff IS NOT NULL",[id]);
         matchCount=count.total;
+        const {rows:[invalid]}=await client.query("SELECT EXISTS(SELECT 1 FROM teams t WHERE t.tournament_id=$1 AND (t.status='pending' OR (t.status='approved' AND NOT EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.tournament_id AND (m.home_team_id=t.id OR m.away_team_id=t.id))))) OR EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1 AND (kickoff IS NULL OR status<>'scheduled')) AS found",[id]);
+        if(invalid.found)throw new HttpError(409,"Cần hoàn tất duyệt đội và lịch thi đấu trước khi bắt đầu giải.");
       }
       const next=nextTournamentState(current,action,matchCount);
       ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));

@@ -4,6 +4,7 @@ import { HttpError,readJson,getSessionUser,requireUser,sessionCookie,login,logou
 import { getManagementOverview,createOrganizer,updateOrganizer } from "./management.mjs";
 import { createTournament,updateTournament } from "./tournament-admin.mjs";
 import { getRoster,mutateRoster } from "./roster.mjs";
+import { getCompetition,mutateCompetition } from "./competition.mjs";
 
 export function createAuthHandler(endpoint,poolFactory=getPool) {
   return async(req,res)=>{
@@ -41,6 +42,8 @@ export function createAuthHandler(endpoint,poolFactory=getPool) {
       if(method==="PATCH"&&resource==="tournaments")return json(res,200,{ok:true,data:await updateTournament(pool,user,body)});
       if(method==="GET"&&resource==="roster")return json(res,200,{ok:true,data:await getRoster(pool,user,url.searchParams.get("tournamentId"))});
       if(method==="POST"&&resource==="roster")return json(res,200,{ok:true,data:await mutateRoster(pool,user,body)});
+      if(method==="GET"&&resource==="competition")return json(res,200,{ok:true,data:await getCompetition(pool,user,url.searchParams.get("tournamentId"))});
+      if(method==="POST"&&resource==="competition")return json(res,200,{ok:true,data:await mutateCompetition(pool,user,body)});
       throw new HttpError(404,"Chức năng quản trị không tồn tại.");
     }catch(error){
       if(error instanceof HttpError){

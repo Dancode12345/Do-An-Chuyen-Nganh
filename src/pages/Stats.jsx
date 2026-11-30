@@ -5,7 +5,7 @@ export default function Stats() {
   const { data } = useTournament();
 
   const topScorers = calculateScorers(data.teams, data.matches).slice(0, 10);
-  const topAssists = [];
+  const topAssists = data.teams.flatMap(team=>team.players.map(player=>({...player,team:team.name}))).filter(p=>p.assists>0).sort((a,b)=>b.assists-a.assists||a.name.localeCompare(b.name,"vi")).slice(0,10);
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 lg:px-6">

@@ -49,6 +49,7 @@ export default function Home() {
               {data.tournament.name} — {data.tournament.season}. Theo dõi lịch thi đấu, kết quả, bảng xếp hạng và tin tức.
             </p>
             
+            {data.tournament.status==="completed"&&data.tournament.championTeamId&&<div className="mt-6 flex items-center gap-3 rounded-lg border border-limeflash/40 bg-navypro p-4"><Trophy className="text-limeflash" size={30}/><div><p className="text-xs font-bold text-limeflash">NHÀ VÔ ĐỊCH</p><p className="text-xl font-black">{data.teams.find(t=>t.id===data.tournament.championTeamId)?.name||"Đã xác định"}</p></div></div>}
             {upcomingMatch && !liveMatch && (
               <div className="mt-6 w-full max-w-xl">
                 <p className="mb-2 text-xs md:text-sm font-black uppercase text-limeflash tracking-wider">{featuredLabel}</p>

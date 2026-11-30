@@ -6,7 +6,7 @@ const statusNames={draft:"Nháp",registration:"Mở đăng ký",in_progress:"Đa
 const empty={name:"",season:"",organizer:"",venue:"",format:"group_knockout",startsOn:"",endsOn:""};
 const inputClass="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-100";
 const secondary="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
-export default function TournamentManager({tournaments,loading,busy,onReload,onSave,hasOverview,onRoster}){
+export default function TournamentManager({tournaments,loading,busy,onReload,onSave,hasOverview,onRoster,onCompetition}){
   const [editor,setEditor]=useState(null);
   const [form,setForm]=useState(empty);
   const [search,setSearch]=useState("");
@@ -55,6 +55,7 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         {(t.startsOn||t.endsOn)&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Calendar size={15}/>{t.startsOn||"Chưa xác định"} — {t.endsOn||"Chưa xác định"}</p>}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           <button type="button" disabled={busy||loading} onClick={()=>onRoster(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Đội &amp; cầu thủ</button>
+          <button type="button" disabled={busy||loading} onClick={()=>onCompetition(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Lịch &amp; kết quả</button>
           {t.status!=="completed"&&<button type="button" disabled={busy||loading} onClick={()=>startEdit(t)} className={secondary}><Pencil size={14}/> Chỉnh sửa</button>}
           {t.status==="draft"&&<button type="button" disabled={busy||loading} onClick={()=>action(t,"open_registration","Đã mở đăng ký.","Mở đăng ký cho giải này?")} className={secondary}>Mở đăng ký</button>}
           {t.status==="registration"&&<button type="button" disabled={busy||loading} onClick={()=>action(t,"start","Đã chuyển giải sang đang thi đấu.","Bắt đầu giải? Hệ thống yêu cầu ít nhất một trận đã được lập lịch.")} className={secondary}>Bắt đầu giải</button>}

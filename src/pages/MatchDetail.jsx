@@ -82,6 +82,9 @@ export default function MatchDetail({ matchId }) {
             </div>
           </div>
 
+          {match.homePenalties!=null&&<p className="mt-3 text-center font-black text-navypro">Luân lưu: {match.homePenalties} – {match.awayPenalties}</p>}
+          {match.winnerTeamId&&<p className="mt-2 text-center font-bold text-pitch">Đội thắng: {data.teams.find(t=>t.id===match.winnerTeamId)?.name}</p>}
+          {match.needsReview&&<p className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-900">Chi tiết sự kiện chưa đầy đủ hoặc cần đối chiếu biên bản.</p>}
           <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
             <section className="space-y-6">
               <div className="grid gap-6 lg:grid-cols-2">

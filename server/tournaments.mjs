@@ -1,6 +1,6 @@
 import { buildTournamentPayload } from "./tournament-payload.mjs";
 
-const tournamentColumns = "id,name,season,organizer,venue,format,status,is_demo,starts_on::text,ends_on::text";
+const tournamentColumns = "id,name,season,organizer,venue,format,status,is_demo,starts_on::text,ends_on::text,champion_team_id";
 export async function listTournaments(pool) {
   const {rows} = await pool.query(`SELECT ${tournamentColumns} FROM tournaments WHERE is_published = true ORDER BY created_at DESC,id`);
   return rows.map(t=>({id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on}));

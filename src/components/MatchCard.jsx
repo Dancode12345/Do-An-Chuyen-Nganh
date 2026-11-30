@@ -112,6 +112,7 @@ export default function MatchCard({ match, teams }) {
 
       </div>
 
+      {match.homePenalties!=null&&<p className="mt-3 text-center text-xs font-bold text-slate-600">Luân lưu: {match.homePenalties} – {match.awayPenalties}</p>}
       {/* Hiệu ứng bóng đổ trang trí góc dưới */}
       <div className="absolute -right-8 -bottom-8 h-20 w-20 rounded-full bg-slate-100/50 blur-2xl group-hover:bg-indigo-100/60 transition-all duration-500" />
     </a>

@@ -80,7 +80,8 @@ export async function getRoster(pool,actor,tid){
       if(!grouped.has(p.team_id))grouped.set(p.team_id,[]);
       grouped.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position});
     }
-    return {tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,players:grouped.get(t.id)||[]}))};
+    const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
+    return {hasSchedule:!!schedule?.found,tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,players:grouped.get(t.id)||[]}))};
   });
 }
 export async function mutateRoster(pool,actor,body){
@@ -90,6 +91,10 @@ export async function mutateRoster(pool,actor,body){
       const tournament=await lockTournament(client,actor,tid);
       assertRosterEditable(tournament.status);
       const action=body.action;
+      if(["group_create","group_remove","team_create","team_status"].includes(action)){
+        const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
+        if(schedule?.found)throw new HttpError(409,"Đã lập lịch. Hãy xóa lịch chưa thi đấu trước khi đổi danh sách đội hoặc bảng.");
+      }
       let entity,details={};
       if(action==="group_create"){
         if(tournament.format!=="group_knockout")throw new HttpError(409,"Thể thức này không chia bảng.");
