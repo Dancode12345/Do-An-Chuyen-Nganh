@@ -94,3 +94,7 @@ Chạy npm run db:setup để thêm bảng tournament_media (14 bảng). Admin/B
 ## Giai đoạn 8 — Chuẩn bị phát hành
 
 Tải mã trang theo nhu cầu bằng React.lazy, bổ sung xuất lịch/kết quả CSV, lệnh npm run check (test/build/audit), cấu hình Vercel và checklist tại docs/02-checklist-phat-hanh.md. Chạy migration db:setup trước khi chạy bản mới; không seed lại. Chưa xác nhận triển khai thật hoặc kiểm thử trên trình duyệt người dùng.
+
+## Khắc phục màn hình trắng khi khởi động
+
+Khôi phục import trực tiếp các trang React để ưu tiên tương thích, giữ nguyên chức năng đăng ký và ảnh tải lên. Bổ sung thông báo khởi tạo, bootstrap bắt lỗi tải module và ErrorBoundary cho toàn ứng dụng/trang. Nếu gặp lỗi, dừng máy chủ, npm run dev -- --force, mở trình duyệt thường tại http://127.0.0.1:5173/ và Ctrl+F5. Kiểm tra /api/status và Console nếu còn lỗi. Không seed lại DB; migration db:setup cần chạy một lần nếu chưa cập nhật cấu trúc giai đoạn 7.

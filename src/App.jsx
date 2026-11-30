@@ -2,20 +2,21 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import TournamentBar from "./components/TournamentBar";
 import PageState from "./components/PageState";
-const Login=lazy(()=>import("./pages/Login"));
-const AdminDashboard=lazy(()=>import("./pages/AdminDashboard"));
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/AdminDashboard";
 import { useTournament } from "./context/TournamentContext";
-const Home=lazy(()=>import("./pages/Home"));
-const MatchCenter=lazy(()=>import("./pages/MatchCenter"));
-const MatchDetail=lazy(()=>import("./pages/MatchDetail"));
-const News=lazy(()=>import("./pages/News"));
-const NewsDetail=lazy(()=>import("./pages/NewsDetail"));
-const Regulations=lazy(()=>import("./pages/Regulations"));
-const Stats=lazy(()=>import("./pages/Stats"));
-const TeamDetail=lazy(()=>import("./pages/TeamDetail"));
-const Teams=lazy(()=>import("./pages/Teams"));
-const RegisterTeam=lazy(()=>import("./pages/RegisterTeam"));
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import Home from "./pages/Home";
+import MatchCenter from "./pages/MatchCenter";
+import MatchDetail from "./pages/MatchDetail";
+import News from "./pages/News";
+import NewsDetail from "./pages/NewsDetail";
+import Regulations from "./pages/Regulations";
+import Stats from "./pages/Stats";
+import TeamDetail from "./pages/TeamDetail";
+import Teams from "./pages/Teams";
+import RegisterTeam from "./pages/RegisterTeam";
+import { useEffect, useRef, useState } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { activeSection, routeTitle, isMatchCenterRoute } from "./utils/navigation";
 
 const getRoute=()=>window.location.hash.slice(1)||"/";
@@ -52,7 +53,7 @@ export default function App(){
    <Navbar route={route}/>
    {!privatePage&&<TournamentBar/>}
    <div ref={content} tabIndex={-1} id="app-content" className="min-w-0 flex-grow scroll-mt-24 focus:outline-none">
-     <Suspense fallback={<PageState status="loading"/>}>{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</Suspense>
+     <ErrorBoundary key={route+":"+ (data?.tournament?.id||"")} scope="page">{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</ErrorBoundary>
    </div>
    <Footer/>
  </div>;

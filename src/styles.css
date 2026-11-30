@@ -242,3 +242,5 @@ button:disabled { cursor: not-allowed; }
 
 /* Keep administrative grids and long content inside narrow viewports. */
 @media(max-width:639px){.site-container{padding-inline:12px}.site-surface{min-width:0}.admin-nav{font-size:12px;overflow-wrap:anywhere}.site-select{max-width:100%}.home-match-card{overflow-wrap:anywhere}}
+
+.app-recovery{min-height:45vh;display:grid;place-items:center;padding:24px}.app-recovery-card{width:min(100%,560px);padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;color:#0b1633;box-shadow:0 4px 18px rgba(11,22,51,.06)}.app-recovery-card h1{font-size:20px;font-weight:800}.app-recovery-card p{margin-top:12px;color:#475569;line-height:1.7;font-size:14px}.app-recovery-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}.app-recovery-actions button{padding:10px 14px;border-radius:8px;background:#0b5d3a;color:#fff;font-weight:700}.app-recovery-actions a{color:#0b5d3a;font-weight:700}
