@@ -66,3 +66,7 @@ Chạy lại npm run db:setup để thêm champion_team_id (không xóa dữ li�
 ## Quản trị nội dung và đánh dấu giải minh họa
 
 Chọn Tin tức & điều lệ trong trang quản trị. Tin mới lưu nháp, có thể công bố, sửa, ẩn và xóa bài đang ẩn. Điều lệ chỉ sửa trước khi bắt đầu giải; văn bản không cấu hình thuật toán. Chưa hỗ trợ upload trực tiếp, chỉ dùng link HTTPS hoặc tệp nội bộ. Admin có thể đánh dấu giải đã kết thúc là minh họa, tự động ẩn giải, giữ nguyên dữ liệu; không có chức năng bỏ nhãn từ giao diện. Khi công bố lại, nhãn minh họa hiện trên mọi trang công khai. Không cần migration mới. Kiểm tra npm test, npm run build, npm audit, quyền BTC và bản Vercel Preview trước khi phát hành.
+
+## Nâng cấp UI/UX — Giai đoạn 1
+
+Giữ React, Tailwind, API và schema hiện tại. Thống nhất khung giao diện bằng các lớp site-* trong src/styles.css; menu desktop/mobile, biểu tượng cúp trung tính cho nền tảng nhiều giải, favicon, bộ chọn giải có trạng thái, footer theo dữ liệu giải, màn hình tải/lỗi/không có giải/đường dẫn sai, trạng thái menu chi tiết, hỗ trợ bàn phím và reduced motion. Thông tin liên hệ cũ không còn gắn cố định cho mọi giải; sẽ cấu hình riêng khi có trường liên hệ. Giai đoạn sau nâng cấp Home và các màn hình nghiệp vụ. Không thay đổi dữ liệu PostgreSQL hoặc thêm thư viện. Kiểm tra npm test, npm run build và các kích thước 360/768/1280/1440px trước khi triển khai.

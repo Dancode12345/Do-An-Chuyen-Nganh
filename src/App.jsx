@@ -1,7 +1,7 @@
-// File: src/App.jsx
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import TournamentBar from "./components/TournamentBar";
+import PageState from "./components/PageState";
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
 import { useTournament } from "./context/TournamentContext";
@@ -14,69 +14,44 @@ import Regulations from "./pages/Regulations";
 import Stats from "./pages/Stats";
 import TeamDetail from "./pages/TeamDetail";
 import Teams from "./pages/Teams";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { activeSection, routeTitle } from "./utils/navigation";
 
-const getRoute = () => window.location.hash.replace("#", "") || "/";
+const getRoute=()=>window.location.hash.slice(1)||"/";
 
-export default function App() {
-  const [route, setRoute] = useState(getRoute);
-  const { status, data, error, refresh } = useTournament();
-  const privatePage = route === "/login" || route === "/admin";
-
-  // 1. Hiệu ứng lắng nghe sự thay đổi của URL Hash để thực hiện chuyển trang
-  useEffect(() => {
-    const onHashChange = () => setRoute(getRoute());
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
-  // 2. HIỆU ỨNG ĐẶC BIỆT: Ép toàn bộ ứng dụng cuộn lên đầu trang mỗi khi biến `route` thay đổi
-  useEffect(() => {
-    const scrollToTop = () => {
-      window.scrollTo(0, 0);
-      if (document.documentElement) document.documentElement.scrollTo(0, 0);
-      if (document.body) document.body.scrollTo(0, 0);
-    };
-
-    // Đợi 10 mili-giây để React render xong giao diện trang mới rồi ép cuộn ngay lập tức
-    const timer = setTimeout(scrollToTop, 10);
-    
-    return () => clearTimeout(timer);
-  }, [route]); // Khởi chạy liên tục bất cứ khi nào đổi sang trang mới
-
-  // Logic định tuyến kiểm tra và hiển thị các trang tương ứng
-  let page = <Home />;
-  if (route === "/teams") page = <Teams />;
-  if (route.startsWith("/teams/")) page = <TeamDetail teamId={route.split("/")[2]} />;
-  if (route === "/match-center") page = <MatchCenter />;
-  if (route.startsWith("/match/")) page = <MatchDetail matchId={route.split("/")[2]} />;
-  if (route === "/news") page = <News />;
-  
-  // Logic định tuyến trang chi tiết tin tức bằng ID bài viết
-  if (route.startsWith("/news/")) page = <NewsDetail newsId={route.split("/")[2]} />;
-  
-  if (route === "/regulations") page = <Regulations />;
-  if (route === "/stats") page = <Stats />;
-  if (route === "/login") page = <Login />;
-  if (route === "/admin") page = <AdminDashboard />;
-
-  return (
-    <div className="min-h-screen bg-chalk flex flex-col">
-      <Navbar route={route} />
-      {!privatePage && <TournamentBar />}
-      {/* Thêm phần flex-grow vào đây để đẩy Footer xuống đáy nếu nội dung trang quá ngắn */}
-      <div className="flex-grow">
-        {privatePage ? page : status === "ready" && data ? <div key={data.tournament.id}>{page}</div> : (
-          <main className="mx-auto max-w-2xl px-4 py-20 text-center" aria-live="polite">
-            <h1 className="text-2xl font-black text-navypro">{status==="loading"?"Đang tải giải đấu...":status==="empty"?"Chưa có giải đấu được công bố":"Không thể tải dữ liệu"}</h1>
-            {status==="loading" ? <p className="mt-3 text-slate-600">Đang lấy dữ liệu từ máy chủ.</p> : <>
-              <p className="mt-3 text-slate-600">{status==="error"?error:"Ban tổ chức chưa công bố giải đấu nào."}</p>
-              <button type="button" onClick={refresh} className="mt-5 rounded bg-navypro px-5 py-2.5 font-bold text-white">Thử lại</button>
-            </>}
-          </main>
-        )}
-      </div>
-      <Footer />
-    </div>
-  );
+export default function App(){
+ const [route,setRoute]=useState(getRoute);
+ const content=useRef(null);
+ const {status,data,error,refresh}=useTournament();
+ const privatePage=route==="/login"||route==="/admin";
+ useEffect(()=>{
+   const update=()=>setRoute(getRoute());
+   window.addEventListener("hashchange",update);
+   return()=>window.removeEventListener("hashchange",update);
+ },[]);
+ useEffect(()=>{
+   window.scrollTo(0,0);
+   document.title=routeTitle(route)+" | Hệ thống quản lý giải bóng đá";
+ },[route]);
+ let page;
+ if(route==="/")page=<Home/>;
+ else if(route==="/teams")page=<Teams/>;
+ else if(/^\/teams\/[^/]+$/.test(route))page=<TeamDetail teamId={route.split("/")[2]}/>;
+ else if(route==="/match-center")page=<MatchCenter/>;
+ else if(/^\/match\/[^/]+$/.test(route))page=<MatchDetail matchId={route.split("/")[2]}/>;
+ else if(route==="/news")page=<News/>;
+ else if(/^\/news\/[^/]+$/.test(route))page=<NewsDetail newsId={route.split("/")[2]}/>;
+ else if(route==="/regulations")page=<Regulations/>;
+ else if(route==="/stats")page=<Stats/>;
+ else if(route==="/login")page=<Login/>;
+ else if(route==="/admin")page=<AdminDashboard/>;
+ return <div className="min-h-screen flex flex-col bg-chalk">
+   <button type="button" className="site-skip" onClick={()=>{content.current?.focus({preventScroll:true});content.current?.scrollIntoView({block:"start"});}}>Chuyển đến nội dung chính</button>
+   <Navbar route={route}/>
+   {!privatePage&&<TournamentBar/>}
+   <div ref={content} tabIndex={-1} id="app-content" className="min-w-0 flex-grow scroll-mt-24 focus:outline-none">
+     {privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}
+   </div>
+   <Footer/>
+ </div>;
 }

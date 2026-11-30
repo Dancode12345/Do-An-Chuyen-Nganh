@@ -1,28 +1,41 @@
-import { Database, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, RefreshCw, Trophy } from "lucide-react";
 import { useTournament } from "../context/TournamentContext";
+import { statusText } from "../utils/navigation";
 
-export default function TournamentBar() {
-  const { tournaments, selectedId, status, chooseTournament, refresh } = useTournament();
-  return (
-    <div className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-6">
-        <label className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm font-bold text-navypro">
-          <span>Giải đấu:</span>
-          <select aria-label="Chọn giải đấu" className="max-w-full min-w-0 rounded border border-slate-300 bg-white px-3 py-2 text-sm" value={selectedId||""} disabled={!tournaments.length} onChange={event=>{chooseTournament(event.target.value);window.location.hash="#/";}}>
-            {!tournaments.length && <option value="">Chưa có giải đấu</option>}
-            {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}{t.isDemo?" (minh họa)":""}</option>)}
-          </select>
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <span role="status" className={`flex items-center gap-1.5 text-xs font-bold ${status==="ready"?"text-green-700":status==="error"?"text-red-700":"text-slate-500"}`}>
-            <Database size={15}/>{status==="ready"?"Dữ liệu từ PostgreSQL":status==="error"?"Mất kết nối":status==="empty"?"Chưa có giải":"Đang tải dữ liệu"}
-          </span>
-          <button type="button" disabled={status==="loading"} onClick={refresh} className="inline-flex items-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro disabled:opacity-50">
-            <RefreshCw size={15}/> Tải lại
-          </button>
+const connection={
+  ready:{label:"Đã đồng bộ",detail:"Dữ liệu từ PostgreSQL",style:"text-emerald-700"},
+  loading:{label:"Đang tải",detail:"Đang kết nối hệ thống",style:"text-slate-500"},
+  empty:{label:"Chưa có giải",detail:"Chưa có giải được công bố",style:"text-slate-600"},
+  error:{label:"Mất kết nối",detail:"Hãy thử tải lại dữ liệu",style:"text-red-700"}
+};
+export default function TournamentBar(){
+  const {tournaments,selectedId,status,chooseTournament,refresh}=useTournament();
+  const selected=tournaments.find(t=>t.id===selectedId);
+  const info=connection[status]||connection.loading;
+  return <section aria-label="Giải đấu đang theo dõi" className="site-tournament-bar">
+    <div className="site-container flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-pitch sm:grid" aria-hidden="true"><Trophy size={20}/></span>
+        <div className="min-w-0 flex-1">
+          <label htmlFor="tournament-select" className="site-eyebrow block">Giải đấu đang theo dõi</label>
+          <div className="relative mt-1 max-w-[680px]">
+            <select id="tournament-select" value={selectedId||""} disabled={!tournaments.length} onChange={e=>{chooseTournament(e.target.value);window.location.hash="#/";}} className="site-select w-full appearance-none pr-10 font-semibold text-navypro">
+              {!tournaments.length&&<option value="">Chưa có giải đấu</option>}
+              {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}{t.isDemo?" (minh họa)":""}</option>)}
+            </select>
+            <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"/>
+          </div>
         </div>
       </div>
-      {status==="ready"&&tournaments.find(t=>t.id===selectedId)?.isDemo&&<p className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold text-amber-900">Dữ liệu minh họa / kiểm thử, không phải kết quả chính thức.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
+        {selected&&<span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">{statusText(selected.status)}</span>}
+        <span role="status" title={info.detail} className={"inline-flex items-center gap-1.5 text-xs font-semibold "+info.style}>
+          {status==="ready"?<CheckCircle2 size={16} aria-hidden="true"/>:status==="error"?<AlertTriangle size={16} aria-hidden="true"/>:<span aria-hidden="true" className="h-2 w-2 rounded-full bg-current"/>}
+          <span>{info.label}<span className="hidden lg:inline"> · {info.detail}</span></span>
+        </span>
+        <button type="button" disabled={status==="loading"} onClick={refresh} className="site-button site-button-secondary" aria-label="Tải lại dữ liệu giải đấu"><RefreshCw size={16} className={status==="loading"?"animate-spin":""} aria-hidden="true"/> Tải lại</button>
+      </div>
     </div>
-  );
+    {status==="ready"&&selected?.isDemo&&<div className="border-t border-amber-100 bg-amber-50 text-amber-900"><div className="site-container flex items-center gap-2 py-2.5 text-xs font-semibold"><AlertTriangle size={15} className="shrink-0" aria-hidden="true"/><span>Dữ liệu minh họa / kiểm thử, không phải kết quả chính thức.</span></div></div>}
+  </section>;
 }
