@@ -196,3 +196,11 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Persistent login throttling for both local and serverless environments.
+CREATE TABLE IF NOT EXISTS auth_login_limits (
+  key_hash text PRIMARY KEY,
+  attempts integer NOT NULL CHECK(attempts > 0),
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_login_limits_expiry ON auth_login_limits(expires_at);

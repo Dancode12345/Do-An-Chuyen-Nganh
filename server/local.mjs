@@ -1,11 +1,14 @@
 import { createServer } from "node:http";
 import { createApiHandler,json } from "./http.mjs";
 import { closePool } from "./db.mjs";
+import { createAuthHandler } from "./auth-http.mjs";
 
 const routes=new Map([
   ["/api/status",createApiHandler("status")],
   ["/api/tournaments",createApiHandler("tournaments")],
-  ["/api/tournament",createApiHandler("tournament")]
+  ["/api/tournament",createApiHandler("tournament")],
+  ["/api/auth",createAuthHandler("auth")],
+  ["/api/manage",createAuthHandler("manage")]
 ]);
 const server=createServer((req,res)=>{
   const path=new URL(req.url||"/","http://localhost").pathname.replace(/\/$/,"");

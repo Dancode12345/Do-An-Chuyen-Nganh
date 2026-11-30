@@ -11,7 +11,8 @@
     "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
     "db:seed": "node --env-file=.env.local scripts/db-seed.mjs",
     "db:check": "node --env-file=.env.local scripts/db-check.mjs",
-    "dev:api": "node --env-file=.env.local --watch server/local.mjs"
+    "dev:api": "node --env-file=.env.local --watch server/local.mjs",
+    "auth:setup": "node --env-file=.env.local scripts/auth-setup.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",

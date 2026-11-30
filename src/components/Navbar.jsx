@@ -1,6 +1,7 @@
 import { Menu, Shield, X } from "lucide-react";
 import { useState } from "react";
 import { useTournament } from "../context/TournamentContext";
+import { useAuth } from "../context/AuthContext";
 
 
 const navItems = [
@@ -10,12 +11,13 @@ const navItems = [
   { label: "Tin tức", path: "#/news" },
   { label: "Điều lệ", path: "#/regulations" },
   { label: "Thống kê", path: "#/stats" },
-  // { label: "Admin", path: "#/admin" }
 ];
 
 export default function Navbar({ route }) {
   const [open, setOpen] = useState(false);
   const { data } = useTournament();
+  const { user } = useAuth();
+  const items = [...navItems, {label:user?"Quản trị":"Đăng nhập",path:user?"#/admin":"#/login"}];
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/92 backdrop-blur">
@@ -34,15 +36,15 @@ export default function Navbar({ route }) {
         </a>
 
         <button
-          className="grid h-10 w-10 place-items-center rounded border border-slate-200 text-navypro lg:hidden"
+          className="grid h-10 w-10 place-items-center rounded border border-slate-200 text-navypro xl:hidden"
           onClick={() => setOpen((value) => !value)}
           aria-label="Mở menu"
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
 
-        <div className="hidden items-center gap-1 lg:flex">
-          {navItems.map((item) => (
+        <div className="hidden items-center gap-1 xl:flex">
+          {items.map((item) => (
             <a
               key={item.path}
               href={item.path}
@@ -58,9 +60,9 @@ export default function Navbar({ route }) {
       </nav>
 
       {open && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <div className="border-t border-slate-200 bg-white px-4 py-3 xl:hidden">
           <div className="grid gap-2">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <a
                 key={item.path}
                 href={item.path}

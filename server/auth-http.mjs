@@ -1,0 +1,48 @@
+import { getPool } from "./db.mjs";
+import { json } from "./http.mjs";
+import { HttpError,readJson,getSessionUser,requireUser,sessionCookie,login,logout } from "./auth.mjs";
+import { getManagementOverview,createOrganizer,updateOrganizer } from "./management.mjs";
+
+export function createAuthHandler(endpoint,poolFactory=getPool) {
+  return async(req,res)=>{
+    const method=req.method;
+    const url=new URL(req.url||"/","http://localhost");
+    const action=url.searchParams.get("action");
+    const supported=endpoint==="auth"?["GET","POST"]:["GET","POST","PATCH"];
+    if(!supported.includes(method)){
+      res.setHeader("Allow",supported.join(", "));
+      return json(res,405,{ok:false,error:"Phương thức không được hỗ trợ."});
+    }
+    try{
+      const body=method==="GET"?null:await readJson(req);
+      const pool=poolFactory();
+      if(endpoint==="auth"){
+        if(method==="GET"&&!action)return json(res,200,{ok:true,data:await getSessionUser(pool,req)});
+        if(method==="POST"&&action==="login"){
+          const {user,token}=await login(pool,req,body);
+          res.setHeader("Set-Cookie",sessionCookie(req,token));
+          return json(res,200,{ok:true,data:user});
+        }
+        if(method==="POST"&&action==="logout"){
+          await logout(pool,req);
+          res.setHeader("Set-Cookie",sessionCookie(req,"",0));
+          return json(res,200,{ok:true,data:null});
+        }
+        throw new HttpError(400,"Thao tác xác thực không hợp lệ.");
+      }
+      const user=await requireUser(pool,req);
+      const resource=url.searchParams.get("resource")||"overview";
+      if(method==="GET"&&resource==="overview")return json(res,200,{ok:true,data:await getManagementOverview(pool,user)});
+      if(method==="POST"&&resource==="users")return json(res,201,{ok:true,data:await createOrganizer(pool,user,body)});
+      if(method==="PATCH"&&resource==="users")return json(res,200,{ok:true,data:await updateOrganizer(pool,user,body)});
+      throw new HttpError(404,"Chức năng quản trị không tồn tại.");
+    }catch(error){
+      if(error instanceof HttpError){
+        if(error.status===429)res.setHeader("Retry-After","900");
+        return json(res,error.status,{ok:false,error:error.message});
+      }
+      console.error("Protected API unavailable:",endpoint,error?.code||error?.name||"Error");
+      return json(res,503,{ok:false,error:"Máy chủ chưa thể xử lý yêu cầu."});
+    }
+  };
+}

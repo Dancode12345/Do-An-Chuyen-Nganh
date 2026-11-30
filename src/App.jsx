@@ -2,6 +2,8 @@
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import TournamentBar from "./components/TournamentBar";
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/AdminDashboard";
 import { useTournament } from "./context/TournamentContext";
 import Home from "./pages/Home";
 import MatchCenter from "./pages/MatchCenter";
@@ -19,6 +21,7 @@ const getRoute = () => window.location.hash.replace("#", "") || "/";
 export default function App() {
   const [route, setRoute] = useState(getRoute);
   const { status, data, error, refresh } = useTournament();
+  const privatePage = route === "/login" || route === "/admin";
 
   // 1. Hiệu ứng lắng nghe sự thay đổi của URL Hash để thực hiện chuyển trang
   useEffect(() => {
@@ -54,15 +57,16 @@ export default function App() {
   
   if (route === "/regulations") page = <Regulations />;
   if (route === "/stats") page = <Stats />;
-  if (route === "/admin") page = <main className="mx-auto max-w-3xl px-4 py-16 text-center"><h1 className="text-2xl font-black text-navypro">Trang quản trị chưa được mở</h1><p className="mt-3 text-slate-600">Sẽ mở khi có đăng nhập và kiểm tra quyền phía máy chủ.</p><a className="mt-4 inline-block text-pitch font-bold" href="#/">Về trang chủ</a></main>;
+  if (route === "/login") page = <Login />;
+  if (route === "/admin") page = <AdminDashboard />;
 
   return (
     <div className="min-h-screen bg-chalk flex flex-col">
       <Navbar route={route} />
-      <TournamentBar />
+      {!privatePage && <TournamentBar />}
       {/* Thêm phần flex-grow vào đây để đẩy Footer xuống đáy nếu nội dung trang quá ngắn */}
       <div className="flex-grow">
-        {status === "ready" && data ? <div key={data.tournament.id}>{page}</div> : (
+        {privatePage ? page : status === "ready" && data ? <div key={data.tournament.id}>{page}</div> : (
           <main className="mx-auto max-w-2xl px-4 py-20 text-center" aria-live="polite">
             <h1 className="text-2xl font-black text-navypro">{status==="loading"?"Đang tải giải đấu...":status==="empty"?"Chưa có giải đấu được công bố":"Không thể tải dữ liệu"}</h1>
             {status==="loading" ? <p className="mt-3 text-slate-600">Đang lấy dữ liệu từ máy chủ.</p> : <>
