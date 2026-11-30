@@ -49,6 +49,7 @@ export async function mutateCompetition(pool,actor,body){
         if(tournament.status!=="registration"||matches.length)throw new HttpError(409,"Mở đăng ký và chưa có lịch trước khi sinh lịch.");
         const pairs=schedulePairs(initialPairs(tournament,teams,groups),tournament,body);
         await insertPairs(client,tid,pairs);
+        await client.query("UPDATE tournaments SET registration_online=false WHERE id=$1",[tid]);
         details={count:pairs.length};
       }else if(action==="reset"){
         if(tournament.status!=="registration"||!matches.length||matches.some(m=>m.status!=="scheduled")||events.length)throw new HttpError(409,"Chỉ xóa lịch chưa thi đấu, trước khi bắt đầu giải.");

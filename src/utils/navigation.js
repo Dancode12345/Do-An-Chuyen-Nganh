@@ -8,7 +8,7 @@ export function isMatchCenterRoute(route){return /^\/match-center(?:\/(?:standin
 
 export function activeSection(route){
   if(route==="/")return "/";
-  if(route==="/teams"||/^\/teams\/[^/]+$/.test(route))return "/teams";
+  if(route==="/teams"||route==="/register-team"||/^\/teams\/[^/]+$/.test(route))return "/teams";
   if(isMatchCenterRoute(route)||/^\/match\/[^/]+$/.test(route))return "/match-center";
   if(route==="/news"||/^\/news\/[^/]+$/.test(route))return "/news";
   if(["/regulations","/stats","/login","/admin"].includes(route))return route;

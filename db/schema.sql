@@ -215,3 +215,7 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Online registration is explicitly enabled by the organizer.
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS registration_online boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS audit_registration_lookup ON audit_logs(tournament_id,created_at) WHERE action='roster.public_register';

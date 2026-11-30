@@ -14,6 +14,7 @@ import Regulations from "./pages/Regulations";
 import Stats from "./pages/Stats";
 import TeamDetail from "./pages/TeamDetail";
 import Teams from "./pages/Teams";
+import RegisterTeam from "./pages/RegisterTeam";
 import { useEffect, useRef, useState } from "react";
 import { activeSection, routeTitle, isMatchCenterRoute } from "./utils/navigation";
 
@@ -36,6 +37,7 @@ export default function App(){
  let page;
  if(route==="/")page=<Home/>;
  else if(route==="/teams")page=<Teams/>;
+ else if(route==="/register-team")page=<RegisterTeam/>;
  else if(/^\/teams\/[^/]+$/.test(route))page=<TeamDetail teamId={route.split("/")[2]}/>;
  else if(isMatchCenterRoute(route))page=<MatchCenter route={route}/>;
  else if(/^\/match\/[^/]+$/.test(route))page=<MatchDetail matchId={route.split("/")[2]}/>;

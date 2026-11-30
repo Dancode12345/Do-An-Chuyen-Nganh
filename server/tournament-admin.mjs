@@ -40,9 +40,9 @@ export function nextTournamentState(current,action,matchCount=0){
   throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
 }
 
-export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text,champion_team_id";
+export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text,champion_team_id,registration_online";
 export function mapManagedTournament(t) {
-  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on,championTeamId:t.champion_team_id};
+  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on,championTeamId:t.champion_team_id,registrationOnline:!!t.registration_online};
 }
 
 // Serialize mutations on the actor and tournament. Membership revocation locks the same user row.
@@ -79,13 +79,21 @@ export async function createTournament(pool,actor,body){
 export async function updateTournament(pool,actor,body){
   const action=body.action,id=body.tournamentId;
   if(action==="mark_demo")requireAdmin(actor);
-  if(!["edit","open_registration","publish","unpublish","start","mark_demo"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
+  if(!["edit","open_registration","publish","unpublish","start","mark_demo","registration_enable","registration_disable"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
   return withActorTransaction(pool,actor,async client=>{
     const current=await lockTournament(client,actor,id);
     let row;
-    if(action==="mark_demo"){
+    if(action==="registration_enable"||action==="registration_disable"){
+      const enable=action==="registration_enable";
+      if(enable){
+        if(current.status!=="registration"||!current.is_published||current.is_demo)throw new HttpError(409,"Chỉ bật đăng ký trực tuyến cho giải thật, đã công bố và đang mở đăng ký.");
+        const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[id]);
+        if(schedule.found)throw new HttpError(409,"Giải đã lập lịch, không nhận thêm đội.");
+      }
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET registration_online=$2 WHERE id=$1 RETURNING ${tournamentFields}`,[id,enable]));
+    }else if(action==="mark_demo"){
       if(current.status!=="completed")throw new HttpError(409,"Chỉ đánh dấu minh họa sau khi giải kết thúc.");
-      ({rows:[row]}=await client.query(`UPDATE tournaments SET is_demo=true,is_published=false WHERE id=$1 RETURNING ${tournamentFields}`,[id]));
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET is_demo=true,is_published=false,registration_online=false WHERE id=$1 RETURNING ${tournamentFields}`,[id]));
     }else if(action==="edit"){
       if(current.status==="completed")throw new HttpError(409,"Giải đã kết thúc, không thể sửa thông tin thông thường.");
       const f=parseTournamentFields(body);
@@ -106,9 +114,9 @@ export async function updateTournament(pool,actor,body){
         if(invalid.found)throw new HttpError(409,"Cần hoàn tất duyệt đội và lịch thi đấu trước khi bắt đầu giải.");
       }
       const next=nextTournamentState(current,action,matchCount);
-      ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3,registration_online=registration_online AND $2='registration' AND $3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));
     }
-    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published,isDemo:row.is_demo});
+    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published,isDemo:row.is_demo,registrationOnline:!!row.registration_online});
     return mapManagedTournament(row);
   });
 }

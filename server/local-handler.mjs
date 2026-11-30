@@ -1,12 +1,14 @@
 import { createApiHandler, json } from "./http.mjs";
 import { createAuthHandler } from "./auth-http.mjs";
+import { createRegistrationHandler } from "./registration.mjs";
 
 export function createLocalApiMiddleware(routes = new Map([
   ["/api/status", createApiHandler("status")],
   ["/api/tournaments", createApiHandler("tournaments")],
   ["/api/tournament", createApiHandler("tournament")],
   ["/api/auth", createAuthHandler("auth")],
-  ["/api/manage", createAuthHandler("manage")]
+  ["/api/manage", createAuthHandler("manage")],
+  ["/api/register", createRegistrationHandler()]
 ])) {
   return async (req, res, next) => {
     let path;

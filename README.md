@@ -82,3 +82,7 @@ Trang /#/match-center hiển thị lịch theo ngày Việt Nam, lọc trạng t
 ## UI/UX giai đoạn 4–6 và xuất CSV
 
 Danh sách đội lọc theo tên không dấu, bảng, trạng thái; hồ sơ đội có phong độ, thành tích, cầu thủ và xuất CSV. Chi tiết trận có timeline và thống kê từ biên bản, không giả lập số liệu. Quản trị chuyển sang sidebar theo phân hệ, giữ API phân quyền; tổng quan trạng thái giải và xuất CSV. Các chỉ số đội tính thắng luân lưu theo winner_team_id; bàn thắng không cộng luân lưu. CSV UTF-8 BOM, vô hiệu hóa công thức đầu ô. Chưa xác nhận build thực tế tại máy người dùng.
+
+## Giai đoạn 7A — Đăng ký đội trực tuyến
+
+Chạy npm run db:setup một lần sau khi cập nhật để bổ sung registration_online và index audit. Không chạy db:seed. Admin/BTC mở đăng ký, công bố giải thật rồi bật Đăng ký online. Khách chỉ gửi tên đội và tên viết tắt, không cần nhập dữ liệu cá nhân; đội chờ duyệt, BTC xác minh, chia bảng và bổ sung cầu thủ. Tự tắt khi lập lịch, bắt đầu hoặc ẩn giải. Giới hạn 32 đội pending/approved, 128 bản ghi đội tổng, 4 đăng ký thành công/10 phút/giải; chưa có CAPTCHA hoặc xác thực danh tính, nên dùng có giám sát. API POST /api/register dùng chung npm run dev và Vercel. Chạy npm test và npm run build trước khi triển khai.

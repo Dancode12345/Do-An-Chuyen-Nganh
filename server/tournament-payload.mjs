@@ -20,7 +20,7 @@ export function buildTournamentPayload({tournament,groups=[],teams=[],players=[]
     playerMap.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position,...totals});
   }
   return {
-    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id},
+    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id,registrationOnline:!!tournament.registration_online&&tournament.status==="registration"&&!tournament.is_demo&&matches.length===0},
     groups:groups.map(g=>({code:g.code,name:g.name})),
     teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,players:playerMap.get(t.id)||[]})),
     matches:matches.map(m=>{
