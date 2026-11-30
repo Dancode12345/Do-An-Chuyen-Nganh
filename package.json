@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "npm rebuild && vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
+    "db:seed": "node --env-file=.env.local scripts/db-seed.mjs",
+    "db:check": "node --env-file=.env.local scripts/db-check.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
