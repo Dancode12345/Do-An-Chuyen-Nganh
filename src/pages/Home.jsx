@@ -53,7 +53,7 @@ export default function Home() {
 
             {/* 📱 FIX RESPONSIVE: Hạ font chữ xuống text-2xl ở mobile để không bị gãy chữ GIẢI BÓNG ĐÁ */}
             <h1 className="mt-4 max-w-3xl text-2xl font-black leading-tight sm:text-3xl md:text-5xl uppercase tracking-tight break-words">
-              HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV
+              HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ
             </h1>
 
             {/* 📱 FIX RESPONSIVE: Hạ bớt text size trên mobile */}

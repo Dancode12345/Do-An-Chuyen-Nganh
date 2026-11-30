@@ -1,6 +1,6 @@
 export const initialTournamentData = {
   tournament: {
-    name: "HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV",
+    name: "HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ",
     organizer: "Ban tổ chức Báo Lá Cải - Thuen",
     venue: "Sân bóng Báo Lá Cải - Thuen",
     season: "Hè 2026"

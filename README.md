@@ -1,4 +1,4 @@
-# ⚽ HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV
+# HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ
 
 > Hệ thống trực tuyến chính thức phục vụ giải bóng đá truyền thống TN–HS–SV. Hệ thống hỗ trợ người xem theo dõi lịch thi đấu, kết quả, bảng xếp hạng realtime.
 
