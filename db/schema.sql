@@ -219,3 +219,9 @@ $$;
 -- Online registration is explicitly enabled by the organizer.
 ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS registration_online boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS audit_registration_lookup ON audit_logs(tournament_id,created_at) WHERE action='roster.public_register';
+
+CREATE TABLE IF NOT EXISTS tournament_media (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tournament_id text NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+ sha256 text NOT NULL CHECK(length(sha256)=64), image_bytes bytea NOT NULL CHECK(octet_length(image_bytes) BETWEEN 12 AND 184320),
+ created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(tournament_id,sha256)
+);

@@ -1,4 +1,5 @@
 import { HttpError } from "./auth.mjs";
+import { mediaId,assertMediaAccess } from "./media.mjs";
 import { withActorTransaction,lockTournament,mapManagedTournament } from "./tournament-admin.mjs";
 
 function text(value,max,label){
@@ -15,7 +16,7 @@ export function mediaUrl(value){
  throw new HttpError(400,"Chỉ dùng URL HTTPS hoặc tệp trong gallery, players, logodoi.");
 }
 export function parseNews(b){
- return {title:text(b.title,160,"Tiêu đề"),content:text(b.content,3000,"Nội dung"),category:text(b.category,60,"Chuyên mục"),imageUrl:mediaUrl(b.imageUrl),videoUrl:mediaUrl(b.videoUrl)};
+ return {title:text(b.title,160,"Tiêu đề"),content:text(b.content,3000,"Nội dung"),category:text(b.category,60,"Chuyên mục"),imageUrl:mediaId(b.imageUrl)?b.imageUrl:mediaUrl(b.imageUrl),videoUrl:mediaUrl(b.videoUrl)};
 }
 export function parseRule(b){
  const order=typeof b.sortOrder==="number"?b.sortOrder:typeof b.sortOrder==="string"&&/^\d{1,3}$/.test(b.sortOrder)?Number(b.sortOrder):NaN;
@@ -42,6 +43,7 @@ export async function mutateContent(pool,actor,b){
    let id=b.id;
    if(action==="news_create"){
      const n=parseNews(b);
+       await assertMediaAccess(client,tid,n.imageUrl);
      const {rows:[r]}=await client.query("INSERT INTO news(tournament_id,title,category,content,image_url,video_url,is_published) VALUES($1,$2,$3,$4,$5,$6,false) RETURNING id",[tid,n.title,n.category,n.content,n.imageUrl,n.videoUrl]);id=r.id;
    }else if(action==="rule_create"){
      const r=parseRule(b);
@@ -53,6 +55,7 @@ export async function mutateContent(pool,actor,b){
      if(!old)throw new HttpError(404,"Không tìm thấy nội dung trong giải.");
      if(action==="news_edit"){
        const n=parseNews(b);
+       await assertMediaAccess(client,tid,n.imageUrl);
        await client.query("UPDATE news SET title=$3,category=$4,content=$5,image_url=$6,video_url=$7 WHERE tournament_id=$1 AND id=$2",[tid,id,n.title,n.category,n.content,n.imageUrl,n.videoUrl]);
      }else if(action==="news_publish"||action==="news_unpublish"){
        await client.query("UPDATE news SET is_published=$3 WHERE tournament_id=$1 AND id=$2",[tid,id,action==="news_publish"]);

@@ -1,4 +1,5 @@
 import { HttpError } from "./auth.mjs";
+import { mediaId,assertMediaAccess } from "./media.mjs";
 import { withActorTransaction,lockTournament,mapManagedTournament } from "./tournament-admin.mjs";
 
 export function requiredText(value,max,label){if(typeof value!=="string"||!value.trim()||value.trim().length>max)throw new HttpError(400,label+" không hợp lệ.");return value.trim();}
@@ -16,7 +17,7 @@ export function parseTeam(body,format){
   if(typeof color!=="string"||!/^#[0-9a-f]{6}$/i.test(color))throw new HttpError(400,"Màu nhận diện không hợp lệ.");
   const logo=typeof body.logo==="string"?body.logo.trim():"";
   if(logo){
-    let valid=/^\/logodoi\/[^/\\?#\x00-\x1f]+$/u.test(logo)&&!logo.includes("..");
+    let valid=!!mediaId(logo)||/^\/logodoi\/[^/\\?#\x00-\x1f]+$/u.test(logo)&&!logo.includes("..");
     if(!valid){try{const u=new URL(logo);valid=u.protocol==="https:"&&!u.username&&!u.password;}catch{}}
     if(!valid||logo.length>1000)throw new HttpError(400,"Logo phải là đường dẫn /logodoi/ hoặc URL HTTPS hợp lệ.");
   }
@@ -111,6 +112,7 @@ export async function mutateRoster(pool,actor,body){
         entity=code;
       }else if(action==="team_create"||action==="team_edit"){
         const f=parseTeam(body,tournament.format);
+        await assertMediaAccess(client,tid,f.logo);
         const team=action==="team_edit"?await requireTeam(client,tid,body.teamId):null;
         await requireGroup(client,tid,f.group);
         await ensureUniqueTeam(client,tid,team?.id??null,f);

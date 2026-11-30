@@ -3,6 +3,7 @@ import { Users,Plus,Pencil,Trash2,RefreshCw,Check,Flag } from "lucide-react";
 import { authRequest,useAuth } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
 import ExportButton from "./ExportButton";
+import ImageUpload from "./ImageUpload";
 
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
@@ -98,6 +99,7 @@ function RosterWorkspace({tournament}){
             <label className="text-sm font-bold">Tên đội *<input required maxLength={120} value={teamForm.name} onChange={e=>setTeamForm({...teamForm,name:e.target.value})} className={input}/></label>
             <label className="text-sm font-bold">Tên viết tắt *<input required maxLength={24} value={teamForm.shortName} onChange={e=>setTeamForm({...teamForm,shortName:e.target.value})} className={input}/></label>
             <label className="text-sm font-bold">Logo (không bắt buộc)<input maxLength={1000} value={teamForm.logo} onChange={e=>setTeamForm({...teamForm,logo:e.target.value})} className={input} placeholder="/logodoi/... hoặc https://..."/></label>
+            <ImageUpload key={teamEditor.id||"new"} tournamentId={id} disabled={locked} value={teamForm.logo} onUploaded={logo=>setTeamForm(f=>({...f,logo}))}/>
             <label className="text-sm font-bold">Màu nhận diện<input type="color" value={teamForm.color} onChange={e=>setTeamForm({...teamForm,color:e.target.value})} className="mt-1 block h-10 w-full rounded border bg-white"/></label>
             {grouped&&<label className="text-sm font-bold sm:col-span-2">Bảng đấu<select disabled={teamEditor.hasMatches} value={teamForm.group} onChange={e=>setTeamForm({...teamForm,group:e.target.value})} className={input}><option value="">Chưa chia bảng</option>{groups.map(g=><option key={g.code} value={g.code}>{g.name}</option>)}</select></label>}
           </div>

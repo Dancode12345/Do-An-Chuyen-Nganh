@@ -58,10 +58,10 @@ export function requireSameOrigin(req) {
     : new Set(["https://"+host]);
   if(typeof origin!=="string" || !allowed.has(origin)) throw new HttpError(403,"Nguồn yêu cầu không hợp lệ.");
 }
-export async function readJson(req) {
+export async function readJson(req,maxBytes=16384) {
   requireSameOrigin(req);
   if (!/^application\/json(?:\s*;|$)/i.test(String(req.headers?.["content-type"]||""))) throw new HttpError(415,"Chỉ chấp nhận application/json.");
-  if(Number(req.headers?.["content-length"]||0)>16384) throw new HttpError(413,"Dữ liệu quá lớn.");
+  if(Number(req.headers?.["content-length"]||0)>maxBytes) throw new HttpError(413,"Dữ liệu quá lớn.");
   let body=req.body;
   try {
     if(body===undefined) {
@@ -69,18 +69,18 @@ export async function readJson(req) {
       for await (const chunk of req) {
         const buf=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);
         size+=buf.length;
-        if(size>16384)throw new HttpError(413,"Dữ liệu quá lớn.");
+        if(size>maxBytes)throw new HttpError(413,"Dữ liệu quá lớn.");
         chunks.push(buf);
       }
       body=Buffer.concat(chunks).toString("utf8");
     }
     if(Buffer.isBuffer(body))body=body.toString("utf8");
     if(typeof body==="string") {
-      if(Buffer.byteLength(body)>16384)throw new HttpError(413,"Dữ liệu quá lớn.");
+      if(Buffer.byteLength(body)>maxBytes)throw new HttpError(413,"Dữ liệu quá lớn.");
       body=JSON.parse(body);
     }
     if(!body||typeof body!=="object"||Array.isArray(body))throw new HttpError(400,"Dữ liệu JSON không hợp lệ.");
-    if(Buffer.byteLength(JSON.stringify(body))>16384)throw new HttpError(413,"Dữ liệu quá lớn.");
+    if(Buffer.byteLength(JSON.stringify(body))>maxBytes)throw new HttpError(413,"Dữ liệu quá lớn.");
     return body;
   }catch(error){
     if(error instanceof HttpError)throw error;

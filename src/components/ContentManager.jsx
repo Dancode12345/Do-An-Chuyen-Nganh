@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useState } from "react";
 import { useAuth,authRequest } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
+import ImageUpload from "./ImageUpload";
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="rounded border border-slate-300 px-3 py-2 text-sm font-bold text-navypro disabled:opacity-50";
 const primary="rounded bg-navypro px-4 py-2 text-sm font-black text-white disabled:opacity-50";
@@ -49,6 +50,7 @@ function Workspace({tournament}){
        {tab==="news"?<div className="grid gap-3 md:grid-cols-2">
          <label className="text-sm font-bold md:col-span-2">Chuyên mục<input required maxLength={60} className={input} value={form.category} onChange={e=>field("category",e.target.value)}/></label>
          <label className="text-sm font-bold">Link ảnh<input maxLength={1000} className={input} value={form.imageUrl} onChange={e=>field("imageUrl",e.target.value)} placeholder="HTTPS hoặc /gallery/..." /></label>
+         <ImageUpload key={editor.id||"new"} tournamentId={id} disabled={locked} value={form.imageUrl} onUploaded={v=>field("imageUrl",v)}/>
          <label className="text-sm font-bold">Link video MP4<input maxLength={1000} className={input} value={form.videoUrl} onChange={e=>field("videoUrl",e.target.value)} placeholder="HTTPS hoặc /gallery/..." /></label>
        </div>:<label className="block max-w-xs text-sm font-bold">Thứ tự<input required type="number" min="0" max="999" step="1" className={input} value={form.sortOrder} onChange={e=>field("sortOrder",e.target.value)}/></label>}
        <label className="block text-sm font-bold">Nội dung<textarea required rows={7} maxLength={3000} className={input} value={form.content} onChange={e=>field("content",e.target.value)}/><span className="text-xs font-normal text-slate-500">{form.content.length}/3000 ký tự</span></label>

@@ -86,3 +86,7 @@ Danh sách đội lọc theo tên không dấu, bảng, trạng thái; hồ sơ 
 ## Giai đoạn 7A — Đăng ký đội trực tuyến
 
 Chạy npm run db:setup một lần sau khi cập nhật để bổ sung registration_online và index audit. Không chạy db:seed. Admin/BTC mở đăng ký, công bố giải thật rồi bật Đăng ký online. Khách chỉ gửi tên đội và tên viết tắt, không cần nhập dữ liệu cá nhân; đội chờ duyệt, BTC xác minh, chia bảng và bổ sung cầu thủ. Tự tắt khi lập lịch, bắt đầu hoặc ẩn giải. Giới hạn 32 đội pending/approved, 128 bản ghi đội tổng, 4 đăng ký thành công/10 phút/giải; chưa có CAPTCHA hoặc xác thực danh tính, nên dùng có giám sát. API POST /api/register dùng chung npm run dev và Vercel. Chạy npm test và npm run build trước khi triển khai.
+
+## Giai đoạn 7B — Tải ảnh
+
+Chạy npm run db:setup để thêm bảng tournament_media (14 bảng). Admin/BTC có thể tải logo và ảnh tin tức từ máy; JPG/PNG/WebP nén JPEG 960px/180KB, tối đa 100 ảnh mỗi giải, lưu PostgreSQL. Sau khi tải cần lưu biểu mẫu. Ảnh chưa công bố chỉ người có quyền giải đọc được; ảnh công khai phải được tham chiếu bởi đội công khai hoặc tin đã đăng. Chưa hỗ trợ upload video hoặc quản lý xóa kho ảnh. Kiểm tra npm test và npm run build.
