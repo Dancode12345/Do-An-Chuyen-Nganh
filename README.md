@@ -70,3 +70,7 @@ Chọn Tin tức & điều lệ trong trang quản trị. Tin mới lưu nháp, 
 ## Nâng cấp UI/UX — Giai đoạn 1
 
 Giữ React, Tailwind, API và schema hiện tại. Thống nhất khung giao diện bằng các lớp site-* trong src/styles.css; menu desktop/mobile, biểu tượng cúp trung tính cho nền tảng nhiều giải, favicon, bộ chọn giải có trạng thái, footer theo dữ liệu giải, màn hình tải/lỗi/không có giải/đường dẫn sai, trạng thái menu chi tiết, hỗ trợ bàn phím và reduced motion. Thông tin liên hệ cũ không còn gắn cố định cho mọi giải; sẽ cấu hình riêng khi có trường liên hệ. Giai đoạn sau nâng cấp Home và các màn hình nghiệp vụ. Không thay đổi dữ liệu PostgreSQL hoặc thêm thư viện. Kiểm tra npm test, npm run build và các kích thước 360/768/1280/1440px trước khi triển khai.
+
+## Nâng cấp UI/UX — Giai đoạn 2: Trang chủ
+
+Trang chủ sử dụng tên, mùa giải, thể thức, địa điểm và nhà vô địch từ PostgreSQL; hero gradient với họa tiết sân CSS (không cần ảnh bên ngoài), thẻ tổng quan, trận nổi bật và đếm ngược, bộ lọc sắp tới/đang đá/kết quả/chờ cập nhật, bảng điểm theo bảng thực tế, thống kê ghi bàn và tin tức. Trận quá giờ chưa có kết quả nằm ở Chờ cập nhật, không được gọi là sắp tới. Bàn thắng tổng hợp từ tỷ số trận đã kết thúc hợp lệ, không tính luân lưu; cá nhân lấy từ sự kiện đã ghi nhận. Không thay đổi schema, API, nghiệp vụ thi đấu hay cấu hình npm run dev. Các bài kiểm thử logic mới nằm trong tests/home.test.js; kiểm tra giao diện trên điện thoại và desktop khi chạy local.

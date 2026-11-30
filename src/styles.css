@@ -160,3 +160,68 @@ button:disabled { cursor: not-allowed; }
   .site-skeleton, .live-pulse, .animate-spin, .animate-ping { animation: none !important; }
   .site-button, .site-nav-link { transition: none; }
 }
+
+
+/* Homepage: keep the field aesthetic without a network-dependent hero photo. */
+.home-hero {
+  background: radial-gradient(ellipse at 91% 10%, rgba(31,130,77,.54), transparent 48%),
+    linear-gradient(120deg,#0b1633 8%,#12362f 68%,#0b5d3a 100%);
+  box-shadow: 0 16px 40px rgba(11,22,51,.12);
+}
+.home-field-lines {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 68%;
+  height: 124%;
+  top: -12%;
+  right: -19%;
+  border: 1px solid rgba(222,252,226,.18);
+  border-radius: 3%;
+  transform: rotate(-18deg);
+  background: repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 12.5%,transparent 12.5% 25%);
+}
+.home-field-lines::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  width: 1px;
+  background: rgba(222,252,226,.18);
+}
+.home-field-lines::after {
+  content: "";
+  position: absolute;
+  width: 26%;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  border: 1px solid rgba(222,252,226,.18);
+  border-radius: 50%;
+}
+.home-match-card, .home-metric, .home-news {
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.home-match-card:hover, .home-metric:hover, .home-news:hover {
+  border-color: #86b99e;
+  box-shadow: 0 8px 22px rgba(11,22,51,.08);
+}
+.home-filter {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+.home-filter:hover { border-color: #8ebba1; color: var(--fm-pitch); }
+.home-filter-active { background: #eaf5ee; border-color: #9fcbb0; color: var(--fm-pitch); }
+.home-news-image { background: linear-gradient(125deg,#0b1633,#0b5d3a); }
+.home-countdown .grid > div { min-width: 0; padding: 8px 4px; }
+.home-countdown .grid > div > span:first-child { font-size: clamp(1.05rem,2vw,1.6rem); line-height: 1.4; }
+.home-countdown .grid > div > span:last-child { font-size: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .home-match-card, .home-metric, .home-news { transition: none; }
+}
