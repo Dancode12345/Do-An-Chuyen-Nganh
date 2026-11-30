@@ -10,6 +10,7 @@ export default function Regulations() {
       <p className="text-sm font-black uppercase text-pitch">Regulations</p>
       <h1 className="text-4xl font-black text-navypro">Điều lệ & Thể lệ</h1>
       <div className="mt-8 overflow-hidden rounded border border-slate-200 bg-white shadow-sm">
+        {!data.regulations.length && <p className="p-5 text-slate-500">Chưa có điều lệ.</p>}
         {data.regulations.map((item) => (
           <section key={item.title} className="border-t border-slate-100 first:border-t-0">
             <button className="flex w-full items-center justify-between p-5 text-left font-black text-navypro" onClick={() => setOpen(open === item.title ? "" : item.title)}>

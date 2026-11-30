@@ -1,7 +1,8 @@
 // File: src/App.jsx
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
-import AdminDashboard from "./pages/AdminDashboard";
+import TournamentBar from "./components/TournamentBar";
+import { useTournament } from "./context/TournamentContext";
 import Home from "./pages/Home";
 import MatchCenter from "./pages/MatchCenter";
 import MatchDetail from "./pages/MatchDetail";
@@ -17,6 +18,7 @@ const getRoute = () => window.location.hash.replace("#", "") || "/";
 
 export default function App() {
   const [route, setRoute] = useState(getRoute);
+  const { status, data, error, refresh } = useTournament();
 
   // 1. Hiệu ứng lắng nghe sự thay đổi của URL Hash để thực hiện chuyển trang
   useEffect(() => {
@@ -52,14 +54,23 @@ export default function App() {
   
   if (route === "/regulations") page = <Regulations />;
   if (route === "/stats") page = <Stats />;
-  if (route === "/admin") page = import.meta.env.DEV ? <AdminDashboard /> : <main className="mx-auto max-w-3xl px-4 py-16 text-center"><h1 className="text-2xl font-black text-navypro">Trang quản trị chưa được mở</h1><p className="mt-3 text-slate-600">Chức năng quản trị chỉ dùng thử trên máy phát triển cho đến khi có xác thực phía máy chủ.</p><a className="mt-4 inline-block text-pitch font-bold" href="#/">Về trang chủ</a></main>;
+  if (route === "/admin") page = <main className="mx-auto max-w-3xl px-4 py-16 text-center"><h1 className="text-2xl font-black text-navypro">Trang quản trị chưa được mở</h1><p className="mt-3 text-slate-600">Sẽ mở khi có đăng nhập và kiểm tra quyền phía máy chủ.</p><a className="mt-4 inline-block text-pitch font-bold" href="#/">Về trang chủ</a></main>;
 
   return (
     <div className="min-h-screen bg-chalk flex flex-col">
       <Navbar route={route} />
+      <TournamentBar />
       {/* Thêm phần flex-grow vào đây để đẩy Footer xuống đáy nếu nội dung trang quá ngắn */}
       <div className="flex-grow">
-        {page}
+        {status === "ready" && data ? <div key={data.tournament.id}>{page}</div> : (
+          <main className="mx-auto max-w-2xl px-4 py-20 text-center" aria-live="polite">
+            <h1 className="text-2xl font-black text-navypro">{status==="loading"?"Đang tải giải đấu...":status==="empty"?"Chưa có giải đấu được công bố":"Không thể tải dữ liệu"}</h1>
+            {status==="loading" ? <p className="mt-3 text-slate-600">Đang lấy dữ liệu từ máy chủ.</p> : <>
+              <p className="mt-3 text-slate-600">{status==="error"?error:"Ban tổ chức chưa công bố giải đấu nào."}</p>
+              <button type="button" onClick={refresh} className="mt-5 rounded bg-navypro px-5 py-2.5 font-bold text-white">Thử lại</button>
+            </>}
+          </main>
+        )}
       </div>
       <Footer />
     </div>

@@ -16,6 +16,7 @@ export default function News() {
       
       {/* Lưới hiển thị danh sách tin tức */}
       <div className="mt-8 grid gap-5 md:grid-cols-3">
+        {!data.news.length && <p className="text-slate-500">Chưa có tin tức được công bố.</p>}
         {data.news.map((article) => (
           <article 
             key={article.id} 

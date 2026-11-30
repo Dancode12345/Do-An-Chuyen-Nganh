@@ -5,7 +5,7 @@ export default function Footer() {
         <div>
           <p className="text-lg font-black text-limeflash">HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ</p>
           <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
-            Cổng thông tin vận hành giải đấu bóng đá trẻ trung, minh bạch và luôn cập nhật theo thời gian thực.
+            Cổng thông tin lịch thi đấu, kết quả và bảng xếp hạng được cập nhật từ hệ thống.
           </p>
         </div>
         <div>

@@ -1,144 +1,83 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { initialTournamentData } from "../data/mockData";
-import { calculateStandings, getNextMatch, validateMatchResult } from "../utils/standings";
+import { calculateStandings } from "../utils/standings";
+import { chooseTournamentId, fetchApi, isTournamentPayload } from "../utils/api";
 
-const STORAGE_KEY = "he-thong-quan-ly-giai-bong-da:v2";
 const TournamentContext = createContext(null);
-
-const readStoredData = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const stored = JSON.parse(raw);
-      if (stored?.tournament && ["teams","matches","news","regulations"].every(key => Array.isArray(stored[key])) && stored.teams.every(team => Array.isArray(team.players))) return stored;
-    }
-  } catch (error) {
-    console.warn("Không thể đọc dữ liệu thử nghiệm:", error);
-  }
-  return initialTournamentData;
-};
+const initialState = { status: "loading", tournaments: [], selectedId: null, data: null, error: "" };
+const formatsWithLeague = new Set(["round_robin", "double_round_robin"]);
+function initialTournamentId() {
+  return new URLSearchParams(window.location.search).get("tournament");
+}
+function rememberTournament(id) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("tournament", id);
+  else url.searchParams.delete("tournament");
+  window.history.replaceState(window.history.state, "", url);
+}
 export function TournamentProvider({ children }) {
-  const [data, setData] = useState(readStoredData);
+  const [requestedId, setRequestedId] = useState(initialTournamentId);
+  const [version, setVersion] = useState(0);
+  const [state, setState] = useState(initialState);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (error) {
-      console.warn("Không thể lưu dữ liệu thử nghiệm:", error);
-    }
-  }, [data]);
-
-  const standings = useMemo(() => calculateStandings(data.teams, data.matches), [data.teams, data.matches]);
-  const nextMatch = useMemo(() => getNextMatch(data.matches), [data.matches]);
-
-  const updateMatch = (matchId, payload) => {
-    const result = validateMatchResult(payload);
-    if (!result || !data.matches.some(match => match.id === matchId)) return false;
-    setData((current) => ({
-      ...current,
-      matches: current.matches.map((match) =>
-        match.id === matchId
-          ? {
-              ...match,
-              ...result
-            }
-          : match
-      )
-    }));
-    return true;
-  };
-
-  const addNews = (article) => {
-    setData((current) => ({
-      ...current,
-      news: [
-        {
-          id: `n-${Date.now()}`,
-          category: "BTC",
-          createdAt: new Date().toISOString().slice(0, 10),
-          ...article
-        },
-        ...current.news
-      ]
-    }));
-  };
-
-  const addTeam = (team) => {
-    setData((current) => ({
-      ...current,
-      teams: [
-        ...current.teams,
-        {
-          id: team.shortName.toLowerCase().replace(/\s+/g, "-"),
-          color: "#17A964",
-          players: [],
-          ...team,
-          logo: String(team.logo ?? "").trim() || "/logodoi/BTT.jpg"
+    const controller = new AbortController();
+    let active = true;
+    let tournaments = [];
+    let selectedId = null;
+    const timeout = setTimeout(() => {
+      if (!active) return;
+      active = false;
+      controller.abort();
+      setState({status:"error", tournaments, selectedId, data:null, error:"Hết thời gian kết nối. Vui lòng tải lại."});
+    }, 25000);
+    setState(previous => ({...previous, status:"loading", data:null, error:""}));
+    (async () => {
+      try {
+        tournaments = await fetchApi("/api/tournaments", {signal:controller.signal});
+        if (!Array.isArray(tournaments) || !tournaments.every(t => typeof t.id === "string" && typeof t.name === "string")) throw new Error("Danh sách giải không hợp lệ.");
+        if (!active) return;
+        selectedId = chooseTournamentId(tournaments, requestedId);
+        rememberTournament(selectedId);
+        if (!selectedId) {
+          setState({status:"empty", tournaments, selectedId:null, data:null, error:""});
+          return;
         }
-      ]
-    }));
+        setState({status:"loading", tournaments, selectedId, data:null, error:""});
+        const data = await fetchApi("/api/tournament?id="+encodeURIComponent(selectedId), {signal:controller.signal});
+        if (!active) return;
+        if (!isTournamentPayload(data,selectedId)) throw new Error("Dữ liệu giải đấu không hợp lệ.");
+        setState({status:"ready", tournaments, selectedId, data, error:""});
+      } catch(error) {
+        if (!active) return;
+        setState({status:"error", tournaments:Array.isArray(tournaments)?tournaments:[], selectedId, data:null, error:error instanceof Error ? error.message : "Không thể kết nối API."});
+      } finally {
+        clearTimeout(timeout);
+      }
+    })();
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [requestedId, version]);
+
+  const chooseTournament = (id) => {
+    if (id === state.selectedId || !state.tournaments.some(item => item.id === id)) return;
+    setState(previous => ({...previous, status:"loading", selectedId:id, data:null, error:""}));
+    setRequestedId(id);
+    // Re-run even if a formerly requested ID was unavailable and defaulted to another.
+    setVersion(v=>v+1);
   };
-
-  const addPlayer = (teamId, player) => {
-    setData((current) => ({
-      ...current,
-      teams: current.teams.map((team) =>
-        team.id === teamId
-          ? {
-              ...team,
-              players: [
-                ...team.players,
-                {
-                  id: `p-${Date.now()}`,
-                  goals: 0,
-                  assists: 0,
-                  ...player,
-                  number: Number(player.number)
-                }
-              ]
-            }
-          : team
-      )
-    }));
+  const refresh = () => {
+    setState(previous => ({...previous, status:"loading", data:null, error:""}));
+    setVersion(v=>v+1);
   };
-
-  const updatePlayerStats = (teamId, playerId, stats) => {
-    setData((current) => ({
-      ...current,
-      teams: current.teams.map((team) =>
-        team.id === teamId
-          ? {
-              ...team,
-              players: team.players.map((player) =>
-                player.id === playerId
-                  ? {
-                      ...player,
-                      goals: Math.max(0, Number(stats.goals)),
-                      assists: Math.max(0, Number(stats.assists))
-                    }
-                  : player
-              )
-            }
-          : team
-      )
-    }));
-  };
-
-  const resetData = () => setData(initialTournamentData);
-
-  const value = {
-    data,
-    standings,
-    nextMatch,
-    updateMatch,
-    addNews,
-    addTeam,
-    addPlayer,
-    updatePlayerStats,
-    resetData
-  };
-
-  return <TournamentContext.Provider value={value}>{children}</TournamentContext.Provider>;
+  const { data } = state;
+  const standings = useMemo(() => {
+    if (!data || data.tournament.format === "knockout") return [];
+    const league = formatsWithLeague.has(data.tournament.format);
+    const teams = league ? data.teams.map(t=>({...t,group:null})) : data.teams.filter(t=>t.group);
+    return calculateStandings(teams, data.matches.filter(m=>league?m.stage==="league":m.stage==="group"));
+  }, [data]);
+  return <TournamentContext.Provider value={{...state, standings, chooseTournament, refresh}}>
+    {children}
+  </TournamentContext.Provider>;
 }
 
 export const useTournament = () => {

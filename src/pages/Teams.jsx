@@ -8,6 +8,7 @@ export default function Teams() {
       <p className="text-sm font-black uppercase text-pitch">Danh sách đội bóng</p>
       <h1 className="text-4xl font-black text-navypro">Các đội tham gia giải</h1>
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {!data.teams.length && <p className="text-slate-500">Chưa có đội bóng tham dự.</p>}
         {data.teams.map((team) => <TeamCard key={team.id} team={team} />)}
       </div>
     </main>

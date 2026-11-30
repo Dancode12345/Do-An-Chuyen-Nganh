@@ -4,7 +4,7 @@ export function isGroupMatch(match){return match.stage==="group" || (match.stage
 
 export function calculateStandings(teams,matches){
  const table=new Map(teams.map(t=>[t.id,{id:t.id,teamId:t.id,name:t.name,shortName:t.shortName,logo:t.logo,group:t.group,played:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0,goalDifference:0,points:0}]));
- const valid=matches.filter(m=>m.status==="finished" && isGroupMatch(m) && isScore(m.homeScore) && isScore(m.awayScore) && m.homeTeamId!==m.awayTeamId && table.has(m.homeTeamId) && table.has(m.awayTeamId) && table.get(m.homeTeamId).group && table.get(m.homeTeamId).group===table.get(m.awayTeamId).group);
+ const valid=matches.filter(m=>m.status==="finished" && (isGroupMatch(m)||m.stage==="league") && isScore(m.homeScore) && isScore(m.awayScore) && m.homeTeamId!==m.awayTeamId && table.has(m.homeTeamId) && table.has(m.awayTeamId) && (m.stage==="league" ? !table.get(m.homeTeamId).group && !table.get(m.awayTeamId).group : !!table.get(m.homeTeamId).group && table.get(m.homeTeamId).group===table.get(m.awayTeamId).group));
  for(const m of valid){
   const h=table.get(m.homeTeamId), a=table.get(m.awayTeamId);
   h.played++;a.played++;h.goalsFor+=m.homeScore;h.goalsAgainst+=m.awayScore;a.goalsFor+=m.awayScore;a.goalsAgainst+=m.homeScore;

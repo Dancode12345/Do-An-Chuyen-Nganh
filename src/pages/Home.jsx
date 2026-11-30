@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { Flame, Trophy } from "lucide-react";
 import Countdown from "../components/Countdown";
 import MatchCard from "../components/MatchCard";
-import StandingTable from "../components/StandingTable";
+import StandingsGroups from "../components/StandingsGroups";
 import { useTournament } from "../context/TournamentContext";
 
 export default function Home() {
-  const { data, standings, nextMatch } = useTournament();
+  const { data } = useTournament();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -17,14 +17,12 @@ export default function Home() {
 
   const liveMatch = data.matches.find((match) => match.status === "live");
   const upcomingMatch = data.matches
-    .filter((match) => match.status !== "finished")
+    .filter((match) => match.status === "scheduled" && match.kickoff)
     .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
     .find((match) => new Date(match.kickoff) >= now);
-  const featuredMatch = liveMatch || upcomingMatch || data.matches.find((match) => match.hot) || nextMatch;
+  const featuredMatch = liveMatch || upcomingMatch || data.matches.find((match) => match.hot) || data.matches.filter(m=>m.status==="finished").at(-1);
   const featuredLabel = featuredMatch?.status === "live" ? "Trận đang diễn ra" : upcomingMatch ? "Trận sắp diễn ra" : "Trận đấu nổi bật";
 
-  const groupAStandings = standings.filter(row => row.group === "A");
-  const groupBStandings = standings.filter(row => row.group === "B");
 
   return (
     // 🛡️ FIX CHÍ MẠNG: Thêm max-w-full và overflow-x-hidden để triệt tiêu hoàn toàn lỗi tràn mép phải trên điện thoại
@@ -48,7 +46,7 @@ export default function Home() {
 
             {/* 📱 FIX RESPONSIVE: Hạ bớt text size trên mobile */}
             <p className="mt-4 max-w-2xl text-base md:text-lg font-medium leading-relaxed text-slate-100">
-              Cổng thông tin chính thức cho lịch thi đấu, kết quả, bảng xếp hạng, tin tức và thống kê cá nhân của giải.
+              {data.tournament.name} — {data.tournament.season}. Theo dõi lịch thi đấu, kết quả, bảng xếp hạng và tin tức.
             </p>
             
             {upcomingMatch && !liveMatch && (
@@ -62,15 +60,15 @@ export default function Home() {
           {/* CỘT PHẢI: LƯU Ý & TRẬN ĐẤU HOT */}
           <div className="w-full min-w-0 space-y-4">
             
-            {/* THẺ LƯU Ý DEMO */}
-            <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 p-4 text-amber-200 backdrop-blur-md shadow-lg w-full box-border">
+            {/* Dữ liệu demo được gắn cờ từ máy chủ */}
+            {data.tournament.isDemo && <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 p-4 text-amber-200 backdrop-blur-md shadow-lg w-full box-border">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
               </svg>
               <div className="text-xs md:text-sm font-bold leading-snug">
                 <span className="font-black uppercase text-amber-300">Lưu ý:</span> Nội dung và số liệu trên hệ thống này hiện tại chỉ mang tính chất DEMO thử nghiệm giải đấu.
               </div>
-            </div>
+            </div>}
 
             {/* KHU VỰC TRẬN ĐẤU HOT */}
             {featuredMatch && (
@@ -101,6 +99,7 @@ export default function Home() {
         </div>
 
         <div className="grid gap-5 grid-cols-1 md:grid-cols-3">
+          {!data.news.length && <p className="text-sm text-slate-500">Chưa có tin tức.</p>}
           {data.news.slice(0, 3).map((article) => (
             <article
               key={article.id}
@@ -154,32 +153,7 @@ export default function Home() {
             <h2 className="text-2xl md:text-3xl font-black text-navypro">Bảng xếp hạng giải đấu</h2>
           </div>
 
-          {/* Khung Grid chứa 2 bảng đấu song song */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
-            
-            {/* CỘT BẢNG A */}
-            <div className="space-y-3 w-full overflow-hidden">
-              <h3 className="text-sm md:text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-                <span className="w-2.5 h-2.5 rounded-full bg-limeflash animate-pulse"></span>
-                Bảng A
-              </h3>
-              <div className="w-full overflow-x-auto">
-                <StandingTable standings={groupAStandings} />
-              </div>
-            </div>
-
-            {/* CỘT BẢNG B */}
-            <div className="space-y-3 w-full overflow-hidden">
-              <h3 className="text-sm md:text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-pulse"></span>
-                Bảng B
-              </h3>
-              <div className="w-full overflow-x-auto">
-                <StandingTable standings={groupBStandings} />
-              </div>
-            </div>
-
-          </div>
+          <StandingsGroups />
 
         </div>
       </section>

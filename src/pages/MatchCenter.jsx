@@ -1,30 +1,13 @@
 import { useState } from "react";
 import MatchCard from "../components/MatchCard";
-import StandingTable from "../components/StandingTable";
+import StandingsGroups from "../components/StandingsGroups";
 import { useTournament } from "../context/TournamentContext";
 import { calculateScorers } from "../utils/standings";
 
 export default function MatchCenter() {
   const [tab, setTab] = useState("matches");
-  const { data, standings } = useTournament();
+  const { data } = useTournament();
   const rounds = [...new Set(data.matches.map((match) => match.round))];
-
-  // 🌟 1. LOGIC TỰ ĐỘNG PHÂN CHIA BẢNG DỰA TRÊN DATA GIẢI ĐẤU (ĐÃ FIX THIẾU ĐỘI)
-  const groupAStandings = standings.filter((row) => {
-    const teamInfo = data.teams.find(
-      (t) => t.id?.toLowerCase() === row.id?.toLowerCase() || t.name?.toLowerCase() === row.name?.toLowerCase()
-    );
-    const group = teamInfo?.group || row.group;
-    return String(group || "").toUpperCase() === "A";
-  });
-
-  const groupBStandings = standings.filter((row) => {
-    const teamInfo = data.teams.find(
-      (t) => t.id?.toLowerCase() === row.id?.toLowerCase() || t.name?.toLowerCase() === row.name?.toLowerCase()
-    );
-    const group = teamInfo?.group || row.group;
-    return String(group || "").toUpperCase() === "B";
-  });
 
   const sortedScorers = calculateScorers(data.teams, data.matches).slice(0, 10);
 
@@ -33,9 +16,7 @@ export default function MatchCenter() {
       <div>
         <p className="text-sm font-black uppercase text-pitch">MATCH CENTER</p>
         <h1 className="text-4xl font-black text-navypro">Trung tâm giải đấu</h1>
-        <p className="text-sm font-bold text-amber-600 italic mt-2 flex items-center gap-1">
-          ⚠️ Nội dung này chỉ mang tính chất DEMO
-        </p>
+        {data.tournament.isDemo && <p className="text-sm font-bold text-amber-600 italic mt-2">⚠️ Dữ liệu mẫu, chưa xác minh đầy đủ.</p>}
       </div>
 
       {/* THANH CHUYỂN TAB ĐỒNG CẤP */}
@@ -63,6 +44,7 @@ export default function MatchCenter() {
       {/* TAB LỊCH THI ĐẤU */}
       {tab === "matches" && (
         <div className="mt-8 grid gap-8">
+          {!rounds.length && <p className="text-slate-500">Chưa có lịch thi đấu.</p>}
           {rounds.map((round) => (
             <section key={round}>
               <h2 className="mb-4 text-2xl font-black text-navypro">{round}</h2>
@@ -78,26 +60,7 @@ export default function MatchCenter() {
         </div>
       )}
 
-      {/* TAB BẢNG XẾP HẠNG */}
-      {tab === "standings" && (
-        <div className="mt-8 grid grid-cols-1 xl:grid-cols-2 gap-8 items-start w-full">
-          <div className="space-y-3">
-            <h3 className="text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-              <span className="w-2.5 h-2.5 rounded-full bg-limeflash animate-pulse"></span>
-              Bảng A
-            </h3>
-            <StandingTable standings={groupAStandings} />
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-pulse"></span>
-              Bảng B
-            </h3>
-            <StandingTable standings={groupBStandings} />
-          </div>
-        </div>
-      )}
+      {tab === "standings" && <div className="mt-8"><StandingsGroups /></div>}
 
       {/* TAB VUA PHÁ LƯỚI ĐỘNG */}
       {tab === "scorers" && (

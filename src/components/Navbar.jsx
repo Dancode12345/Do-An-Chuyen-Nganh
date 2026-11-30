@@ -1,5 +1,6 @@
 import { Menu, Shield, X } from "lucide-react";
 import { useState } from "react";
+import { useTournament } from "../context/TournamentContext";
 
 
 const navItems = [
@@ -8,38 +9,39 @@ const navItems = [
   { label: "Giải đấu", path: "#/match-center" },
   { label: "Tin tức", path: "#/news" },
   { label: "Điều lệ", path: "#/regulations" },
-  // { label: "Thống kê", path: "#/stats" },
+  { label: "Thống kê", path: "#/stats" },
   // { label: "Admin", path: "#/admin" }
 ];
 
 export default function Navbar({ route }) {
   const [open, setOpen] = useState(false);
+  const { data } = useTournament();
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/92 backdrop-blur">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-6">
         <a href="#/" className="flex items-center gap-3">
           <img
-            src="logodoi/BTT.jpg"
+            src="/logodoi/BTT.jpg"
             alt="HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ"
             className="h-11 w-11 object-contain rounded"
           />
 
           <span>
             <span className="block text-sm font-black uppercase tracking-wide text-navypro">HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ</span>
-            <span className="block text-xs font-semibold text-slate-500">Hoạt động hè năm 2026</span>
+            <span className="block text-xs font-semibold text-slate-500">{data?.tournament?.season || "Cổng thông tin giải đấu"}</span>
           </span>
         </a>
 
         <button
-          className="grid h-10 w-10 place-items-center rounded border border-slate-200 text-navypro md:hidden"
+          className="grid h-10 w-10 place-items-center rounded border border-slate-200 text-navypro lg:hidden"
           onClick={() => setOpen((value) => !value)}
           aria-label="Mở menu"
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
 
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           {navItems.map((item) => (
             <a
               key={item.path}
@@ -56,7 +58,7 @@ export default function Navbar({ route }) {
       </nav>
 
       {open && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+        <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
           <div className="grid gap-2">
             {navItems.map((item) => (
               <a

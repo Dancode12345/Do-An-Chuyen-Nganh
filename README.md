@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Mở địa chỉ Vite hiển thị. Trang thống kê: /#/stats. Trang quản trị thử nghiệm: /#/admin, chỉ mở khi chạy môi trường phát triển. Dữ liệu thử nghiệm lưu trong localStorage (khóa phiên bản v2), không đồng bộ giữa thiết bị. Không phải cơ chế đăng nhập hay cơ sở dữ liệu thật.
+Mở địa chỉ Vite hiển thị. Trang thống kê: /#/stats. Trang quản trị /#/admin tạm khóa đến khi có xác thực máy chủ. Frontend chỉ đọc dữ liệu công bố từ API PostgreSQL; không dùng localStorage hoặc mockData làm nguồn dữ liệu.
 
 ## Kiểm thử
 
@@ -22,7 +22,7 @@ Bảng xếp hạng chỉ tính trận vòng bảng đã kết thúc và tỷ s�
 
 ## Hạn chế cần xử lý
 
-- Chưa có backend, PostgreSQL, phân quyền hoặc quản lý nhiều giải.
+- Backend đọc PostgreSQL và giao diện chọn giải đã có; chưa có API ghi, phân quyền hay tạo giải từ giao diện quản trị.
 - Hồ sơ cầu thủ, kết quả bán kết/chung kết, sự kiện bàn thắng và kiến tạo cần đối chiếu biên bản thực tế; không tự tạo dữ liệu lịch sử thiếu căn cứ.
 - Thống kê ghi bàn lấy từ sự kiện trận đã kết thúc, chưa liên kết đầy đủ hồ sơ cầu thủ; một số trận có chi tiết bàn thắng chưa khớp tỷ số.
 - Tệp ảnh/video chưa có được thay bằng trạng thái không có hoặc ảnh mặc định; chưa di chuyển tài nguyên lớn ra dịch vụ lưu trữ.
@@ -38,6 +38,8 @@ Sau khi cấu hình DATABASE_URL trong .env.local (không commit), chạy `npm r
 
 Mở hai terminal: `npm run dev:api` (127.0.0.1:3001) và `npm run dev` (Vite). Vite proxy /api tới backend. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables.
 
-API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; chưa kết nối frontend với API và chưa có API ghi/xác thực. Tiếp tục dùng dữ liệu mẫu ở frontend cho đến bước tích hợp.
+API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; chưa có API ghi/xác thực. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
 
 Chạy `npm test` và `npm run build` trước khi triển khai. API trực tuyến cần cấu hình DATABASE_URL riêng trên Vercel.
+
+Chọn giải tại thanh phía dưới menu. URL giữ mã giải bằng tham số tournament; nút Tải lại truy vấn PostgreSQL qua API. Dữ liệu mẫu chỉ còn dùng để seed và kiểm thử, không được nhập vào Context. Cấu hình DATABASE_URL tại Vercel cho môi trường Preview trước khi kiểm tra bản develop; không commit .env.local và không merge main trước khi kiểm thử.

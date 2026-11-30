@@ -7,11 +7,10 @@ export default function MatchCard({ match, teams }) {
   const formatKickoff = (isoString) => {
     if (!isoString) return { time: "--:--", date: "--/--" };
     const date = new Date(isoString);
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    return { time: `${hours}:${minutes}`, date: `${day}/${month}` };
+    if (Number.isNaN(date.getTime())) return {time:"--:--",date:"--/--"};
+    const time = new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+    const day = new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit"}).format(date);
+    return {time,date:day};
   };
 
   const { time, date } = formatKickoff(match.kickoff);
@@ -73,10 +72,10 @@ export default function MatchCard({ match, teams }) {
           </span>
           <div className="h-11 w-11 sm:h-14 sm:w-14 md:h-16 md:w-16 flex-shrink-0 rounded-xl md:rounded-2xl bg-slate-50 p-1.5 md:p-2.5 border border-slate-200/80 shadow-md group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
             <img
-              src={homeTeam?.logo || "/logodoi/default.jpg"}
+              src={homeTeam?.logo || "/logodoi/BTT.jpg"}
               alt="Home Logo"
               className="h-full w-full object-contain"
-              onError={(e) => { e.target.src = "/logodoi/default.jpg"; }}
+              onError={(e) => { if (!e.currentTarget.src.endsWith("/logodoi/BTT.jpg")) e.currentTarget.src = "/logodoi/BTT.jpg"; }}
             />
           </div>
         </div>
@@ -100,10 +99,10 @@ export default function MatchCard({ match, teams }) {
         <div className="flex items-center justify-start flex-1 gap-2 md:gap-5 min-w-0">
           <div className="h-11 w-11 sm:h-14 sm:w-14 md:h-16 md:w-16 flex-shrink-0 rounded-xl md:rounded-2xl bg-slate-50 p-1.5 md:p-2.5 border border-slate-200/80 shadow-md group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
             <img
-              src={awayTeam?.logo || "/logodoi/default.jpg"}
+              src={awayTeam?.logo || "/logodoi/BTT.jpg"}
               alt="Away Logo"
               className="h-full w-full object-contain"
-              onError={(e) => { e.target.src = "/logodoi/default.jpg"; }}
+              onError={(e) => { if (!e.currentTarget.src.endsWith("/logodoi/BTT.jpg")) e.currentTarget.src = "/logodoi/BTT.jpg"; }}
             />
           </div>
           <span className="text-sm sm:text-base md:text-xl font-black text-slate-800 tracking-wide uppercase group-hover:text-navypro transition-colors truncate text-left">

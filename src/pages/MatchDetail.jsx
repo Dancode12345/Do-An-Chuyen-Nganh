@@ -56,7 +56,7 @@ export default function MatchDetail({ matchId }) {
         <div className="p-6 lg:p-8">
           <div className="flex flex-wrap items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-inner">
             <div className="flex items-center gap-3">
-              <img src={homeTeam?.logo || "/logodoi/default.jpg"} alt="" className="h-16 w-16 rounded-full border border-slate-200 object-cover" />
+              <img src={homeTeam?.logo || "/logodoi/BTT.jpg"} alt="" className="h-16 w-16 rounded-full border border-slate-200 object-cover" />
               <div>
                 <p className="text-lg font-black text-navypro">{homeTeam?.name || "Đội nhà"}</p>
                 <p className="text-sm font-semibold text-slate-500">{homeTeam?.shortName || "HOME"}</p>
@@ -65,11 +65,11 @@ export default function MatchDetail({ matchId }) {
 
             <div className="flex items-center justify-center gap-3 rounded-2xl bg-navypro px-6 py-4 text-white shadow-sm">
               <div className="text-center">
-                <p className="text-4xl font-black leading-none">{match.homeScore ?? 0}</p>
+                <p className="text-4xl font-black leading-none">{match.homeScore ?? "–"}</p>
               </div>
               <div className="px-2 text-xs font-black uppercase tracking-[0.25em] text-slate-300">-</div>
               <div className="text-center">
-                <p className="text-4xl font-black leading-none">{match.awayScore ?? 0}</p>
+                <p className="text-4xl font-black leading-none">{match.awayScore ?? "–"}</p>
               </div>
             </div>
 
@@ -78,7 +78,7 @@ export default function MatchDetail({ matchId }) {
                 <p className="text-lg font-black text-navypro">{awayTeam?.name || "Đội khách"}</p>
                 <p className="text-sm font-semibold text-slate-500">{awayTeam?.shortName || "AWAY"}</p>
               </div>
-              <img src={awayTeam?.logo || "/logodoi/default.jpg"} alt="" className="h-16 w-16 rounded-full border border-slate-200 object-cover" />
+              <img src={awayTeam?.logo || "/logodoi/BTT.jpg"} alt="" className="h-16 w-16 rounded-full border border-slate-200 object-cover" />
             </div>
           </div>
 
