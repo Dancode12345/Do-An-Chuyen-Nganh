@@ -31,3 +31,13 @@ Bảng xếp hạng chỉ tính trận vòng bảng đã kết thúc và tỷ s�
 ## Quy trình phát triển
 
 Sử dụng nhánh develop, kiểm thử từng thay đổi trước khi tích hợp vào main.
+
+## Backend và PostgreSQL
+
+Sau khi cấu hình DATABASE_URL trong .env.local (không commit), chạy `npm run db:setup`, `npm run db:seed`, `npm run db:check`.
+
+Mở hai terminal: `npm run dev:api` (127.0.0.1:3001) và `npm run dev` (Vite). Vite proxy /api tới backend. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables.
+
+API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; chưa kết nối frontend với API và chưa có API ghi/xác thực. Tiếp tục dùng dữ liệu mẫu ở frontend cho đến bước tích hợp.
+
+Chạy `npm test` và `npm run build` trước khi triển khai. API trực tuyến cần cấu hình DATABASE_URL riêng trên Vercel.
