@@ -2,6 +2,7 @@ import { useCallback,useEffect,useState } from "react";
 import { Users,Plus,Pencil,Trash2,RefreshCw,Check,Flag } from "lucide-react";
 import { authRequest,useAuth } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
+import ExportButton from "./ExportButton";
 
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
@@ -57,13 +58,14 @@ function RosterWorkspace({tournament}){
   const editable=!!data&&["draft","registration"].includes(data.tournament.status)&&["draft","registration"].includes(tournament.status);
   const structureEditable=editable&&!data?.hasSchedule;
   const locked=busy||loading;
+  const exportRows=[["Đội","Trạng thái","Bảng","Số áo","Cầu thủ","Vị trí"],...teams.flatMap(t=>t.players.length?t.players.map(p=>[t.name,t.status,t.group,p.number,p.name,p.position]):[[t.name,t.status,t.group,"","",""]])];
   const visible=teams.filter(t=>(t.name+" "+t.shortName).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")));
   const grouped=tournament.format==="group_knockout";
   const playerEditable=editable&&current&&!["rejected","withdrawn"].includes(current.status);
   function teamEdit(t){setTeamEditor({id:t.id,hasMatches:t.hasMatches});setTeamForm({name:t.name,shortName:t.shortName,logo:t.logo||"",color:t.color||"#17A964",group:t.group||""});}
   async function submitTeam(e){e.preventDefault();if(await save({...teamForm,action:teamEditor.id?"team_edit":"team_create",teamId:teamEditor.id},teamEditor.id?"Đã cập nhật đội bóng.":"Đã thêm đội ở trạng thái chờ duyệt.")){setTeamEditor(null);setTeamForm(emptyTeam);}}
   async function submitPlayer(e){e.preventDefault();if(await save({...playerForm,action:playerEditor.id?"player_edit":"player_create",teamId:current.id,playerId:playerEditor.id},"Đã lưu hồ sơ cầu thủ.")){setPlayerEditor(null);setPlayerForm(emptyPlayer);}}
-  return <div className="mt-5 space-y-5">
+  return <div className="mt-5 space-y-5"><div className="flex justify-end"><ExportButton name={"danh-sach-"+id} rows={exportRows}/></div>
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
       <span className="text-sm font-black text-navypro">{tournament.name} — {tournament.season}</span><button type="button" className={btn} disabled={locked} onClick={()=>load()}><RefreshCw size={15}/> Tải lại danh sách</button>
     </div>

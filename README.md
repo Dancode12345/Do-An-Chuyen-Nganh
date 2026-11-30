@@ -78,3 +78,7 @@ Trang chủ sử dụng tên, mùa giải, thể thức, địa điểm và nhà
 ## Nâng cấp UI/UX — Giai đoạn 3: Trung tâm giải đấu
 
 Trang /#/match-center hiển thị lịch theo ngày Việt Nam, lọc trạng thái/ngày/vòng/đội, tìm không dấu và tải thêm từng 12 trận. Các đường dẫn /#/match-center/standings, /#/match-center/bracket, /#/match-center/scorers và /#/match-center/recent (cùng upcoming/live/pending) cho phép vào đúng chuyên mục. Bảng điểm có số trận, thắng/hòa/thua, BT/BB, hiệu số, điểm và phong độ 5 trận hợp lệ; đánh dấu đồng hạng theo tiêu chí đã lưu, không tự quyết định đội đi tiếp. Sơ đồ loại trực tiếp dùng tên vòng chuẩn và dữ liệu lịch sử; chỉ đánh dấu đội thắng đã được lưu, chỉ liên kết vòng trước khi khớp duy nhất, và không tạo lịch giả cho vòng chưa lập. Vòng tròn không có sơ đồ loại trực tiếp. Không sửa PostgreSQL, API hoặc npm run dev. Kiểm tra tests/match-center.test.js và npm run build; kiểm tra desktop/mobile khi chạy local.
+
+## UI/UX giai đoạn 4–6 và xuất CSV
+
+Danh sách đội lọc theo tên không dấu, bảng, trạng thái; hồ sơ đội có phong độ, thành tích, cầu thủ và xuất CSV. Chi tiết trận có timeline và thống kê từ biên bản, không giả lập số liệu. Quản trị chuyển sang sidebar theo phân hệ, giữ API phân quyền; tổng quan trạng thái giải và xuất CSV. Các chỉ số đội tính thắng luân lưu theo winner_team_id; bàn thắng không cộng luân lưu. CSV UTF-8 BOM, vô hiệu hóa công thức đầu ô. Chưa xác nhận build thực tế tại máy người dùng.

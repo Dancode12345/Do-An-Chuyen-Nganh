@@ -237,3 +237,5 @@ button:disabled { cursor: not-allowed; }
 .center-standings td, .center-standings th { vertical-align: middle; }
 @media (max-width: 639px) { .center-tab { font-size: 12px; flex-basis: 130px; } }
 @media (prefers-reduced-motion: reduce) { .center-tab, .bracket-match { transition: none; } }
+
+.admin-nav{display:flex;align-items:center;gap:8px;padding:11px 10px;border-radius:8px;text-align:left;font-size:13px;font-weight:650;color:#475569;min-width:0}.admin-nav:hover,.admin-nav-active{background:#eaf5ee;color:#0b5d3a}.admin-nav svg{flex-shrink:0}

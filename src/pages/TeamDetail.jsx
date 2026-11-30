@@ -1,74 +1,21 @@
-import MatchCard from "../components/MatchCard";
+import { useState } from "react";
+import { ArrowLeft,Trophy,Users } from "lucide-react";
+import HomeMatch,{TeamMark} from "../components/HomeMatch";
+import ExportButton from "../components/ExportButton";
 import { useTournament } from "../context/TournamentContext";
-
-export default function TeamDetail({ teamId }) {
-  const { data } = useTournament();
-  const team = data.teams.find((item) => item.id === teamId);
-  if (!team) return <main className="mx-auto max-w-7xl px-4 py-10 text-center"><h1 className="text-2xl font-black text-navypro">Không tìm thấy đội bóng</h1><a href="#/teams" className="mt-4 inline-block text-pitch font-bold">Về danh sách đội</a></main>;
-  const matches = data.matches.filter((match) => match.homeTeamId === team.id || match.awayTeamId === team.id);
-
-  return (
-    <main className="mx-auto max-w-7xl px-4 py-10 lg:px-6">
-      <section className="grid gap-6 md:grid-cols-[320px_1fr]">
-        
-        {/* THẺ THÔNG TIN ĐỘI BÓNG */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col h-fit">
-          {/* Hộp chứa Logo - Thay đổi giúp ảnh tròn vừa vặn, không bị phóng to vỡ hình */}
-          <div className="w-full h-64 bg-slate-50 flex items-center justify-center p-6 border-b border-slate-100">
-            <img 
-              src={team.logo || "/logodoi/BTT.jpg"} 
-              alt={team.name} 
-              className="h-full max-h-48 w-auto object-contain drop-shadow-md"
-              onError={(e) => { if (!e.currentTarget.src.endsWith("/logodoi/BTT.jpg")) e.currentTarget.src = "/logodoi/BTT.jpg"; }}
-            />
-          </div>
-          
-          <div className="p-5">
-            {/* Badge chữ viết tắt: Thêm chữ trắng text-white để nổi bật trên mọi màu nền của Đội bóng */}
-            <span 
-              className="rounded-md px-3 py-1.5 text-xs font-black uppercase tracking-wider text-white shadow-sm" 
-              style={{ backgroundColor: team.color || "#1e293b" }}
-            >
-              {team.shortName}
-            </span>
-            <h1 className="mt-4 text-3xl font-black text-navypro uppercase tracking-wide">{team.name}</h1>
-          </div>
-        </div>
-
-        {/* DANH SÁCH CẦU THỦ */}
-        <div>
-          <h2 className="text-2xl font-black text-navypro">Danh sách cầu thủ</h2>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            {team.players && team.players.length > 0 ? (
-              team.players.map((player) => (
-                <div key={player.id} className="grid grid-cols-[60px_1fr_110px] items-center border-t border-slate-100 p-4 first:border-t-0 hover:bg-slate-50/50 transition-colors">
-                  <span className="text-2xl font-black text-pitch">#{player.number}</span>
-                  <span className="font-black text-navypro">{player.name}</span>
-                  <span className="text-sm font-bold text-slate-500">{player.position}</span>
-                </div>
-              ))
-            ) : (
-              <div className="p-8 text-center text-sm font-medium text-slate-400">
-                Chưa cập nhật danh sách cầu thủ cho đội bóng này
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* LỊCH SỬ THI ĐẤU */}
-      <section className="mt-10">
-        <h2 className="text-2xl font-black text-navypro">Lịch sử thi đấu</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {matches.length > 0 ? (
-            matches.map((match) => <MatchCard key={match.id} match={match} teams={data.teams} />)
-          ) : (
-            <div className="col-span-full rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm font-medium text-slate-400 bg-slate-50/30">
-              Đội bóng chưa có trận đấu nào diễn ra
-            </div>
-          )}
-        </div>
-      </section>
-    </main>
-  );
+import { teamProfile } from "../utils/team-profile";
+import { normalizeSearch,fixtureKind } from "../utils/match-center";
+export default function TeamDetail({teamId}){
+ const {data}=useTournament();const [search,setSearch]=useState(""),[position,setPosition]=useState("all");
+ const team=data.teams.find(t=>t.id===teamId);
+ if(!team)return <main className="site-container py-12"><p>Không tìm thấy đội bóng.</p><a href="#/teams" className="site-button site-button-secondary mt-4">Về danh sách đội</a></main>;
+ const p=teamProfile(team,data.matches),byId=new Map(data.teams.map(t=>[t.id,t]));
+ const players=(team.players||[]).filter(x=>(position==="all"||x.position===position)&&normalizeSearch(x.name+" "+x.number).includes(normalizeSearch(search))).sort((a,b)=>a.number-b.number);
+ return <main className="site-container py-6 sm:py-9">
+ <a href="#/teams" className="inline-flex items-center gap-2 text-sm font-bold text-pitch"><ArrowLeft size={16}/> Đội bóng</a>
+ <section className="home-hero mt-4 rounded-2xl p-5 text-white sm:p-8"><div className="flex flex-wrap items-center gap-5"><TeamMark team={team} size="large"/><div className="min-w-0 flex-1"><p className="text-xs font-bold text-limeflash">{team.group?"BẢNG "+team.group:"HỒ SƠ ĐỘI"}</p><h1 className="mt-1 break-words text-3xl font-extrabold">{team.name}</h1><p className="mt-2 text-sm text-slate-200">{team.shortName} · {team.status==="withdrawn"?"Đã rút lui":"Đã duyệt"}</p>{data.tournament.status==="completed"&&data.tournament.championTeamId===team.id&&<p className="mt-2 flex items-center gap-2 font-bold text-limeflash"><Trophy size={19}/> Nhà vô địch</p>}</div></div><div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6">{[[p.played,"Trận"],[p.won,"Thắng"],[p.drawn,"Hòa"],[p.lost,"Thua"],[p.goalsFor,"Bàn thắng"],[p.goalsAgainst,"Bàn thua"]].map(([n,l])=><div key={l} className="rounded-lg border border-white/15 bg-navypro/30 p-3"><p className="text-2xl font-extrabold">{n}</p><p className="text-xs text-slate-200">{l}</p></div>)}</div></section>
+ <div className="mt-4 flex flex-wrap items-center gap-2 text-sm"><span className="font-bold text-slate-600">Phong độ gần đây:</span>{p.form.map(x=><a key={x.id} href={"#/match/"+x.id} className={"grid h-8 w-8 place-items-center rounded font-bold "+(x.result==="T"?"bg-emerald-100 text-pitch":x.result==="B"?"bg-red-100 text-red-800":"bg-slate-200 text-slate-700")}>{x.result}</a>)}{!p.form.length&&<span className="text-slate-500">Chưa có kết quả</span>}<span className="text-xs text-slate-500">T/H/B · Tính thắng luân lưu theo đội thắng đã lưu.</span></div>
+ <section className="site-surface mt-6 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-xl font-extrabold"><Users size={20} className="text-pitch"/> Danh sách cầu thủ ({p.players})</h2><ExportButton name={"doi-"+team.id} rows={[["Số áo","Họ tên","Vị trí","Bàn thắng","Kiến tạo"],...players.map(x=>[x.number,x.name,x.position,x.goals,x.assists])]} label="Xuất danh sách"/></div><div className="mt-4 grid gap-2 sm:grid-cols-2"><input aria-label="Tìm cầu thủ" className="site-select" placeholder="Tên hoặc số áo" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Vị trí" className="site-select" value={position} onChange={e=>setPosition(e.target.value)}><option value="all">Tất cả vị trí</option>{["Thủ môn","Hậu vệ","Tiền vệ","Tiền đạo"].map(x=><option key={x}>{x}</option>)}</select></div><div className="mt-4 divide-y divide-slate-100">{players.map(x=><div key={x.id} className="flex flex-wrap items-center gap-3 py-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-navypro font-extrabold text-white">{x.number}</span><div className="min-w-0 flex-1"><p className="break-words font-bold">{x.name}</p><p className="text-xs text-slate-500">{x.position||"Chưa cập nhật vị trí"}</p></div><span className="text-xs font-bold text-pitch">{x.goals??0} bàn · {x.assists??0} KT</span></div>)}</div>{!players.length&&<p className="py-6 text-center text-sm text-slate-500">Chưa có cầu thủ phù hợp.</p>}</section>
+ <section className="mt-6"><h2 className="mb-4 text-xl font-extrabold">Lịch thi đấu & kết quả</h2><div className="grid gap-3 md:grid-cols-2">{p.matches.map(m=><HomeMatch key={m.id} match={m} teams={byId} kind={fixtureKind(m)}/>)}</div>{!p.matches.length&&<p className="site-surface p-5 text-sm text-slate-500">Chưa có trận đấu.</p>}</section>
+ </main>;
 }
