@@ -225,3 +225,15 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .home-match-card, .home-metric, .home-news { transition: none; }
 }
+
+
+/* Match center: consistent navigation, compact table, recorded knockout rounds. */
+.center-tab { flex: 1 1 140px; min-height: 44px; color: #475569; transition: background .15s, color .15s; }
+.center-tab:hover { background: #f1f5f9; color: var(--fm-pitch); }
+.center-tab-active, .center-tab-active:hover { background: #eaf5ee; color: var(--fm-pitch); }
+.bracket-match { transition: border-color .15s, box-shadow .15s; }
+.bracket-match:hover { border-color: #86b99e; box-shadow: 0 6px 16px rgba(11,22,51,.08); }
+.center-table-scroll:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+.center-standings td, .center-standings th { vertical-align: middle; }
+@media (max-width: 639px) { .center-tab { font-size: 12px; flex-basis: 130px; } }
+@media (prefers-reduced-motion: reduce) { .center-tab, .bracket-match { transition: none; } }

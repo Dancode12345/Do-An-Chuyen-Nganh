@@ -39,8 +39,8 @@ function StandingsPreview({data,standings,teams}){
   const [chosen,setChosen]=useState(null);
   const selected=groups.find(g=>g.code===chosen)||groups[0];
   return <section className="site-surface min-w-0 p-4 sm:p-5">
-    <SectionTitle eyebrow="Thành tích" title="Bảng xếp hạng" href="#/match-center" link="Xem đầy đủ"/>
-    {data.tournament.format==="knockout"?<Empty Icon={Trophy} href="#/match-center" label="Theo dõi các vòng đấu">Giải loại trực tiếp không sử dụng bảng điểm.</Empty>:!selected?<Empty Icon={Flag}>Chưa có bảng đấu.</Empty>:<>
+    <SectionTitle eyebrow="Thành tích" title="Bảng xếp hạng" href="#/match-center/standings" link="Xem đầy đủ"/>
+    {data.tournament.format==="knockout"?<Empty Icon={Trophy} href="#/match-center/bracket" label="Theo dõi các vòng đấu">Giải loại trực tiếp không sử dụng bảng điểm.</Empty>:!selected?<Empty Icon={Flag}>Chưa có bảng đấu.</Empty>:<>
       {groups.length>1&&<div className="mb-3 flex flex-wrap gap-1.5" aria-label="Chọn bảng xếp hạng">{groups.map(g=><button key={g.code} type="button" aria-pressed={selected.code===g.code} onClick={()=>setChosen(g.code)} className={"home-filter "+(selected.code===g.code?"home-filter-active":"")}>{g.name}</button>)}</div>}
       {groups.length===1&&<p className="mb-3 text-xs font-bold text-slate-500">{selected.name}</p>}
       {!selected.rows.length?<Empty Icon={Users}>Chưa có đội bóng trong bảng.</Empty>:<div className="overflow-x-auto">
@@ -120,7 +120,7 @@ export default function Home(){
       <section aria-label="Tổng quan giải đấu" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric Icon={Users} value={summary.teams} label="Đội tham dự" detail={summary.withdrawn?summary.withdrawn+" đội đã rút lui":"Đội được duyệt"} href="#/teams"/>
         <Metric Icon={CalendarDays} value={summary.matches} label="Trận đã lập" detail={buckets.upcoming.length+" trận sắp tới"} href="#/match-center"/>
-        <Metric Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center"/>
+        <Metric Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center/recent"/>
         <Metric Icon={Target} value={summary.goals} label="Bàn thắng" detail={summary.validResults+" trận có tỷ số hợp lệ"} href="#/stats"/>
       </section>
       <div className="mt-7 grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
@@ -130,7 +130,7 @@ export default function Home(){
           <p className="mb-3 text-xs leading-5 text-slate-500">Giờ Việt Nam (GMT+7) · Trạng thái theo dữ liệu BTC cập nhật.</p>
           <div className="grid gap-3">{buckets[selectedTab.id].slice(0,4).map(m=><HomeMatch key={m.id} match={m} kind={selectedTab.id} teams={teams}/>)}</div>
           {!buckets[selectedTab.id].length&&<Empty>{selectedTab.empty}</Empty>}
-          {buckets[selectedTab.id].length>4&&<a href="#/match-center" className="mt-4 block text-center text-sm font-bold text-pitch hover:underline">Xem toàn bộ {buckets[selectedTab.id].length} trận</a>}
+          {buckets[selectedTab.id].length>4&&<a href={"#/match-center/"+selectedTab.id} className="mt-4 block text-center text-sm font-bold text-pitch hover:underline">Xem toàn bộ {buckets[selectedTab.id].length} trận</a>}
           {selectedTab.id==="pending"&&buckets.pending.length>0&&<p className="mt-3 text-xs text-amber-800">Các trận chưa rõ giờ hoặc đã qua giờ dự kiến nhưng chưa có kết quả được công bố.</p>}
         </section>
         <div className="min-w-0 space-y-5 lg:space-y-6">

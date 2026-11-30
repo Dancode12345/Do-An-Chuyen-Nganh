@@ -1,7 +1,15 @@
+export function matchCenterView(route){
+ const suffix=String(route).split("/")[2]||"";
+ if(["standings","bracket","scorers"].includes(suffix))return {tab:suffix,kind:"all"};
+ return {tab:"matches",kind:["upcoming","live","recent","pending"].includes(suffix)?suffix:"all"};
+}
+
+export function isMatchCenterRoute(route){return /^\/match-center(?:\/(?:standings|bracket|scorers|upcoming|live|recent|pending))?$/.test(route);}
+
 export function activeSection(route){
   if(route==="/")return "/";
   if(route==="/teams"||/^\/teams\/[^/]+$/.test(route))return "/teams";
-  if(route==="/match-center"||/^\/match\/[^/]+$/.test(route))return "/match-center";
+  if(isMatchCenterRoute(route)||/^\/match\/[^/]+$/.test(route))return "/match-center";
   if(route==="/news"||/^\/news\/[^/]+$/.test(route))return "/news";
   if(["/regulations","/stats","/login","/admin"].includes(route))return route;
   return null;

@@ -15,7 +15,7 @@ import Stats from "./pages/Stats";
 import TeamDetail from "./pages/TeamDetail";
 import Teams from "./pages/Teams";
 import { useEffect, useRef, useState } from "react";
-import { activeSection, routeTitle } from "./utils/navigation";
+import { activeSection, routeTitle, isMatchCenterRoute } from "./utils/navigation";
 
 const getRoute=()=>window.location.hash.slice(1)||"/";
 
@@ -37,7 +37,7 @@ export default function App(){
  if(route==="/")page=<Home/>;
  else if(route==="/teams")page=<Teams/>;
  else if(/^\/teams\/[^/]+$/.test(route))page=<TeamDetail teamId={route.split("/")[2]}/>;
- else if(route==="/match-center")page=<MatchCenter/>;
+ else if(isMatchCenterRoute(route))page=<MatchCenter route={route}/>;
  else if(/^\/match\/[^/]+$/.test(route))page=<MatchDetail matchId={route.split("/")[2]}/>;
  else if(route==="/news")page=<News/>;
  else if(/^\/news\/[^/]+$/.test(route))page=<NewsDetail newsId={route.split("/")[2]}/>;
