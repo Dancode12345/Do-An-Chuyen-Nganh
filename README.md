@@ -36,7 +36,7 @@ Sử dụng nhánh develop, kiểm thử từng thay đổi trước khi tích h
 
 Sau khi cấu hình DATABASE_URL trong .env.local (không commit), chạy `npm run db:setup`, `npm run db:seed`, `npm run db:check`.
 
-Mở hai terminal: `npm run dev:api` (127.0.0.1:3001) và `npm run dev` (Vite). Vite proxy /api tới backend. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables.
+Chỉ mở một terminal và chạy `npm run dev`. Vite phục vụ cả giao diện và API trên http://127.0.0.1:5173 (các API nằm dưới /api). Máy chủ tự đọc DATABASE_URL từ .env.local; không cần chạy dev:api. Ctrl+C dừng máy chủ. `npm run dev:api` vẫn có thể dùng riêng để gỡ lỗi API tại 127.0.0.1:3001. `npm run preview` cũng tích hợp API để xem bản build trên máy cá nhân. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables, không phụ thuộc middleware Vite.
 
 API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; xác thực và quản lý tài khoản dùng /api/auth và /api/manage; đã có API ghi giải đấu và danh sách đăng ký, chưa có API ghi trận đấu. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
 
@@ -49,7 +49,7 @@ Chọn giải tại thanh phía dưới menu. URL giữ mã giải bằng tham s
 
 Chạy lại npm run db:setup để thêm bảng auth_login_limits (không xóa dữ liệu cũ).
 Admin được tạo bằng npm run auth:setup với biến môi trường ADMIN_USERNAME (mặc định admin), ADMIN_PASSWORD (bắt buộc, 12–128 ký tự) và ADMIN_DISPLAY_NAME (tùy chọn). Không commit mật khẩu hoặc chuỗi kết nối. Dùng Read-Host -AsSecureString ở PowerShell và chỉ đặt ADMIN_PASSWORD trong môi trường tiến trình tạm thời, xóa sau khi chạy lệnh. Lệnh không đổi mật khẩu tài khoản đã tồn tại.
-Truy cập /#/login trên Vite (127.0.0.1:5173), không dùng cổng backend để đăng nhập giao diện. Admin tạo/khóa BTC và phân công/thu hồi giải từ /#/admin. BTC có thể tạo giải mới (được tự động phân công) và quản lý các giải được phân công. Khán giả không cần tài khoản. Phiên 8 giờ, cookie HttpOnly/SameSite=Strict/Secure trên môi trường HTTPS; token được băm trong CSDL; mật khẩu scrypt. Hạn chế đăng nhập theo tài khoản/IP được lưu trong PostgreSQL (15 phút). Đây chưa phải kiểm thử bảo mật hoàn chỉnh; cần thử đăng nhập, đăng xuất, khóa tài khoản, quyền giải và Vercel HTTPS trước khi phát hành.
+Truy cập /#/login trên Vite (127.0.0.1:5173), API và giao diện dùng chung cổng khi chạy npm run dev. Admin tạo/khóa BTC và phân công/thu hồi giải từ /#/admin. BTC có thể tạo giải mới (được tự động phân công) và quản lý các giải được phân công. Khán giả không cần tài khoản. Phiên 8 giờ, cookie HttpOnly/SameSite=Strict/Secure trên môi trường HTTPS; token được băm trong CSDL; mật khẩu scrypt. Hạn chế đăng nhập theo tài khoản/IP được lưu trong PostgreSQL (15 phút). Đây chưa phải kiểm thử bảo mật hoàn chỉnh; cần thử đăng nhập, đăng xuất, khóa tài khoản, quyền giải và Vercel HTTPS trước khi phát hành.
 
 ## Quản lý nhiều giải đấu
 
