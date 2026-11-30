@@ -46,7 +46,7 @@ export function mapManagedTournament(t) {
 }
 
 // Serialize mutations on the actor and tournament. Membership revocation locks the same user row.
-async function withActorTransaction(pool,actor,work){
+export async function withActorTransaction(pool,actor,work){
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
@@ -58,7 +58,7 @@ async function withActorTransaction(pool,actor,work){
   }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
   finally{client.release();}
 }
-async function lockTournament(client,actor,id){
+export async function lockTournament(client,actor,id){
   if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(id))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
   const {rows:[current]}=await client.query(`SELECT ${tournamentFields} FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid)) FOR UPDATE OF t`,[id,actor.role,actor.id]);
   if(!current)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");

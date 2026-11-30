@@ -22,7 +22,7 @@ Bảng xếp hạng chỉ tính trận vòng bảng đã kết thúc và tỷ s�
 
 ## Hạn chế cần xử lý
 
-- Đã có API đọc dữ liệu, đăng nhập và phân quyền Admin/BTC; đã tạo/sửa/công bố giải; chưa có API ghi đội bóng, cầu thủ hay lịch thi đấu.
+- Đã có API đọc dữ liệu, đăng nhập và phân quyền Admin/BTC; đã tạo/sửa/công bố giải, quản lý đội bóng/cầu thủ và bảng đấu; chưa có API ghi lịch thi đấu.
 - Hồ sơ cầu thủ, kết quả bán kết/chung kết, sự kiện bàn thắng và kiến tạo cần đối chiếu biên bản thực tế; không tự tạo dữ liệu lịch sử thiếu căn cứ.
 - Thống kê ghi bàn lấy từ sự kiện trận đã kết thúc, chưa liên kết đầy đủ hồ sơ cầu thủ; một số trận có chi tiết bàn thắng chưa khớp tỷ số.
 - Tệp ảnh/video chưa có được thay bằng trạng thái không có hoặc ảnh mặc định; chưa di chuyển tài nguyên lớn ra dịch vụ lưu trữ.
@@ -38,7 +38,7 @@ Sau khi cấu hình DATABASE_URL trong .env.local (không commit), chạy `npm r
 
 Mở hai terminal: `npm run dev:api` (127.0.0.1:3001) và `npm run dev` (Vite). Vite proxy /api tới backend. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables.
 
-API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; xác thực và quản lý tài khoản dùng /api/auth và /api/manage; đã có API ghi giải đấu, chưa có API ghi đội bóng, cầu thủ và trận đấu. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
+API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; xác thực và quản lý tài khoản dùng /api/auth và /api/manage; đã có API ghi giải đấu và danh sách đăng ký, chưa có API ghi trận đấu. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
 
 Chạy `npm test` và `npm run build` trước khi triển khai. API trực tuyến cần cấu hình DATABASE_URL riêng trên Vercel.
 
@@ -54,3 +54,7 @@ Truy cập /#/login trên Vite (127.0.0.1:5173), không dùng cổng backend đ�
 ## Quản lý nhiều giải đấu
 
 Từ /#/admin chọn Tạo giải đấu. Giải mới ở trạng thái nháp, không công bố. Chọn Mở đăng ký, sau đó Công bố để hiển thị trên cổng công khai. Admin quản lý tất cả giải; BTC được tạo giải và chỉ chỉnh sửa các giải thuộc quyền. Ẩn giải không xóa dữ liệu. Thể thức không được đổi sau khi có đội/bảng/trận; bắt đầu giải yêu cầu ít nhất một trận có giờ. Kết thúc giải và quản lý nghiệp vụ sẽ bổ sung ở các bước sau. API POST/PATCH /api/manage?resource=tournaments kiểm tra phiên, phạm vi và ghi audit_logs trong giao dịch. Không yêu cầu migration mới sau bước xác thực.
+
+## Quản lý đội bóng, cầu thủ và bảng đấu
+
+Trong /#/admin, chọn Đội & cầu thủ ở thẻ giải. Thao tác chỉ dành cho giải nháp hoặc mở đăng ký. Tạo bảng (nếu thể thức vòng bảng), thêm đội ở trạng thái chờ duyệt, chỉnh sửa/phân bảng, duyệt hoặc từ chối. Đội có lịch không được đổi bảng/trạng thái. Nhập cầu thủ theo tên, số áo 1–99, vị trí; số áo duy nhất trong đội. Xóa hồ sơ chỉ khi chưa có sự kiện. Các đội đã duyệt hiển thị công khai khi giải được công bố; đội rút lui có nhãn riêng. Giải đang thi đấu (kể cả giải mẫu 2026) chỉ đọc danh sách. MVP chưa xác minh danh tính liên đội bằng mã cầu thủ quốc gia, không suy đoán trùng người dựa trên tên. GET/POST /api/manage?resource=roster xác thực phiên, khóa giải khi thao tác và ghi audit trong giao dịch. Không yêu cầu migration.

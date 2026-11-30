@@ -16,10 +16,10 @@ export default function TeamDetail({ teamId }) {
           {/* Hộp chứa Logo - Thay đổi giúp ảnh tròn vừa vặn, không bị phóng to vỡ hình */}
           <div className="w-full h-64 bg-slate-50 flex items-center justify-center p-6 border-b border-slate-100">
             <img 
-              src={team.logo || "/logodoi/default.jpg"} 
+              src={team.logo || "/logodoi/BTT.jpg"} 
               alt={team.name} 
               className="h-full max-h-48 w-auto object-contain drop-shadow-md"
-              onError={(e) => { e.target.src = "/logodoi/default.jpg"; }}
+              onError={(e) => { if (!e.currentTarget.src.endsWith("/logodoi/BTT.jpg")) e.currentTarget.src = "/logodoi/BTT.jpg"; }}
             />
           </div>
           

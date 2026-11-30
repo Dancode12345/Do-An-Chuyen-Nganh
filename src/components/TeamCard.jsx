@@ -15,7 +15,7 @@ export default function TeamCard({ team }) {
           className="h-full w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-105" 
           onError={(e) => {
             e.target.onerror = null;
-            e.target.src = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=150";
+            if (!e.currentTarget.src.endsWith("/logodoi/BTT.jpg")) e.currentTarget.src = "/logodoi/BTT.jpg";
           }}
         />
         
@@ -38,7 +38,7 @@ export default function TeamCard({ team }) {
 
       {/* THÔNG TIN SỐ LƯỢNG CẦU THỦ DƯỚI ĐÁY */}
       <div className="flex items-center justify-between p-4">
-        <span className="text-sm font-semibold text-slate-500">
+        <span className="text-sm font-semibold text-slate-500">{team.status==="withdrawn"?"Đã rút lui · ":""}
           {team.players && team.players.length > 0 
             ? `${team.players.length} cầu thủ đăng ký` 
             : "0 cầu thủ đăng ký"}
