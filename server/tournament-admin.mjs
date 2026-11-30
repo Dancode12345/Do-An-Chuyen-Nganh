@@ -1,0 +1,106 @@
+import { HttpError } from "./auth.mjs";
+
+export function parseTournamentFields(body) {
+  const text=(key,max,required=false)=>{
+    const raw=body[key];
+    if(typeof raw!=="string")throw new HttpError(400,"Thông tin giải đấu không hợp lệ.");
+    const value=raw.trim();
+    if((required&&!value)||value.length>max)throw new HttpError(400,"Tên giải, mùa giải hoặc thông tin mô tả không hợp lệ.");
+    return value;
+  };
+  const date=(value)=>{
+    if(value===""||value===null||value===undefined)return null;
+    if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.slice(0,4)==="0000")throw new HttpError(400,"Ngày tổ chức không hợp lệ.");
+    const d=new Date(value+"T00:00:00Z");
+    if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw new HttpError(400,"Ngày tổ chức không hợp lệ.");
+    return value;
+  };
+  const name=text("name",160,true),season=text("season",80,true),organizer=text("organizer",160),venue=text("venue",180);
+  const format=body.format;
+  if(!["round_robin","group_knockout","knockout","double_round_robin"].includes(format))throw new HttpError(400,"Thể thức thi đấu không hợp lệ.");
+  const startsOn=date(body.startsOn),endsOn=date(body.endsOn);
+  if(startsOn&&endsOn&&startsOn>endsOn)throw new HttpError(400,"Ngày kết thúc không được trước ngày bắt đầu.");
+  return {name,season,organizer,venue,format,startsOn,endsOn};
+}
+
+export function nextTournamentState(current,action,matchCount=0){
+  if(action==="open_registration"){
+    if(current.status!=="draft")throw new HttpError(409,"Chỉ giải nháp mới có thể mở đăng ký.");
+    return {...current,status:"registration"};
+  }
+  if(action==="publish"){
+    if(current.status==="draft")throw new HttpError(409,"Hãy mở đăng ký trước khi công bố giải.");
+    return {...current,is_published:true};
+  }
+  if(action==="unpublish")return {...current,is_published:false};
+  if(action==="start"){
+    if(current.status!=="registration"||matchCount<1)throw new HttpError(409,"Cần mở đăng ký và lập lịch ít nhất một trận trước khi bắt đầu giải.");
+    return {...current,status:"in_progress"};
+  }
+  throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
+}
+
+export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text";
+export function mapManagedTournament(t) {
+  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on};
+}
+
+// Serialize mutations on the actor and tournament. Membership revocation locks the same user row.
+async function withActorTransaction(pool,actor,work){
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const {rows:[active]}=await client.query("SELECT id,role FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[actor.id]);
+    if(!active||active.role!==actor.role)throw new HttpError(401,"Phiên đăng nhập không còn hợp lệ.");
+    const result=await work(client);
+    await client.query("COMMIT");
+    return result;
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
+  finally{client.release();}
+}
+async function lockTournament(client,actor,id){
+  if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(id))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
+  const {rows:[current]}=await client.query(`SELECT ${tournamentFields} FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid)) FOR UPDATE OF t`,[id,actor.role,actor.id]);
+  if(!current)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");
+  return current;
+}
+async function recordAudit(client,actor,id,action,details={}){
+  await client.query("INSERT INTO audit_logs(user_id,tournament_id,action,entity_id,details) VALUES($1,$2,$3,$2,$4::jsonb)",[actor.id,id,"tournament."+action,JSON.stringify(details)]);
+}
+export async function createTournament(pool,actor,body){
+  const f=parseTournamentFields(body);
+  return withActorTransaction(pool,actor,async client=>{
+    const {rows:[row]}=await client.query(`INSERT INTO tournaments(name,season,organizer,venue,format,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${tournamentFields}`,[f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn]);
+    if(actor.role==="btc")await client.query("INSERT INTO tournament_memberships(tournament_id,user_id) VALUES($1,$2)",[row.id,actor.id]);
+    await recordAudit(client,actor,row.id,"create",{format:f.format});
+    return mapManagedTournament(row);
+  });
+}
+export async function updateTournament(pool,actor,body){
+  const action=body.action,id=body.tournamentId;
+  if(!["edit","open_registration","publish","unpublish","start"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
+  return withActorTransaction(pool,actor,async client=>{
+    const current=await lockTournament(client,actor,id);
+    let row;
+    if(action==="edit"){
+      if(current.status==="completed")throw new HttpError(409,"Giải đã kết thúc, không thể sửa thông tin thông thường.");
+      const f=parseTournamentFields(body);
+      if(f.format!==current.format){
+        if(!["draft","registration"].includes(current.status))throw new HttpError(409,"Không được đổi thể thức khi giải đang diễn ra hoặc đã kết thúc.");
+        const {rows:[counts]}=await client.query("SELECT (SELECT count(*)::int FROM teams WHERE tournament_id=$1) + (SELECT count(*)::int FROM tournament_groups WHERE tournament_id=$1) + (SELECT count(*)::int FROM matches WHERE tournament_id=$1) AS total",[id]);
+        if(counts.total>0)throw new HttpError(409,"Không được đổi thể thức sau khi đã thêm đội, chia bảng hoặc lập lịch.");
+      }
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET name=$2,season=$3,organizer=$4,venue=$5,format=$6,starts_on=$7,ends_on=$8 WHERE id=$1 RETURNING ${tournamentFields}`,[id,f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn]));
+    }else{
+      let matchCount=0;
+      if(action==="start"){
+        const {rows:[count]}=await client.query("SELECT count(*)::int AS total FROM matches WHERE tournament_id=$1 AND kickoff IS NOT NULL",[id]);
+        matchCount=count.total;
+      }
+      const next=nextTournamentState(current,action,matchCount);
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));
+    }
+    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published});
+    return mapManagedTournament(row);
+  });
+}

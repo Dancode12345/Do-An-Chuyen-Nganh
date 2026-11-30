@@ -22,7 +22,7 @@ Bảng xếp hạng chỉ tính trận vòng bảng đã kết thúc và tỷ s�
 
 ## Hạn chế cần xử lý
 
-- Đã có API đọc dữ liệu, đăng nhập và phân quyền Admin/BTC; chưa có API ghi nghiệp vụ tạo giải, đội bóng hay lịch thi đấu.
+- Đã có API đọc dữ liệu, đăng nhập và phân quyền Admin/BTC; đã tạo/sửa/công bố giải; chưa có API ghi đội bóng, cầu thủ hay lịch thi đấu.
 - Hồ sơ cầu thủ, kết quả bán kết/chung kết, sự kiện bàn thắng và kiến tạo cần đối chiếu biên bản thực tế; không tự tạo dữ liệu lịch sử thiếu căn cứ.
 - Thống kê ghi bàn lấy từ sự kiện trận đã kết thúc, chưa liên kết đầy đủ hồ sơ cầu thủ; một số trận có chi tiết bàn thắng chưa khớp tỷ số.
 - Tệp ảnh/video chưa có được thay bằng trạng thái không có hoặc ảnh mặc định; chưa di chuyển tài nguyên lớn ra dịch vụ lưu trữ.
@@ -38,7 +38,7 @@ Sau khi cấu hình DATABASE_URL trong .env.local (không commit), chạy `npm r
 
 Mở hai terminal: `npm run dev:api` (127.0.0.1:3001) và `npm run dev` (Vite). Vite proxy /api tới backend. Vercel dùng các function trong api/ với DATABASE_URL ở Environment Variables.
 
-API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; xác thực và quản lý tài khoản dùng /api/auth và /api/manage; chưa có API ghi nghiệp vụ. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
+API chỉ đọc: GET /api/status, GET /api/tournaments, GET /api/tournament?id=tnhssv-2026. Danh sách và chi tiết chỉ công bố giải is_published=true; frontend đã đọc API; xác thực và quản lý tài khoản dùng /api/auth và /api/manage; đã có API ghi giải đấu, chưa có API ghi đội bóng, cầu thủ và trận đấu. Khi API lỗi, website hiện thông báo và nút Thử lại; không dùng dữ liệu mẫu thay thế.
 
 Chạy `npm test` và `npm run build` trước khi triển khai. API trực tuyến cần cấu hình DATABASE_URL riêng trên Vercel.
 
@@ -49,4 +49,8 @@ Chọn giải tại thanh phía dưới menu. URL giữ mã giải bằng tham s
 
 Chạy lại npm run db:setup để thêm bảng auth_login_limits (không xóa dữ liệu cũ).
 Admin được tạo bằng npm run auth:setup với biến môi trường ADMIN_USERNAME (mặc định admin), ADMIN_PASSWORD (bắt buộc, 12–128 ký tự) và ADMIN_DISPLAY_NAME (tùy chọn). Không commit mật khẩu hoặc chuỗi kết nối. Dùng Read-Host -AsSecureString ở PowerShell và chỉ đặt ADMIN_PASSWORD trong môi trường tiến trình tạm thời, xóa sau khi chạy lệnh. Lệnh không đổi mật khẩu tài khoản đã tồn tại.
-Truy cập /#/login trên Vite (127.0.0.1:5173), không dùng cổng backend để đăng nhập giao diện. Admin tạo/khóa BTC và phân công/thu hồi giải từ /#/admin. BTC chỉ xem tổng quan các giải được phân công. Khán giả không cần tài khoản. Phiên 8 giờ, cookie HttpOnly/SameSite=Strict/Secure trên môi trường HTTPS; token được băm trong CSDL; mật khẩu scrypt. Hạn chế đăng nhập theo tài khoản/IP được lưu trong PostgreSQL (15 phút). Đây chưa phải kiểm thử bảo mật hoàn chỉnh; cần thử đăng nhập, đăng xuất, khóa tài khoản, quyền giải và Vercel HTTPS trước khi phát hành.
+Truy cập /#/login trên Vite (127.0.0.1:5173), không dùng cổng backend để đăng nhập giao diện. Admin tạo/khóa BTC và phân công/thu hồi giải từ /#/admin. BTC có thể tạo giải mới (được tự động phân công) và quản lý các giải được phân công. Khán giả không cần tài khoản. Phiên 8 giờ, cookie HttpOnly/SameSite=Strict/Secure trên môi trường HTTPS; token được băm trong CSDL; mật khẩu scrypt. Hạn chế đăng nhập theo tài khoản/IP được lưu trong PostgreSQL (15 phút). Đây chưa phải kiểm thử bảo mật hoàn chỉnh; cần thử đăng nhập, đăng xuất, khóa tài khoản, quyền giải và Vercel HTTPS trước khi phát hành.
+
+## Quản lý nhiều giải đấu
+
+Từ /#/admin chọn Tạo giải đấu. Giải mới ở trạng thái nháp, không công bố. Chọn Mở đăng ký, sau đó Công bố để hiển thị trên cổng công khai. Admin quản lý tất cả giải; BTC được tạo giải và chỉ chỉnh sửa các giải thuộc quyền. Ẩn giải không xóa dữ liệu. Thể thức không được đổi sau khi có đội/bảng/trận; bắt đầu giải yêu cầu ít nhất một trận có giờ. Kết thúc giải và quản lý nghiệp vụ sẽ bổ sung ở các bước sau. API POST/PATCH /api/manage?resource=tournaments kiểm tra phiên, phạm vi và ghi audit_logs trong giao dịch. Không yêu cầu migration mới sau bước xác thực.

@@ -1,8 +1,9 @@
 import { HttpError, requireAdmin, validUsername, normalizeUsername, validPassword, hashPassword, requireTournamentAccess } from "./auth.mjs";
+import { mapManagedTournament,tournamentFields } from "./tournament-admin.mjs";
 
 export async function getManagementOverview(pool,user) {
   const {rows:tournaments}=await pool.query(
-    "SELECT t.id,t.name,t.season,t.format,t.status,t.is_published,t.is_demo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id",
+    `SELECT ${tournamentFields} FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
     [user.role,user.id]
   );
   let users=[];
@@ -10,7 +11,7 @@ export async function getManagementOverview(pool,user) {
     const result=await pool.query("SELECT u.id,u.username,u.display_name,u.role,u.is_active,ARRAY(SELECT m.tournament_id FROM tournament_memberships m WHERE m.user_id=u.id ORDER BY m.tournament_id) AS tournament_ids FROM users u ORDER BY u.created_at,u.id");
     users=result.rows.map(u=>({id:u.id,username:u.username,displayName:u.display_name,role:u.role,isActive:u.is_active,tournamentIds:u.tournament_ids}));
   }
-  return {tournaments:tournaments.map(t=>({id:t.id,name:t.name,season:t.season,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo})),users};
+  return {tournaments:tournaments.map(mapManagedTournament),users};
 }
 export async function createOrganizer(pool,actor,body) {
   requireAdmin(actor);

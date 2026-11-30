@@ -1,13 +1,14 @@
 import { useEffect,useState,useCallback } from "react";
-import { ShieldCheck,LogOut,Trophy,Users,UserPlus,RefreshCw } from "lucide-react";
+import { ShieldCheck,LogOut,Trophy,Users,UserPlus } from "lucide-react";
 import { useAuth,authRequest } from "../context/AuthContext";
+import { useTournament } from "../context/TournamentContext";
+import TournamentManager from "../components/TournamentManager";
 
-const formatNames={round_robin:"Vòng tròn",group_knockout:"Vòng bảng + loại trực tiếp",knockout:"Loại trực tiếp",double_round_robin:"Vòng tròn hai lượt"};
-const statusNames={draft:"Nháp",registration:"Mở đăng ký",in_progress:"Đang thi đấu",completed:"Đã kết thúc"};
 const emptyForm={username:"",displayName:"",password:"",tournamentId:""};
 const inputClass="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 export default function AdminDashboard(){
   const {user,status,logout,refreshSession}=useAuth();
+  const {refresh:refreshPublic}=useTournament();
   const [overview,setOverview]=useState(null);
   const [loading,setLoading]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -33,9 +34,9 @@ export default function AdminDashboard(){
     load(controller.signal);
     return ()=>controller.abort();
   },[user,load]);
-  async function mutate(method,body,message){
+  async function mutate(method,body,message,resource="users"){
     setBusy(true);setError("");setNotice("");
-    try{await authRequest("/api/manage?resource=users",{method,body});setNotice(message);await load();return true;}
+    try{await authRequest("/api/manage?resource="+resource,{method,body});setNotice(message);await load();if(resource==="tournaments")refreshPublic();return true;}
     catch(err){setError(err.message);if(err.status===401)refreshSession();return false;}
     finally{setBusy(false);}
   }
@@ -66,14 +67,7 @@ export default function AdminDashboard(){
       <div className="rounded-lg border bg-white p-5"><Trophy className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Giải đấu có quyền quản lý</p><p className="text-3xl font-black text-navypro">{overview?tournaments.length:"–"}</p></div>
       {admin&&<div className="rounded-lg border bg-white p-5"><Users className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Tài khoản hệ thống</p><p className="text-3xl font-black text-navypro">{overview?users.length:"–"}</p></div>}
     </div>
-    <section className="mt-6 rounded-lg border bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black text-navypro">Giải đấu được quản lý</h2><button disabled={loading||busy} type="button" onClick={()=>load()} className="flex items-center gap-2 rounded border px-3 py-2 text-sm font-bold text-navypro"><RefreshCw size={16}/> Tải lại</button></div>
-      {loading&&<p className="mt-4 text-sm text-slate-500">Đang tải dữ liệu...</p>}
-      {overview&&!tournaments.length&&<p className="mt-4 text-sm text-slate-500">Chưa có giải được phân công.</p>}
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {tournaments.map(t=><article key={t.id} className="rounded border border-slate-200 p-4"><h3 className="font-black text-navypro">{t.name}</h3><p className="mt-1 text-sm text-slate-500">{t.season} · {formatNames[t.format]||t.format}</p><p className="mt-2 text-xs font-bold text-pitch">{statusNames[t.status]||t.status} · {t.isPublished?"Đã công bố":"Chưa công bố"}</p>{t.isDemo&&<p className="mt-2 text-xs text-amber-700">Dữ liệu minh họa</p>}</article>)}
-      </div>
-    </section>
+    <TournamentManager tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} />
     {admin&&<>
       <section className="mt-6 rounded-lg border bg-white p-5">
         <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Tạo tài khoản ban tổ chức</h2>
@@ -101,6 +95,6 @@ export default function AdminDashboard(){
         </div>
       </section>
     </>}
-    <p className="mt-6 text-sm text-slate-500">Quyền truy cập được xác minh tại máy chủ. Các chức năng tạo giải, đội bóng và lịch thi đấu sẽ được triển khai tiếp.</p>
+    <p className="mt-6 text-sm text-slate-500">Quyền truy cập được xác minh tại máy chủ. Các chức năng quản lý đội bóng, cầu thủ, lịch thi đấu và kết thúc giải sẽ được triển khai tiếp.</p>
   </main>;
 }
