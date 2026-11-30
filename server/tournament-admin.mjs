@@ -1,4 +1,4 @@
-import { HttpError } from "./auth.mjs";
+import { HttpError,requireAdmin } from "./auth.mjs";
 
 export function parseTournamentFields(body) {
   const text=(key,max,required=false)=>{
@@ -78,11 +78,15 @@ export async function createTournament(pool,actor,body){
 }
 export async function updateTournament(pool,actor,body){
   const action=body.action,id=body.tournamentId;
-  if(!["edit","open_registration","publish","unpublish","start"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
+  if(action==="mark_demo")requireAdmin(actor);
+  if(!["edit","open_registration","publish","unpublish","start","mark_demo"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
   return withActorTransaction(pool,actor,async client=>{
     const current=await lockTournament(client,actor,id);
     let row;
-    if(action==="edit"){
+    if(action==="mark_demo"){
+      if(current.status!=="completed")throw new HttpError(409,"Chỉ đánh dấu minh họa sau khi giải kết thúc.");
+      ({rows:[row]}=await client.query(`UPDATE tournaments SET is_demo=true,is_published=false WHERE id=$1 RETURNING ${tournamentFields}`,[id]));
+    }else if(action==="edit"){
       if(current.status==="completed")throw new HttpError(409,"Giải đã kết thúc, không thể sửa thông tin thông thường.");
       const f=parseTournamentFields(body);
       if(f.format!==current.format){
@@ -104,7 +108,7 @@ export async function updateTournament(pool,actor,body){
       const next=nextTournamentState(current,action,matchCount);
       ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));
     }
-    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published});
+    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published,isDemo:row.is_demo});
     return mapManagedTournament(row);
   });
 }

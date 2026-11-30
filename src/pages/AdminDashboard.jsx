@@ -5,6 +5,7 @@ import { useTournament } from "../context/TournamentContext";
 import TournamentManager from "../components/TournamentManager";
 import RosterManager from "../components/RosterManager";
 import CompetitionManager from "../components/CompetitionManager";
+import ContentManager from "../components/ContentManager";
 
 const emptyForm={username:"",displayName:"",password:"",tournamentId:""};
 const inputClass="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
@@ -20,6 +21,7 @@ export default function AdminDashboard(){
   const [assign,setAssign]=useState({});
   const [rosterId,setRosterId]=useState("");
   const [competitionId,setCompetitionId]=useState("");
+  const [contentId,setContentId]=useState("");
   const load=useCallback(async(signal)=>{
     if(!user)return;
     setLoading(true);setError("");
@@ -71,9 +73,10 @@ export default function AdminDashboard(){
       <div className="rounded-lg border bg-white p-5"><Trophy className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Giải đấu có quyền quản lý</p><p className="text-3xl font-black text-navypro">{overview?tournaments.length:"–"}</p></div>
       {admin&&<div className="rounded-lg border bg-white p-5"><Users className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Tài khoản hệ thống</p><p className="text-3xl font-black text-navypro">{overview?users.length:"–"}</p></div>}
     </div>
-    <TournamentManager tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} onRoster={id=>{setRosterId(id);document.getElementById("roster-manager")?.scrollIntoView({behavior:"smooth",block:"start"});}} onCompetition={id=>{setCompetitionId(id);document.getElementById("competition-manager")?.scrollIntoView({behavior:"smooth",block:"start"});}} />
+    <TournamentManager canMarkDemo={admin} onContent={id=>{setContentId(id);document.getElementById("content-manager")?.scrollIntoView({behavior:"smooth",block:"start"});}} tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} onRoster={id=>{setRosterId(id);document.getElementById("roster-manager")?.scrollIntoView({behavior:"smooth",block:"start"});}} onCompetition={id=>{setCompetitionId(id);document.getElementById("competition-manager")?.scrollIntoView({behavior:"smooth",block:"start"});}} />
     <RosterManager tournaments={tournaments} selectedId={rosterId} onSelect={setRosterId}/>
     <CompetitionManager tournaments={tournaments} selectedId={competitionId} onSelect={setCompetitionId} onChanged={()=>load()}/>
+    <ContentManager tournaments={tournaments} selectedId={contentId} onSelect={setContentId}/>
     {admin&&<>
       <section className="mt-6 rounded-lg border bg-white p-5">
         <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Tạo tài khoản ban tổ chức</h2>

@@ -10,7 +10,7 @@ export default function TournamentBar() {
           <span>Giải đấu:</span>
           <select aria-label="Chọn giải đấu" className="max-w-full min-w-0 rounded border border-slate-300 bg-white px-3 py-2 text-sm" value={selectedId||""} disabled={!tournaments.length} onChange={event=>{chooseTournament(event.target.value);window.location.hash="#/";}}>
             {!tournaments.length && <option value="">Chưa có giải đấu</option>}
-            {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}
+            {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}{t.isDemo?" (minh họa)":""}</option>)}
           </select>
         </label>
         <div className="flex flex-wrap items-center gap-3">
@@ -22,6 +22,7 @@ export default function TournamentBar() {
           </button>
         </div>
       </div>
+      {status==="ready"&&tournaments.find(t=>t.id===selectedId)?.isDemo&&<p className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-bold text-amber-900">Dữ liệu minh họa / kiểm thử, không phải kết quả chính thức.</p>}
     </div>
   );
 }
