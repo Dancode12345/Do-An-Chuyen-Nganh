@@ -90,3 +90,7 @@ Chạy npm run db:setup một lần sau khi cập nhật để bổ sung registr
 ## Giai đoạn 7B — Tải ảnh
 
 Chạy npm run db:setup để thêm bảng tournament_media (14 bảng). Admin/BTC có thể tải logo và ảnh tin tức từ máy; JPG/PNG/WebP nén JPEG 960px/180KB, tối đa 100 ảnh mỗi giải, lưu PostgreSQL. Sau khi tải cần lưu biểu mẫu. Ảnh chưa công bố chỉ người có quyền giải đọc được; ảnh công khai phải được tham chiếu bởi đội công khai hoặc tin đã đăng. Chưa hỗ trợ upload video hoặc quản lý xóa kho ảnh. Kiểm tra npm test và npm run build.
+
+## Giai đoạn 8 — Chuẩn bị phát hành
+
+Tải mã trang theo nhu cầu bằng React.lazy, bổ sung xuất lịch/kết quả CSV, lệnh npm run check (test/build/audit), cấu hình Vercel và checklist tại docs/02-checklist-phat-hanh.md. Chạy migration db:setup trước khi chạy bản mới; không seed lại. Chưa xác nhận triển khai thật hoặc kiểm thử trên trình duyệt người dùng.

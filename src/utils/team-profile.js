@@ -8,7 +8,7 @@ export function teamProfile(team,matches){
  const form=finished.slice().sort((a,b)=>(kickoffMs(a)??-Infinity)-(kickoffMs(b)??-Infinity)||a.id.localeCompare(b.id)).map(m=>{
   const home=m.homeTeamId===team.id,own=home?m.homeScore:m.awayScore,other=home?m.awayScore:m.homeScore;
   stats.goalsFor+=own;stats.goalsAgainst+=other;
-  const result=m.stage==="knockout"&&m.winnerTeamId?(m.winnerTeamId===team.id?"T":"B"):own>other?"T":own<other?"B":"H";
+  const result=m.stage==="knockout"&&[m.homeTeamId,m.awayTeamId].includes(m.winnerTeamId)?(m.winnerTeamId===team.id?"T":"B"):own>other?"T":own<other?"B":"H";
   stats[result==="T"?"won":result==="B"?"lost":"drawn"]++;
   return {id:m.id,result};
  });
