@@ -16,7 +16,7 @@ export default function Login(){
   return <main className="mx-auto max-w-6xl px-4 py-12 lg:px-6">
     <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg md:grid-cols-2">
       <section className="home-hero flex min-h-[280px] flex-col justify-between gap-10 p-8 text-white md:p-10">
-        <div className="flex items-center gap-3"><span className="site-brand-mark"><ShieldCheck size={25}/></span><span className="text-sm font-black tracking-wide">QUẢN LÝ GIẢI BÓNG ĐÁ</span></div>
+        <div className="flex items-center gap-3"><span className="site-brand-mark"><img src="/brand-logo.webp" alt="" width={44} height={44}/></span><span className="text-sm font-black tracking-wide">QUẢN LÝ GIẢI BÓNG ĐÁ</span></div>
         <div><ShieldCheck size={42} className="mb-4 text-limeflash"/><h1 className="text-3xl font-black leading-tight">Điều hành giải đấu.<br/>Quản lý tập trung.</h1><p className="mt-4 text-sm leading-6 text-slate-200">Khu vực dành cho quản trị viên và ban tổ chức. Khán giả có thể tiếp tục theo dõi thông tin công khai.</p></div>
         <a href="#/" className="text-sm font-bold text-limeflash">← Về trang chủ</a>
       </section>
