@@ -53,7 +53,7 @@ export default function App(){
    <Navbar route={route}/>
    {!privatePage&&<TournamentBar/>}
    <div ref={content} tabIndex={-1} id="app-content" className="min-w-0 flex-grow scroll-mt-24 focus:outline-none">
-     <ErrorBoundary key={route+":"+ (data?.tournament?.id||"")} scope="page">{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</ErrorBoundary>
+     <ErrorBoundary key={privatePage?route:route+":"+(data?.tournament?.id||"")} scope="page">{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</ErrorBoundary>
    </div>
    <Footer/>
  </div>;

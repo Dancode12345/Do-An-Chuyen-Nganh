@@ -274,3 +274,8 @@ button:disabled { cursor: not-allowed; }
  .regulation-print h2{font-size:13pt;font-weight:bold;margin:16pt 0 6pt;break-after:avoid}
  .regulation-print p{white-space:pre-wrap;overflow-wrap:anywhere}
 }
+
+/* Dashboard: clear keyboard and pointer interaction without layout shifts. */
+.dashboard-metric{box-shadow:none;transition:border-color .15s,background .15s;min-height:142px}
+.dashboard-metric:hover{border-color:#86b99e;background:#f8fafc}
+@media(prefers-reduced-motion:reduce){.dashboard-metric{transition:none}}

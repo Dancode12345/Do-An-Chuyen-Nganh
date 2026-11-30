@@ -6,6 +6,7 @@ import { createTournament,updateTournament } from "./tournament-admin.mjs";
 import { getRoster,mutateRoster } from "./roster.mjs";
 import { getCompetition,mutateCompetition } from "./competition.mjs";
 import { getContent,mutateContent } from "./content.mjs";
+import { getTournamentDashboard } from "./dashboard.mjs";
 
 export function createAuthHandler(endpoint,poolFactory=getPool) {
   return async(req,res)=>{
@@ -36,6 +37,7 @@ export function createAuthHandler(endpoint,poolFactory=getPool) {
       }
       const user=await requireUser(pool,req);
       const resource=url.searchParams.get("resource")||"overview";
+      if(method==="GET"&&resource==="dashboard")return json(res,200,{ok:true,data:await getTournamentDashboard(pool,user,url.searchParams.get("tournamentId"))});
       if(method==="GET"&&resource==="overview")return json(res,200,{ok:true,data:await getManagementOverview(pool,user)});
       if(method==="POST"&&resource==="users")return json(res,201,{ok:true,data:await createOrganizer(pool,user,body)});
       if(method==="PATCH"&&resource==="users")return json(res,200,{ok:true,data:await updateOrganizer(pool,user,body)});
