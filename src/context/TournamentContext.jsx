@@ -70,11 +70,10 @@ export function TournamentProvider({ children }) {
         ...current.teams,
         {
           id: team.shortName.toLowerCase().replace(/\s+/g, "-"),
-          logo: "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=400&q=80",
           color: "#17A964",
           players: [],
           ...team,
-          logo: team.logo.trim() || "/logodoi/BTT.jpg"
+          logo: String(team.logo ?? "").trim() || "/logodoi/BTT.jpg"
         }
       ]
     }));
