@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {teamProfile,filterTeams,eventTimeline,csvText} from "../src/utils/team-profile.js";
+import {teamProfile,filterTeams,eventTimeline,csvText,teamAccent} from "../src/utils/team-profile.js";
 test("Thành tích tính thắng luân lưu nhưng không cộng bàn luân lưu",()=>{
  const m={id:"m",stage:"knockout",status:"finished",homeTeamId:"a",awayTeamId:"b",homeScore:1,awayScore:1,homePenalties:4,awayPenalties:3,winnerTeamId:"a"};
  const p=teamProfile({id:"a",players:[]},[m]);
@@ -18,4 +18,10 @@ test("Timeline giữ phút chưa rõ, thẻ và phản lưới, loại sự ki�
 test("CSV có BOM, escape dấu nháy và ngăn công thức Excel",()=>{
  const csv=csvText([["Tên","Dữ liệu"],['A "B"',"=1+1"],["C","@SUM(1)"]]);
  assert.ok(csv.startsWith("\uFEFF"));assert.ok(csv.includes('"A ""B"""'));assert.ok(csv.includes("\"'=1+1\""));assert.ok(csv.includes("\"'@SUM(1)\""));
+});
+
+test("Màu đội chỉ chấp nhận mã HEX hợp lệ và có màu dự phòng",()=>{
+ assert.equal(teamAccent("#AABBCC"),"#AABBCC");
+ assert.equal(teamAccent("#123456"),"#123456");
+ for(const color of [null,undefined,12,"red","#fff","#1234567","url(test)","#123456; color:red"])assert.equal(teamAccent(color),"#0b5d3a");
 });

@@ -1,20 +1,71 @@
-import { useMemo,useState } from "react";
-import { ArrowRight, Users, Trophy, Shield } from "lucide-react";
-import { TeamMark } from "../components/HomeMatch";
-import { SearchField } from "../components/PortalSection";
-import { useTournament } from "../context/TournamentContext";
-import { filterTeams,teamProfile } from "../utils/team-profile";
+import {useMemo,useState} from "react";
+import {ArrowRight,Users,Trophy,Shield,SlidersHorizontal,RotateCcw} from "lucide-react";
+import {TeamMark} from "../components/HomeMatch";
+import {SearchField,PortalEmpty} from "../components/PortalSection";
+import {useTournament} from "../context/TournamentContext";
+import {filterTeams,teamProfile,teamAccent} from "../utils/team-profile";
+
+function ClubCard({team,profile,champion}){
+ const withdrawn=team.status==="withdrawn";
+ return <a href={"#/teams/"+encodeURIComponent(team.id)} className="club-card" data-champion={champion?"true":undefined} style={{"--club-accent":teamAccent(team.color)}}>
+   <div className="club-card-cover">
+     <div className="club-card-field" aria-hidden="true"/>
+     <div className="club-card-meta">
+       <span className="club-group-label">{team.group?"Bảng "+team.group:"Không phân bảng"}</span>
+       {champion?<span className="club-champion"><Trophy size={14} aria-hidden="true"/> Vô địch</span>:<Shield size={18} className="club-cover-shield" aria-hidden="true"/>}
+     </div>
+     <div className="club-card-logo"><TeamMark team={team} size="large"/></div>
+   </div>
+   <div className="club-card-body">
+     <div className="club-card-identity">
+       <h2 className="club-card-name">{team.name}</h2>
+       <p className="club-card-subtitle">{team.shortName&&<><span>{team.shortName}</span><span aria-hidden="true"> · </span></>}<span className={withdrawn?"text-amber-800":"text-slate-600"}>{withdrawn?"Đã rút lui":"Đã duyệt"}</span></p>
+     </div>
+     <div className="club-card-stats" aria-label="Thành tích đội bóng">
+       {[[profile.played,"Trận"],[profile.won,"Thắng"],[profile.players,"Cầu thủ"]].map(([n,label])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}
+     </div>
+     <span className="club-card-action">Xem hồ sơ đội bóng <span className="club-card-arrow"><ArrowRight size={17} aria-hidden="true"/></span></span>
+   </div>
+ </a>;
+}
+
 export default function Teams(){
  const {data}=useTournament();
  const [search,setSearch]=useState(""),[group,setGroup]=useState("all"),[status,setStatus]=useState("all");
  const teams=useMemo(()=>filterTeams(data.teams,{search,group,status}),[data.teams,search,group,status]);
- const input="site-select w-full";
- return <main className="site-container py-6 sm:py-9">
- <section className="home-hero rounded-2xl p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-limeflash">Danh sách tham dự</p><h1 className="mt-2 text-3xl font-extrabold">Đội bóng</h1><p className="mt-2 text-sm text-slate-200">{data.tournament.name} · {data.teams.length} đội được công bố</p>{data.tournament.registrationOnline&&<a href="#/register-team" className="site-button mt-4 bg-limeflash text-navypro">Đăng ký đội <ArrowRight size={16}/></a>}</section>
- <section className="site-surface mt-5 p-4 sm:p-5"><div className="grid gap-3 sm:grid-cols-3"><SearchField label="Tìm đội bóng" value={search} onChange={setSearch} placeholder="Tên đội, tên viết tắt"/><label className="text-xs font-bold text-slate-600">Bảng đấu<select className={input+" mt-1"} value={group} onChange={e=>setGroup(e.target.value)}><option value="all">Tất cả bảng</option>{data.groups.map(g=><option key={g.code} value={g.code}>{g.name}</option>)}<option value="none">Không phân bảng</option></select></label><label className="text-xs font-bold text-slate-600">Trạng thái<select className={input+" mt-1"} value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Tất cả</option><option value="approved">Đã duyệt</option><option value="withdrawn">Đã rút lui</option></select></label></div><p className="mt-3 text-xs text-slate-500">Hiển thị {teams.length}/{data.teams.length} đội</p></section>
- <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{teams.map(t=>{
- const p=teamProfile(t,data.matches),champion=data.tournament.status==="completed"&&data.tournament.championTeamId===t.id;
- return <a key={t.id} href={"#/teams/"+encodeURIComponent(t.id)} className="site-surface home-metric min-w-0 overflow-hidden"><div className="h-1.5" style={{backgroundColor:/^#[0-9a-f]{6}$/i.test(t.color||"")?t.color:"#0b5d3a"}}/><div className="p-4"><div className="flex items-start justify-between gap-2"><TeamMark team={t} size="large"/><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600">{t.group?"Bảng "+t.group:"Không phân bảng"}</span></div><h2 className="mt-4 break-words text-lg font-extrabold text-navypro">{t.name}</h2><p className="mt-1 text-xs text-slate-500">{t.shortName} · {t.status==="withdrawn"?"Đã rút lui":"Đã duyệt"}</p>{champion&&<p className="mt-2 flex items-center gap-1 text-xs font-bold text-pitch"><Trophy size={15}/> Nhà vô địch</p>}<div className="mt-4 grid grid-cols-3 gap-1 rounded-lg bg-slate-50 p-2 text-center">{[[p.played,"Trận"],[p.won,"Thắng"],[p.players,"Cầu thủ"]].map(([n,l])=><div key={l}><p className="font-extrabold text-navypro">{n}</p><p className="text-xs text-slate-500">{l}</p></div>)}</div><p className="mt-4 flex items-center justify-between text-sm font-bold text-pitch">Xem hồ sơ <ArrowRight size={16}/></p></div></a>;
- })}</div>{!teams.length&&<div className="site-surface mt-5 p-8 text-center text-sm text-slate-500"><Shield className="mx-auto mb-3"/>Không có đội phù hợp.</div>}
+ const profiles=useMemo(()=>new Map(data.teams.map(t=>[t.id,teamProfile(t,data.matches)])),[data.teams,data.matches]);
+ const totalPlayers=data.teams.reduce((n,t)=>n+(t.players||[]).length,0);
+ const filtered=!!search.trim()||group!=="all"||status!=="all";
+ const reset=()=>{setSearch("");setGroup("all");setStatus("all");};
+ const tournament=data.tournament;
+ return <main className="club-directory site-container py-6 sm:py-9">
+  <section className="club-directory-hero home-hero relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7">
+    <div className="home-field-lines" aria-hidden="true"/>
+    <div className="relative flex flex-wrap items-center justify-between gap-5">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-limeflash"><Shield size={16} aria-hidden="true"/> Trung tâm đội bóng</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Đội bóng</h1>
+        <p className="mt-2 break-words text-sm leading-6 text-slate-200">{tournament.name} · {tournament.season}</p>
+        {tournament.registrationOnline&&<a href="#/register-team" className="site-button mt-4 bg-limeflash text-navypro hover:bg-lime-300">Đăng ký đội <ArrowRight size={16} aria-hidden="true"/></a>}
+      </div>
+      <div className="club-directory-totals" aria-label="Tổng quan danh sách công khai">
+        <div><Shield size={19} aria-hidden="true"/><strong>{data.teams.length}</strong><span>Đội công bố</span></div>
+        <div><Users size={19} aria-hidden="true"/><strong>{totalPlayers}</strong><span>Cầu thủ</span></div>
+      </div>
+    </div>
+  </section>
+  <section className="club-filter-panel site-surface mt-5 p-4 sm:p-5" aria-label="Tìm kiếm và lọc đội bóng">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 text-sm font-extrabold text-navypro"><SlidersHorizontal size={17} className="text-pitch" aria-hidden="true"/> Tìm đội bóng</h2>
+      {filtered&&<button type="button" onClick={reset} className="club-reset"><RotateCcw size={14} aria-hidden="true"/> Xóa bộ lọc</button>}
+    </div>
+    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <SearchField label="Tên đội bóng" value={search} onChange={setSearch} placeholder="Tên đội, tên viết tắt"/>
+      <label className="text-xs font-bold text-slate-600">Bảng đấu<select className="site-select mt-1.5 w-full" value={group} onChange={e=>setGroup(e.target.value)}><option value="all">Tất cả bảng</option>{data.groups.map(g=><option key={g.code} value={g.code}>{g.name}</option>)}<option value="none">Không phân bảng</option></select></label>
+      <label className="text-xs font-bold text-slate-600">Trạng thái<select className="site-select mt-1.5 w-full" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Tất cả</option><option value="approved">Đã duyệt</option><option value="withdrawn">Đã rút lui</option></select></label>
+    </div>
+    <p className="mt-3 text-xs text-slate-500" role="status">Hiển thị <strong className="text-pitch">{teams.length}</strong>/{data.teams.length} đội</p>
+  </section>
+  {teams.length>0?<div className="club-directory-grid mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{teams.map(t=><ClubCard key={t.id} team={t} profile={profiles.get(t.id)} champion={tournament.status==="completed"&&tournament.championTeamId===t.id}/>)}</div>:<div className="mt-5"><PortalEmpty Icon={Shield} title={filtered?"Không tìm thấy đội phù hợp":"Chưa có đội bóng được công bố"} action={filtered?<button type="button" onClick={reset} className="site-button site-button-secondary">Xóa bộ lọc</button>:null}>{filtered?"Hãy thử tên đội hoặc điều chỉnh bộ lọc.":"Danh sách sẽ xuất hiện khi ban tổ chức công bố đội."}</PortalEmpty></div>}
  </main>;
 }

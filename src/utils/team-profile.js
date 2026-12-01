@@ -30,3 +30,5 @@ export function csvText(rows){
    return '"'+s.replaceAll('"','""')+'"';
  }).join(",")).join("\r\n");
 }
+
+export function teamAccent(color){return typeof color==="string"&&/^#[0-9a-f]{6}$/i.test(color)?color:"#0b5d3a";}
