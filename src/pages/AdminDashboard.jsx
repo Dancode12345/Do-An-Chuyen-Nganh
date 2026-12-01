@@ -15,7 +15,7 @@ import { CalendarDays,Newspaper,LayoutDashboard,RefreshCw,ArrowRight } from "luc
 import { managedTournamentId } from "../utils/professional";
 import { statusText } from "../utils/navigation";
 
-const emptyForm={username:"",displayName:"",password:"",tournamentId:""};
+const emptyForm={role:"btc",username:"",displayName:"",password:"",tournamentId:""};
 const inputClass="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 export default function AdminDashboard(){
   const {user,status,logout,refreshSession}=useAuth();
@@ -27,6 +27,7 @@ export default function AdminDashboard(){
   const [notice,setNotice]=useState("");
   const [form,setForm]=useState(emptyForm);
   const [assign,setAssign]=useState({});
+  const [resetUser,setResetUser]=useState(null),[resetPassword,setResetPassword]=useState("");
   const [requestedManagedId,setManagedId]=useState("");
   const [panel,setPanel]=useState("overview");
   const load=useCallback(async(signal)=>{
@@ -55,7 +56,7 @@ export default function AdminDashboard(){
   }
   async function create(event){
     event.preventDefault();
-    if(await mutate("POST",form,"Đã tạo tài khoản BTC."))setForm(emptyForm);
+    if(await mutate("POST",form.role==="btc"?form:{...form,action:"create"},"Đã tạo tài khoản "+roleLabel(form.role)+".",form.role==="btc"?"users":"staff"))setForm(emptyForm);
   }
   async function signOut(){
     setBusy(true);setError("");
@@ -93,22 +94,25 @@ export default function AdminDashboard(){
     {panel==="content"&&<ContentManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
     {admin&&panel==="users"&&<>
       <section className="mt-6 rounded-lg border bg-white p-5">
-        <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Tạo tài khoản ban tổ chức</h2>
+        <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Cấp tài khoản</h2>
         <form onSubmit={create} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-bold text-navypro">Vai trò<select className={inputClass} value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option value="btc">Ban tổ chức</option><option value="referee">Trọng tài</option><option value="coach">HLV / Trưởng đội</option></select></label>
           <label className="text-sm font-bold text-navypro">Tên đăng nhập<input required pattern="[A-Za-z0-9_.-]{3,40}" maxLength={40} value={form.username} onChange={e=>setForm({...form,username:e.target.value})} className={inputClass} placeholder="btc2026"/></label>
           <label className="text-sm font-bold text-navypro">Tên hiển thị<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} className={inputClass} placeholder="Ban tổ chức"/></label>
           <label className="text-sm font-bold text-navypro">Mật khẩu (12–128 ký tự)<input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className={inputClass}/></label>
           <label className="text-sm font-bold text-navypro">Phân công giải đấu<select required value={form.tournamentId} onChange={e=>setForm({...form,tournamentId:e.target.value})} className={inputClass}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>
-          <button disabled={busy||!tournaments.length} className="rounded bg-pitch px-4 py-3 text-sm font-black text-white disabled:opacity-50 sm:col-span-2">{busy?"Đang xử lý...":"Tạo tài khoản BTC"}</button>
+          <button disabled={busy||!tournaments.length} className="rounded bg-pitch px-4 py-3 text-sm font-black text-white disabled:opacity-50 sm:col-span-2">{busy?"Đang xử lý...":"Tạo tài khoản"}</button>
         </form>
       </section>
       <section className="mt-6 rounded-lg border bg-white p-5">
         <h2 className="text-xl font-black text-navypro">Quản lý tài khoản</h2>
         <div className="mt-4 space-y-3">
           {users.map(u=><article key={u.id} className="rounded border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-black text-navypro">{u.displayName} <span className="font-normal text-slate-500">(@{u.username})</span></p><p className="mt-1 text-xs font-bold text-slate-600">{roleLabel(u.role)} · {u.isActive?"Đang hoạt động":"Đã khóa"}</p></div>
-              {u.role==="btc"&&<button disabled={busy} className="rounded border border-slate-300 px-3 py-2 text-sm font-bold text-navypro" onClick={()=>{if(u.isActive&&!window.confirm("Khóa tài khoản này và thu hồi các phiên đăng nhập?"))return;mutate("PATCH",{userId:u.id,action:"set_active",isActive:!u.isActive},u.isActive?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.");}}>{u.isActive?"Khóa":"Mở khóa"}</button>}
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-black text-navypro">{u.displayName} <span className="font-normal text-slate-500">(@{u.username})</span></p><p className="mt-1 text-xs font-bold text-slate-600">{roleLabel(u.role)} · {u.isActive?"Đang hoạt động":"Đã khóa"}{u.mustChangePassword?" · Chờ đổi mật khẩu":""}</p></div>
+              {u.role!=="admin"&&<div className="flex flex-wrap gap-2"><button disabled={busy} type="button" className="site-button site-button-secondary" onClick={()=>{if(u.isActive&&!window.confirm("Khóa tài khoản này và thu hồi các phiên đăng nhập?"))return;mutate(u.role==="btc"?"PATCH":"POST",{userId:u.id,action:"set_active",isActive:!u.isActive},u.isActive?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.",u.role==="btc"?"users":"staff");}}>{u.isActive?"Khóa":"Mở khóa"}</button><button disabled={busy} className="site-button site-button-secondary" type="button" onClick={()=>{setResetUser(u.id);setResetPassword("");}}>Đặt lại mật khẩu</button></div>}
             </div>
+            {resetUser===u.id&&<form className="mt-3 flex flex-wrap gap-2" onSubmit={async e=>{e.preventDefault();if(await mutate("POST",{action:"reset_password",userId:u.id,password:resetPassword},"Đã cấp mật khẩu tạm mới.","staff")){setResetPassword("");setResetUser(null);}}}><input aria-label="Mật khẩu tạm mới" className="site-select min-w-0 flex-1" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/><button disabled={busy} className="site-button site-button-primary">Lưu</button><button type="button" className="site-button site-button-secondary" onClick={()=>{setResetUser(null);setResetPassword("");}}>Hủy</button></form>}
+            {["coach","referee"].includes(u.role)&&<div className="mt-3 text-sm"><p>Giải được cấp quyền: {u.tournamentIds.map(id=>tournaments.find(t=>t.id===id)?.name||id).join(", ")||"Chưa phân công"}</p><button className="site-button site-button-secondary mt-2" type="button" onClick={()=>go("staff",u.tournamentIds[0])}>Quản lý phân công</button></div>}
             {u.role==="btc"&&<div className="mt-3 border-t pt-3">
               <p className="text-xs font-bold text-slate-500">Giải được phân công</p>
               <div className="mt-2 flex flex-wrap gap-2">{!u.tournamentIds.length&&<span className="text-sm text-slate-500">Chưa có giải</span>}{u.tournamentIds.map(id=><span key={id} className="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs font-bold text-navypro">{tournaments.find(t=>t.id===id)?.name||id}<button type="button" disabled={busy} aria-label="Thu hồi quyền giải" onClick={()=>{if(window.confirm("Thu hồi quyền quản lý giải này?"))mutate("PATCH",{userId:u.id,action:"unassign",tournamentId:id},"Đã thu hồi quyền giải.");}} className="font-black text-red-700">×</button></span>)}</div>

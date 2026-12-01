@@ -65,13 +65,12 @@ export async function getStaffManagement(pool,actor,tid){
     const coaches=(await c.query("SELECT team_id,user_id FROM coach_assignments WHERE tournament_id=$1",[tid])).rows;
     const reports=(await c.query("SELECT match_id,submitted_by,payload,status,revision,needs_review,review_reason,submitted_at FROM match_reports WHERE tournament_id=$1 ORDER BY submitted_at DESC",[tid])).rows;
     const lineups=(await c.query("SELECT match_id,team_id,player_id,is_starter FROM match_lineups WHERE tournament_id=$1",[tid])).rows;
-    return {tournamentId:tid,status:t.status,isDemo:t.is_demo,accounts,teams,matches,players,referees,coaches,reports,lineups};
+    return {tournamentId:tid,status:t.status,isDemo:t.is_demo,playersPerSide:readCompetitionProfile(t.competition_profile)?.playersPerSide||null,accounts,teams,matches,players,referees,coaches,reports,lineups};
   });
 }
 export async function mutateStaff(pool,actor,b){
   requireManager(actor);
   try{return await withActorTransaction(pool,actor,async c=>{
-    const tid=id(b.tournamentId);
     await ready(c);
     if(b.action==="set_active"||b.action==="reset_password"){
       requireAdmin(actor);
@@ -89,6 +88,7 @@ export async function mutateStaff(pool,actor,b){
       await audit(c,actor,null,b.action,uid,b.action==="set_active"?{isActive:b.isActive}:{});
       return {id:uid};
     }
+    const tid=id(b.tournamentId);
     const t=await lockTournament(c,actor,tid);
     if(b.action==="create"){
       editable(t);const role=staffRole(b.role),username=normalizeUsername(b.username),name=requiredText(b.displayName,100,"Tên hiển thị");
@@ -192,6 +192,7 @@ export async function mutateWorkspace(pool,actor,b){
       if(b.action==="player_remove"){
         const {rows:[used]}=await c.query("SELECT EXISTS(SELECT 1 FROM match_events WHERE tournament_id=$1 AND player_id=$2) AS found",[tid,pid]);
         if(used.found)throw new HttpError(409,"Cầu thủ đã có sự kiện.");
+        if((await c.query("SELECT 1 FROM match_lineups WHERE tournament_id=$1 AND team_id=$2 AND player_id=$3 LIMIT 1",[tid,teamId,pid])).rowCount)throw new HttpError(409,"Cầu thủ đang có trong đội hình trận. Hãy thay thế hoặc bỏ cầu thủ khỏi đội hình trước.");
         await c.query("DELETE FROM players WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid]);
       }else{
         const p=parsePlayer(b);

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {requireManager,requireTournamentAccess,requireUser} from "../server/auth.mjs";
-import {requireStaff,staffRole,validateLineup,validateReport} from "../server/staff.mjs";
+import {requireStaff,staffRole,validateLineup,validateReport,mutateWorkspace} from "../server/staff.mjs";
 import {createAuthHandler} from "../server/auth-http.mjs";
 const users=["coach","referee"].map(role=>({id:"11111111-1111-4111-8111-111111111111",role}));
 test("Staff cannot enter manager scope; managers cannot enter staff scope",async()=>{
@@ -36,4 +36,31 @@ test("Existing management endpoints reject all non-manager roles",async()=>{
   await createAuthHandler("manage",()=>pool)({method:"GET",url:"/api/manage?resource="+resource,headers:{cookie:"football_session="+"a".repeat(43)}},res);
   assert.equal(res.statusCode,403,resource+" "+user.role);
  }
+});
+
+test("A referee cannot submit a report for an unassigned match; rollback without writes",async()=>{
+ const actor=users[1],calls=[];
+ const client={release(){},async query(sql,args){
+  calls.push({sql,args});
+  if(sql.includes("FROM users WHERE id="))return {rows:[{role:actor.role}]};
+  if(sql.includes("to_regclass"))return {rows:[{ready:true}]};
+  if(sql.includes("FROM tournaments WHERE id="))return {rows:[{id:"t",status:"in_progress",is_demo:false}]};
+  if(sql.includes("FROM referee_assignments"))return {rowCount:0,rows:[]};
+  if(["BEGIN","ROLLBACK"].includes(sql))return {};
+  throw new Error("Unexpected query "+sql);
+ }};
+ await assert.rejects(mutateWorkspace({connect:async()=>client},actor,{action:"submit_report",tournamentId:"t",matchId:"m"}),{status:403});
+ assert.ok(calls.some(c=>c.sql==="ROLLBACK"));assert.ok(!calls.some(c=>/INSERT INTO match_reports|UPDATE matches/.test(c.sql)));
+});
+test("A coach cannot edit another team",async()=>{
+ const actor=users[0];
+ const client={release(){},async query(sql){
+  if(sql.includes("FROM users WHERE id="))return {rows:[{role:actor.role}]};
+  if(sql.includes("to_regclass"))return {rows:[{ready:true}]};
+  if(sql.includes("FROM tournaments WHERE id="))return {rows:[{id:"t",status:"registration",is_demo:false}]};
+  if(sql.includes("FROM coach_assignments"))return {rowCount:0,rows:[]};
+  if(["BEGIN","ROLLBACK"].includes(sql))return {};
+  throw new Error("Unexpected query "+sql);
+ }};
+ await assert.rejects(mutateWorkspace({connect:async()=>client},actor,{action:"player_create",tournamentId:"t",teamId:"other"}),{status:403});
 });

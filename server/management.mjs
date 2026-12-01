@@ -9,8 +9,8 @@ export async function getManagementOverview(pool,user) {
   );
   let users=[];
   if(user.role==="admin") {
-    const result=await pool.query("SELECT u.id,u.username,u.display_name,u.role,u.is_active,ARRAY(SELECT m.tournament_id FROM tournament_memberships m WHERE m.user_id=u.id ORDER BY m.tournament_id) AS tournament_ids FROM users u ORDER BY u.created_at,u.id");
-    users=result.rows.map(u=>({id:u.id,username:u.username,displayName:u.display_name,role:u.role,isActive:u.is_active,tournamentIds:u.tournament_ids}));
+    const result=await pool.query("SELECT u.id,u.username,u.display_name,u.role,u.is_active,COALESCE((to_jsonb(u)->>'must_change_password')::boolean,false) AS must_change_password,ARRAY(SELECT m.tournament_id FROM tournament_memberships m WHERE m.user_id=u.id ORDER BY m.tournament_id) AS tournament_ids FROM users u ORDER BY u.created_at,u.id");
+    users=result.rows.map(u=>({id:u.id,username:u.username,displayName:u.display_name,role:u.role,isActive:u.is_active,mustChangePassword:!!u.must_change_password,tournamentIds:u.tournament_ids}));
   }
   return {tournaments:tournaments.map(t=>({...mapManagedTournament(t),championName:t.status==="completed"?t.champion_name||null:null,championLogo:t.status==="completed"?t.champion_logo||null:null})),users};
 }
