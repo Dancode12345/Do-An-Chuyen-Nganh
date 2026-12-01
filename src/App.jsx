@@ -3,25 +3,26 @@ import Navbar from "./components/Navbar";
 import TournamentBar from "./components/TournamentBar";
 import PageState from "./components/PageState";
 import Login from "./pages/Login";
-import AdminDashboard from "./pages/AdminDashboard";
-import StaffWorkspace from "./pages/StaffWorkspace";
-import PasswordChange from "./components/PasswordChange";
 import {useAuth} from "./context/AuthContext";
 import { useTournament } from "./context/TournamentContext";
 import Home from "./pages/Home";
-import MatchCenter from "./pages/MatchCenter";
-import MatchDetail from "./pages/MatchDetail";
-import News from "./pages/News";
-import NewsDetail from "./pages/NewsDetail";
-import Regulations from "./pages/Regulations";
-import Stats from "./pages/Stats";
-import TeamDetail from "./pages/TeamDetail";
-import PlayerDetail from "./pages/PlayerDetail";
-import Teams from "./pages/Teams";
-import RegisterTeam from "./pages/RegisterTeam";
-import { useEffect, useRef, useState } from "react";
+import { lazy,Suspense,useEffect,useRef,useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { activeSection, routeTitle, isMatchCenterRoute, canonicalRoute } from "./utils/navigation";
+
+const AdminDashboard=lazy(()=>import("./pages/AdminDashboard.jsx"));
+const StaffWorkspace=lazy(()=>import("./pages/StaffWorkspace.jsx"));
+const PasswordChange=lazy(()=>import("./components/PasswordChange.jsx"));
+const MatchCenter=lazy(()=>import("./pages/MatchCenter.jsx"));
+const MatchDetail=lazy(()=>import("./pages/MatchDetail.jsx"));
+const News=lazy(()=>import("./pages/News.jsx"));
+const NewsDetail=lazy(()=>import("./pages/NewsDetail.jsx"));
+const Regulations=lazy(()=>import("./pages/Regulations.jsx"));
+const Stats=lazy(()=>import("./pages/Stats.jsx"));
+const TeamDetail=lazy(()=>import("./pages/TeamDetail.jsx"));
+const PlayerDetail=lazy(()=>import("./pages/PlayerDetail.jsx"));
+const Teams=lazy(()=>import("./pages/Teams.jsx"));
+const RegisterTeam=lazy(()=>import("./pages/RegisterTeam.jsx"));
 
 const getRoute=()=>canonicalRoute(window.location.hash.slice(1)||"/");
 
@@ -64,7 +65,7 @@ export default function App(){
    <Navbar route={route}/>
    {!privatePage&&<TournamentBar/>}
    <div ref={content} tabIndex={-1} id="app-content" className="min-w-0 flex-grow scroll-mt-24 focus:outline-none">
-     <ErrorBoundary key={privatePage?route:route+":"+(data?.tournament?.id||"")} scope="page">{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</ErrorBoundary>
+     <ErrorBoundary key={privatePage?route:route+":"+(data?.tournament?.id||"")} scope="page"><Suspense fallback={<section className="site-container py-8" role="status"><p className="text-sm text-slate-600">Đang tải giao diện...</p><div className="site-skeleton mt-4 h-40 rounded-xl"/></section>}>{privatePage?page:!activeSection(route)?<PageState status="not_found"/>:status==="ready"&&data?<div key={data.tournament.id}>{page}</div>:<PageState status={status} error={error} onRetry={refresh}/>}</Suspense></ErrorBoundary>
    </div>
    <Footer/>
  </div>;

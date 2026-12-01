@@ -5,7 +5,7 @@ import {safeMediaUrl} from "../utils/professional";
 const photoSrc=p=>p.avatarImage?"data:image/jpeg;base64,"+p.avatarImage:p.removeAvatar?"":safeMediaUrl(p.avatarUrl);
 export function PlayerPhotoThumb({player,large=false}){
  const src=photoSrc(player),[failed,setFailed]=useState("");
- return <span className={(large?"h-28 w-20 sm:h-32 sm:w-24":"h-12 w-10")+" grid shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400"}>{src&&src!==failed?<img src={src} alt={player.name?"Ảnh "+player.name:"Ảnh cầu thủ"} className="h-full w-full object-cover" onError={()=>setFailed(src)}/>:<UserRound size={large?32:20}/>}</span>;
+ return <span className={(large?"h-28 w-20 sm:h-32 sm:w-24":"h-12 w-10")+" grid shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400"}>{src&&src!==failed?<img src={src} alt={player.name?"Ảnh "+player.name:"Ảnh cầu thủ"} className="h-full w-full object-cover" loading={large?"eager":"lazy"} decoding="async" onError={()=>setFailed(src)}/>:<UserRound size={large?32:20}/>}</span>;
 }
 export default function PlayerPhotoInput({player,disabled,onChange,onBusy}){
  const ref=useRef(null),working=useRef(false),[busy,setBusy]=useState(false),[error,setError]=useState("");

@@ -9,7 +9,7 @@ function FormattedContent({text}){
 }
 function ArticleVideo({article}){
  const video=safeMediaUrl(article.videoUrl),[failed,setFailed]=useState(false);
- return video&&!failed?<video className="w-full max-h-[520px] rounded-xl bg-black" controls playsInline preload="metadata" src={video} poster={safeMediaUrl(article.imageUrl)||undefined} onError={()=>setFailed(true)}/>:<>{failed&&<p className="mb-3 rounded bg-amber-50 p-3 text-sm text-amber-900">Video chưa phát được.</p>}<ArticleImage detail src={article.imageUrl} alt={article.title}/></>;
+ return video&&!failed?<video className="w-full max-h-[520px] rounded-xl bg-black" controls playsInline preload="none" src={video} poster={safeMediaUrl(article.imageUrl)||undefined} onError={()=>setFailed(true)}/>:<>{failed&&<p className="mb-3 rounded bg-amber-50 p-3 text-sm text-amber-900">Video chưa phát được.</p>}<ArticleImage detail src={article.imageUrl} alt={article.title}/></>;
 }
 export default function NewsDetail({newsId}){
  const {data}=useTournament();
