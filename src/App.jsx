@@ -13,6 +13,7 @@ import NewsDetail from "./pages/NewsDetail";
 import Regulations from "./pages/Regulations";
 import Stats from "./pages/Stats";
 import TeamDetail from "./pages/TeamDetail";
+import PlayerDetail from "./pages/PlayerDetail";
 import Teams from "./pages/Teams";
 import RegisterTeam from "./pages/RegisterTeam";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +41,7 @@ export default function App(){
  else if(route==="/teams")page=<Teams/>;
  else if(route==="/register-team")page=<RegisterTeam/>;
  else if(/^\/teams\/[^/]+$/.test(route))page=<TeamDetail teamId={route.split("/")[2]}/>;
+ else if(/^\/players\/[^/]+$/.test(route))page=<PlayerDetail encodedId={route.split("/")[2]}/>;
  else if(isMatchCenterRoute(route))page=<MatchCenter route={route}/>;
  else if(/^\/match\/[^/]+$/.test(route))page=<MatchDetail matchId={route.split("/")[2]}/>;
  else if(route==="/news")page=<News/>;

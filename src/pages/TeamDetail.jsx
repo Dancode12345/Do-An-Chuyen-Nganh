@@ -1,4 +1,5 @@
 import {useState} from "react";
+import PlayerLink from "../components/PlayerLink";
 import {ArrowLeft,Trophy,Users,CalendarDays,Shield} from "lucide-react";
 import HomeMatch,{TeamMark} from "../components/HomeMatch";
 import ExportButton from "../components/ExportButton";
@@ -79,7 +80,7 @@ export default function TeamDetail({teamId}){
           </tr></thead>
           <tbody>{players.map((x,i)=><tr key={x.id}>
             <td className="club-roster-index">{i+1}</td>
-            <th scope="row" className="club-roster-name"><span className="club-roster-identity"><PlayerAvatar player={x}/><span>{x.name}</span></span></th>
+            <th scope="row" className="club-roster-name"><span className="club-roster-identity"><PlayerAvatar player={x}/><PlayerLink id={x.id} name={x.name}/></span></th>
             <td><span className="club-roster-number">{x.number}</span></td>
             <td className="club-roster-position">{x.position||"Chưa cập nhật"}</td>
             <td className="club-roster-stat" data-zero={!(x.goals??0)}>{x.goals??0}</td>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PlayerLink from "../components/PlayerLink";
 import { ArrowLeft,CalendarDays,MapPin,Clock3,AlertTriangle,Trophy,Play,Shield,BarChart3,ArrowUpRight } from "lucide-react";
 import { useTournament } from "../context/TournamentContext";
 import { TeamMark } from "../components/HomeMatch";
@@ -49,7 +50,7 @@ function Timeline({events,filter,setFilter,teams,match}){
      <span className="match-event-minute" title={e.minute==null?"Chưa rõ phút":undefined}>{eventMinuteLabel(e.minute)}</span>
      <EventSymbol kind={e.kind}/>
      <div className="match-event-info">
-       <div className="match-event-person"><ShirtNumber number={e.number}/><strong>{e.name||"Chưa rõ cầu thủ"}</strong></div>
+       <div className="match-event-person"><ShirtNumber number={e.number}/><strong><PlayerLink id={team?.players?.some(p=>p.id===e.playerId)?e.playerId:null} name={e.name||"Chưa rõ cầu thủ"}/></strong></div>
        <div className="match-event-team"><TeamMark team={team} size="small"/><span>{team?.shortName||team?.name||"Chưa rõ đội"}</span></div>
      </div>
      <div className="match-event-type">

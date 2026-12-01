@@ -9,6 +9,7 @@ export function isMatchCenterRoute(route){return /^\/match-center(?:\/(?:standin
 export function activeSection(route){
   if(route==="/")return "/";
   if(route==="/teams"||route==="/register-team"||/^\/teams\/[^/]+$/.test(route))return "/teams";
+  if(/^\/players\/[^/]+$/.test(route))return "/teams";
   if(isMatchCenterRoute(route)||/^\/match\/[^/]+$/.test(route))return "/match-center";
   if(route==="/news"||/^\/news\/[^/]+$/.test(route))return "/news";
   if(["/regulations","/stats","/login","/admin"].includes(route))return route;
@@ -16,6 +17,7 @@ export function activeSection(route){
 }
 
 export function routeTitle(route){
+  if(/^\/players\/[^/]+$/.test(route))return "Hồ sơ cầu thủ";
   return ({"/":"Trang chủ","/teams":"Đội bóng","/match-center":"Giải đấu","/news":"Tin tức","/regulations":"Điều lệ","/stats":"Thống kê","/login":"Đăng nhập","/admin":"Quản trị"})[activeSection(route)]||"Không tìm thấy trang";
 }
 
