@@ -962,3 +962,8 @@ button:disabled { cursor: not-allowed; }
 /* Continuous horizontal score rail. Disable snap only for scores, not club logos. */
 .portal-home .portal-score-rail,.portal-score-rail{scroll-snap-type:none;scroll-behavior:auto}
 .portal-score-toggle{color:#0b5d3a}
+
+
+/* Club rail uses the same continuous horizontal movement as scores. */
+.portal-home .portal-club-rail,.portal-club-rail{scroll-snap-type:none;scroll-behavior:auto}
+.portal-section-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex-shrink:0;max-width:100%}

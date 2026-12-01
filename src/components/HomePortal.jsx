@@ -18,15 +18,14 @@ function ScoreTile({match,kind,teams}){
   <div className="portal-score-foot"><span>{when.date}{!scored&&when.time!=="—"?" · "+when.time:""}</span>{match.homePenalties!=null&&match.awayPenalties!=null?<span>LL {match.homePenalties}:{match.awayPenalties}</span>:<ChevronRight size={14} aria-hidden="true"/>}</div>
  </a>;
 }
-export function ScoreRail({buckets,teams}){
- // Preserve the existing priority order, but include every distinct match.
- const list=scoreRailEntries(buckets,Infinity),rail=useRef(null);
+// Both homepage rails share the same motion and independent pause controls.
+function usePortalRailMotion(listKey,count){
+ const rail=useRef(null);
  const [edges,setEdges]=useState({left:false,right:false});
  const [systemReduced,setSystemReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
  const [autoPreference,setAutoPreference]=useState(null);
  const autoplay=autoPreference??(!systemReduced||new URLSearchParams(window.location.search).get("motion")==="on");
  const direction=useRef(1),holdUntil=useRef(0),hovered=useRef(false),pressed=useRef(false),keyboardFocus=useRef(false);
- const listKey=list.map(x=>x.match.id).join("|");
  function measure(){
   const el=rail.current;if(!el)return;
   const left=el.scrollLeft>2,right=el.scrollLeft+el.clientWidth<el.scrollWidth-2;
@@ -51,7 +50,7 @@ export function ScoreRail({buckets,teams}){
  },[listKey]);
  useEffect(()=>{
   const el=rail.current;
-  if(!el||!autoplay||list.length<2)return;
+  if(!el||!autoplay||count<2)return;
   let frame=0,lastTime=null,position=el.scrollLeft,lastWritten=el.scrollLeft;
   const tick=now=>{
    const elapsed=lastTime==null?0:Math.min(50,Math.max(0,now-lastTime));lastTime=now;
@@ -70,22 +69,42 @@ export function ScoreRail({buckets,teams}){
   };
   frame=requestAnimationFrame(tick);
   return()=>cancelAnimationFrame(frame);
- },[autoplay,listKey]);
+ },[autoplay,listKey,count]);
  function move(delta){
   const el=rail.current;if(!el)return;
   direction.current=delta;deferMotion();
   el.scrollBy({left:delta*Math.max(220,Math.floor(el.clientWidth*.8)),behavior:systemReduced?"auto":"smooth"});
  }
+ return {rail,edges,autoplay,move,toggle:()=>setAutoPreference(!autoplay),railProps:{
+  onScroll:measure,
+  "data-autoplay":autoplay?"on":"off",
+  onPointerEnter:e=>{if(e.pointerType==="mouse")hovered.current=true;},
+  onPointerLeave:()=>{hovered.current=false;},
+  onPointerDown:()=>{pressed.current=true;deferMotion();},
+  onWheel:()=>deferMotion(),
+  onKeyDown:()=>deferMotion(),
+  onFocusCapture:e=>{keyboardFocus.current=e.target.matches?.(":focus-visible")===true;},
+  onBlurCapture:e=>{if(!e.currentTarget.contains(e.relatedTarget))keyboardFocus.current=false;}
+ }};
+}
+
+function RailControls({motion,subject,previous,next,hideWhenFits=false}){
+ const {edges,autoplay,move,toggle}=motion;
+ if(hideWhenFits&&!edges.left&&!edges.right)return null;
+ return <>
+  {(edges.left||edges.right)&&<button type="button" className="portal-arrow portal-score-toggle" aria-label={(autoplay?"Tạm dừng tự cuộn ":"Bật tự cuộn ")+subject} title={autoplay?"Tạm dừng tự cuộn":"Bật tự cuộn"} onClick={toggle}>{autoplay?<Pause size={15} aria-hidden="true"/>:<Play size={15} aria-hidden="true"/>}</button>}
+  <button type="button" className="portal-arrow" aria-label={previous} disabled={!edges.left} onClick={()=>move(-1)}><ChevronLeft size={19} aria-hidden="true"/></button>
+  <button type="button" className="portal-arrow" aria-label={next} disabled={!edges.right} onClick={()=>move(1)}><ChevronRight size={19} aria-hidden="true"/></button>
+ </>;
+}
+
+export function ScoreRail({buckets,teams}){
+ // Preserve the existing priority order, but include every distinct match.
+ const list=scoreRailEntries(buckets,Infinity);
+ const motion=usePortalRailMotion(list.map(x=>x.match.id).join("|"),list.length);
  return <section className="portal-scoreboard" aria-label="Dải tỷ số và lịch thi đấu">
-  <div className="portal-scoreboard-head"><div className="flex min-w-0 items-center gap-2"><Radio size={18} className="shrink-0 text-pitch" aria-hidden="true"/><h2 className="text-sm font-extrabold text-navypro">Tỷ số & lịch thi đấu</h2>{buckets.live.length>0&&<span className="portal-live-label"><span className="portal-live-dot live-pulse" aria-hidden="true"/>{buckets.live.length} LIVE</span>}</div><div className="flex items-center gap-2"><a href="#/match-center" className="text-xs font-bold text-pitch hover:underline">Xem tất cả</a>{list.length>0&&<>{(edges.left||edges.right)&&<button type="button" className="portal-arrow portal-score-toggle" aria-label={autoplay?"Tạm dừng tự cuộn tỷ số":"Bật tự cuộn tỷ số"} title={autoplay?"Tạm dừng tự cuộn":"Bật tự cuộn"} onClick={()=>setAutoPreference(!autoplay)}>{autoplay?<Pause size={15} aria-hidden="true"/>:<Play size={15} aria-hidden="true"/>}</button>}<button type="button" className="portal-arrow" aria-label="Các trận phía trước" disabled={!edges.left} onClick={()=>move(-1)}><ChevronLeft size={19}/></button><button type="button" className="portal-arrow" aria-label="Các trận tiếp theo" disabled={!edges.right} onClick={()=>move(1)}><ChevronRight size={19}/></button></>}</div></div>
-  {list.length?<div ref={rail} onScroll={measure} className="portal-score-rail" data-autoplay={autoplay?"on":"off"} tabIndex={0} role="region" aria-label="Danh sách trận có thể cuộn ngang"
-    onPointerEnter={e=>{if(e.pointerType==="mouse")hovered.current=true;}}
-    onPointerLeave={()=>{hovered.current=false;}}
-    onPointerDown={()=>{pressed.current=true;deferMotion();}}
-    onWheel={()=>deferMotion()}
-    onKeyDown={()=>deferMotion()}
-    onFocusCapture={e=>{keyboardFocus.current=e.target.matches?.(":focus-visible")===true;}}
-    onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))keyboardFocus.current=false;}}>
+  <div className="portal-scoreboard-head"><div className="flex min-w-0 items-center gap-2"><Radio size={18} className="shrink-0 text-pitch" aria-hidden="true"/><h2 className="text-sm font-extrabold text-navypro">Tỷ số & lịch thi đấu</h2>{buckets.live.length>0&&<span className="portal-live-label"><span className="portal-live-dot live-pulse" aria-hidden="true"/>{buckets.live.length} LIVE</span>}</div><div className="flex items-center gap-2"><a href="#/match-center" className="text-xs font-bold text-pitch hover:underline">Xem tất cả</a>{list.length>0&&<RailControls motion={motion} subject="tỷ số" previous="Các trận phía trước" next="Các trận tiếp theo"/>}</div></div>
+  {list.length?<div ref={motion.rail} {...motion.railProps} className="portal-score-rail" tabIndex={0} role="region" aria-label="Danh sách trận có thể cuộn ngang">
    {list.map(({match,kind})=><ScoreTile key={match.id} match={match} kind={kind} teams={teams}/>)}</div>:<p className="px-4 pb-4 text-sm text-slate-500">Chưa có lịch thi đấu được công bố.</p>}
  </section>;
 }
@@ -99,8 +118,8 @@ function MediaThumb({src,Icon=Newspaper,priority=false}){
  const url=safeMediaUrl(src),[failed,setFailed]=useState("");
  return <span className="portal-media" aria-hidden="true">{url&&url!==failed?<img src={url} alt="" loading={priority?"eager":"lazy"} decoding="async" onError={()=>setFailed(url)}/>:<Icon size={42} strokeWidth={1.2} className="text-white/60"/>}</span>;
 }
-function SectionHeading({title,kicker,href,label="Xem tất cả"}){
- return <div className="portal-section-heading"><div><p className="portal-kicker">{kicker}</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-navypro sm:text-2xl">{title}</h2></div><a href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-pitch hover:underline">{label}<ArrowRight size={16} aria-hidden="true"/></a></div>;
+function SectionHeading({title,kicker,href,label="Xem tất cả",controls}){
+ return <div className="portal-section-heading"><div><p className="portal-kicker">{kicker}</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-navypro sm:text-2xl">{title}</h2></div><div className="portal-section-actions"><a href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-pitch hover:underline">{label}<ArrowRight size={16} aria-hidden="true"/></a>{controls}</div></div>;
 }
 export function PortalEditorial({news}){
  const [lead,...other]=editorialStories(news);
@@ -117,8 +136,9 @@ export function PortalEditorial({news}){
  </section>;
 }
 export function PortalClubs({teams}){
- return <section className="portal-section"><SectionHeading title="Các đội bóng tham dự" kicker="Cộng đồng bóng đá" href="#/teams"/>
- {teams.length?<div className="portal-club-rail" role="region" tabIndex={0} aria-label="Danh sách đội bóng có thể cuộn ngang">{teams.map(t=><a className="portal-club" key={t.id} href={"#/teams/"+encodeURIComponent(t.id)}><TeamMark team={t} size="large"/><strong title={t.name} className="line-clamp-2 break-words text-sm text-navypro">{t.shortName||t.name}</strong><span className="text-[11px] text-slate-500">{t.status==="withdrawn"?"Đã rút lui":t.group?"Bảng "+t.group:"Đã duyệt"}</span></a>)}</div>:<div className="portal-editorial-empty"><Users size={28} className="text-pitch"/><p className="text-sm text-slate-600">Chưa có đội bóng được công bố.</p></div>}
+ const motion=usePortalRailMotion(teams.map(t=>t.id).join("|"),teams.length);
+ return <section className="portal-section"><SectionHeading title="Các đội bóng tham dự" kicker="Cộng đồng bóng đá" href="#/teams" controls={<RailControls motion={motion} subject="đội bóng" previous="Các đội phía trước" next="Các đội tiếp theo" hideWhenFits/>}/>
+ {teams.length?<div ref={motion.rail} {...motion.railProps} className="portal-club-rail" role="region" tabIndex={0} aria-label="Danh sách đội bóng có thể cuộn ngang">{teams.map(t=><a className="portal-club" key={t.id} href={"#/teams/"+encodeURIComponent(t.id)}><TeamMark team={t} size="large"/><strong title={t.name} className="line-clamp-2 break-words text-sm text-navypro">{t.shortName||t.name}</strong><span className="text-[11px] text-slate-500">{t.status==="withdrawn"?"Đã rút lui":t.group?"Bảng "+t.group:"Đã duyệt"}</span></a>)}</div>:<div className="portal-editorial-empty"><Users size={28} className="text-pitch"/><p className="text-sm text-slate-600">Chưa có đội bóng được công bố.</p></div>}
  </section>;
 }
 export function PortalVideos({matches,teams}){
