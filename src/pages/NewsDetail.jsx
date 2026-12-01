@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ArrowLeft,ArrowRight,CalendarDays,Link2,Newspaper } from "lucide-react";
+import { ArrowLeft,ArrowRight,Link2,Newspaper } from "lucide-react";
+import { NewsMetadata,NewsBriefPanel } from "../components/NewsEditorial";
 import { useTournament } from "../context/TournamentContext";
 import { ArticleImage,PortalEmpty } from "../components/PortalSection";
 import { filterArticles,safeMediaUrl } from "../utils/professional";
-import { homeDateLabel } from "../utils/home";
 function FormattedContent({text}){
  return <div className="article-copy">{String(text||"").split(/\r?\n/).map((p,index)=>p.trim()?<p key={index}>{p.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part,i)=>part.startsWith("**")&&part.endsWith("**")?<strong key={i}>{part.slice(2,-2)}</strong>:part.startsWith("*")&&part.endsWith("*")&&part.length>1?<em key={i}>{part.slice(1,-1)}</em>:part)}</p>:<div className="h-2" key={index}/>)}</div>;
 }
@@ -21,25 +21,20 @@ export default function NewsDetail({newsId}){
  try{await navigator.clipboard.writeText(window.location.href);setFeedback("Đã sao chép liên kết.");}
  catch{setFeedback("Hãy sao chép địa chỉ trang trên thanh địa chỉ trình duyệt.");}
  }
- return <main className="site-container py-5 sm:py-8">
- <a className="inline-flex items-center gap-2 text-sm font-bold text-pitch" href="#/news"><ArrowLeft size={16}/> Tất cả tin tức</a>
- <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
- <article className="site-surface min-w-0 p-5 sm:p-8">
- <p className="site-eyebrow text-pitch">{a.category||"Tin tức"}</p>
- <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight tracking-tight text-navypro sm:text-3xl">{a.title}</h1>
- <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
- <div className="min-w-0 text-xs leading-5 text-slate-500"><p className="flex items-center gap-1.5"><CalendarDays size={14}/>{homeDateLabel(a.createdAt)||"Chưa rõ ngày"}</p><p>{data.tournament.organizer||data.tournament.name}</p></div>
- <button type="button" onClick={share} className="site-button site-button-secondary"><Link2 size={16}/> Sao chép liên kết</button>
- </div>
- {feedback&&<p role="status" className="mb-4 text-xs font-semibold text-pitch">{feedback}</p>}
- <ArticleVideo key={a.id} article={a}/>
- <div className="mt-6"><FormattedContent text={a.content}/></div>
- </article>
- <aside className="site-surface min-w-0 p-4 sm:p-5">
- <p className="site-eyebrow">Đọc thêm</p><h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-navypro"><Newspaper size={18} className="text-pitch"/> Tin liên quan</h2>
- <div className="mt-3 divide-y divide-slate-100">{related.map(n=><a key={n.id} href={"#/news/"+encodeURIComponent(n.id)} className="block py-3"><p className="text-xs font-bold text-pitch">{n.category}</p><h3 className="mt-1 break-words text-sm font-bold leading-5 text-navypro hover:text-pitch">{n.title}</h3><p className="mt-1 text-xs text-slate-500">{homeDateLabel(n.createdAt)}</p></a>)}</div>
- {!related.length&&<p className="mt-3 text-sm text-slate-500">Chưa có bài viết khác.</p>}
- <a className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-pitch" href="#/news">Xem tất cả <ArrowRight size={16}/></a>
- </aside></div>
+ return <main className="ed-news site-container py-5 sm:py-8">
+  <nav className="ed-breadcrumb" aria-label="Điều hướng bài viết"><a href="#/news"><ArrowLeft size={16} aria-hidden="true"/> Tất cả tin tức</a><span aria-hidden="true">/</span><span>{a.category||"Bài viết"}</span></nav>
+  <div className="ed-reader-grid">
+   <article className="ed-reader site-surface min-w-0">
+    <header className="ed-reader-head">
+     <NewsMetadata article={a}/><h1>{a.title}</h1>
+     <div className="ed-byline"><div className="ed-source"><span className="ed-source-icon"><Newspaper size={19} aria-hidden="true"/></span><div className="min-w-0"><strong>{data.tournament.organizer||data.tournament.name}</strong><span>Thông tin giải đấu</span></div></div><button type="button" onClick={share} className="site-button site-button-secondary ed-share"><Link2 size={16} aria-hidden="true"/> Sao chép liên kết</button></div>
+     {feedback&&<p role="status" className="mt-3 text-xs font-semibold text-pitch">{feedback}</p>}
+    </header>
+    <div className="ed-reader-media"><ArticleVideo key={a.id} article={a}/></div>
+    <div className="ed-reader-copy"><FormattedContent text={a.content}/></div>
+    <footer className="ed-reader-footer"><span className="text-xs font-semibold text-slate-500">{a.category||"Tin tức"}</span><a href="#/news" className="ed-return">Xem thêm tin tức <ArrowRight size={15} aria-hidden="true"/></a></footer>
+   </article>
+   <NewsBriefPanel title="Tin liên quan" articles={related}>{!related.length&&<p className="py-3 text-sm text-slate-500">Chưa có bài viết khác.</p>}<a className="ed-return mt-3 self-start" href="#/news">Xem tất cả <ArrowRight size={16} aria-hidden="true"/></a></NewsBriefPanel>
+  </div>
  </main>;
 }
