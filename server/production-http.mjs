@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises';
 
 const mime = new Map(Object.entries({
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
-  '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
+  '.json':'application/json; charset=utf-8', '.xml':'application/xml; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
   '.webp':'image/webp', '.gif':'image/gif', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.mp4':'video/mp4', '.webm':'video/webm'
 }));
 function reject(res,status){
@@ -38,7 +38,8 @@ export async function createProductionServer({dist,handleApi}){
         let pathname;
         try{pathname=decodeURIComponent((req.url||'/').split('?')[0]);}catch{return reject(res,400);}
         if(!pathname.startsWith('/')||pathname.startsWith('//')||/[\\\x00-\x1f\x7f]/.test(pathname)||pathname.split('/').some(part=>part.startsWith('.')))return reject(res,400);
-        const requested=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+        const assetPath=pathname==='/players/k8tn.mp4'?'/players/HLTNK8.mp4':pathname;
+        const requested=resolve(root,'.'+(assetPath==='/'?'/index.html':assetPath));
         const type=mime.get(extname(requested).toLowerCase());
         if(!type||!requested.startsWith(root+sep))return reject(res,404);
         let file,info;

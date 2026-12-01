@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Allow: /api/tournaments
+Allow: /api/tournament
+Allow: /api/media
 Sitemap: https://do-an-chuyen-nganh-duydan.vercel.app/sitemap.xml

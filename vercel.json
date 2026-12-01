@@ -24,5 +24,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/players/k8tn.mp4",
+      "destination": "/players/HLTNK8.mp4"
+    }
   ]
 }
