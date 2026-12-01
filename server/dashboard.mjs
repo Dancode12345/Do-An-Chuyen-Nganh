@@ -55,33 +55,7 @@ CROSS JOIN LATERAL (
   count(*) FILTER (WHERE x.status='approved' AND NOT EXISTS(
    SELECT 1 FROM players p WHERE p.tournament_id=x.tournament_id AND p.team_id=x.id
   ))::int AS without_players,
-  count(*) FILTER (WHERE x.status='approved' AND (SELECT count(*) FROM players p WHERE p.tournament_id=x.tournament_id AND p.team_id=x.id)<CASE WHEN t.competition_profile->>'playersPerSide' ~ '^[0-9]{1,2}
-) tc
-CROSS JOIN LATERAL (
- SELECT count(*)::int AS total,
-  count(*) FILTER (WHERE status='finished')::int AS finished,
-  count(*) FILTER (WHERE status='live')::int AS live,
-  count(*) FILTER (WHERE status='scheduled' AND kickoff>=now())::int AS upcoming,
-  count(*) FILTER (WHERE status='scheduled' AND kickoff<now())::int AS overdue,
-  count(*) FILTER (WHERE status='scheduled' AND kickoff IS NULL)::int AS undated,
-  count(*) FILTER (WHERE status='finished' AND needs_review)::int AS needs_review,
-  COALESCE(sum(home_score::bigint+away_score::bigint) FILTER (WHERE status='finished'),0)::bigint AS goals
- FROM matches WHERE tournament_id=t.id
-) mc
-CROSS JOIN LATERAL (
- SELECT count(*)::int AS total,count(*) FILTER (WHERE is_published)::int AS published
- FROM news WHERE tournament_id=t.id
-) nc
-`;
-
-export async function getTournamentDashboard(pool,user,id){
- if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(id))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
- const {rows:[row]}=await pool.query(dashboardSql,[id,user.id,user.role]);
- if(!row)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");
- // Expose no raw audit details, account identifiers, passwords or session data.
- return {...row,activity:row.activity.map(({id,action,createdAt,actor})=>({id,action,createdAt,actor}))};
-}
- THEN (t.competition_profile->>'playersPerSide')::int ELSE 1 END)::int AS understrength
+  count(*) FILTER (WHERE x.status='approved' AND (SELECT count(*) FROM players p WHERE p.tournament_id=x.tournament_id AND p.team_id=x.id)<CASE WHEN t.competition_profile->>'playersPerSide' ~ '^[0-9]{1,2}$' THEN (t.competition_profile->>'playersPerSide')::int ELSE 1 END)::int AS understrength
  FROM teams x WHERE x.tournament_id=t.id
 ) tc
 CROSS JOIN LATERAL (
