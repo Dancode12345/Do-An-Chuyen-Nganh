@@ -103,3 +103,28 @@ export function recentForm(row,matches,teams){
   return {id:m.id,result:own>other?"T":own===other?"H":"B"};
  });
 }
+
+export function bracketMatchKey(round,match){return round.index+":"+match.id;}
+
+export function buildBracketLinks(rounds,championId=null){
+ const links=[];
+ for(let i=0;i<rounds.length-1;i++){
+  const prev=rounds[i],next=rounds[i+1];
+  if(next.index!==prev.index+1)continue;
+  for(const source of prev.matches){
+   const winner=recordedWinner(source);
+   if(!winner||source.homeTeamId===source.awayTeamId||prev.matches.filter(m=>recordedWinner(m)===winner).length!==1)continue;
+   const targets=next.matches.filter(m=>m.homeTeamId!==m.awayTeamId&&[m.homeTeamId,m.awayTeamId].includes(winner));
+   if(targets.length===1)links.push({from:bracketMatchKey(prev,source),to:bracketMatchKey(next,targets[0]),kind:"advance"});
+  }
+ }
+ const finals=rounds.filter(r=>r.index===4).flatMap(r=>r.matches.map(m=>({r,m})));
+ if(championId&&finals.length===1&&finals[0].m.homeTeamId!==finals[0].m.awayTeamId&&recordedWinner(finals[0].m)===championId)links.push({from:bracketMatchKey(finals[0].r,finals[0].m),to:"champion",kind:"champion"});
+ return links;
+}
+
+export function bracketConnectorPath(from,to){
+ if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite)||to.x<=from.x)return null;
+ const mid=(from.x+to.x)/2;
+ return "M "+from.x+" "+from.y+" H "+mid+" V "+to.y+" H "+to.x;
+}
