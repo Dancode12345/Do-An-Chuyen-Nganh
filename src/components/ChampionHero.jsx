@@ -5,11 +5,14 @@ import {homeDateLabel,homeFormatLabel} from "../utils/home";
 import {safeMediaUrl} from "../utils/professional";
 
 const trophy="/brand-logo-transparent.webp";
+const trophyHD="/brand-trophy-hd.webp";
 
 function TrophyArt({compact=false}){
- const [failed,setFailed]=useState(false);
+ const [failed,setFailed]=useState("");
+ const [fallbackFailed,setFallbackFailed]=useState(false);
+ const source=compact||failed===trophyHD?trophy:trophyHD;
  return <span className={compact?"champion-cup-small":"champion-cup"} aria-hidden="true">
-  {failed?<Trophy className="champion-cup-fallback" strokeWidth={1.3}/>:<img src={trophy} alt="" decoding="async" onError={()=>setFailed(true)}/>}
+  {fallbackFailed?<Trophy className="champion-cup-fallback" strokeWidth={1.3}/>:<img src={source} alt="" decoding="async" onError={()=>{if(source===trophyHD)setFailed(trophyHD);else setFallbackFailed(true);}}/>}
  </span>;
 }
 function Crest({team}){

@@ -407,7 +407,7 @@ button:disabled { cursor: not-allowed; }
 /* Homepage hero carousel: three slides, stable height, native touch scrolling vertically. */
 .hero-carousel{min-width:0;outline-offset:5px}
 .hero-carousel-viewport{display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:#0b1633;touch-action:pan-y pinch-zoom}
-.hero-carousel-slide{grid-area:1/1;display:flex;flex-direction:column;min-width:0;opacity:0;visibility:hidden;transform:translateX(12px);pointer-events:none;transition:opacity .32s ease,transform .32s ease,visibility 0s linear .32s}
+.hero-carousel-slide{grid-area:1/1;display:flex;flex-direction:column;min-width:0;opacity:0;visibility:hidden;transform:translateX(24px);pointer-events:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s linear .55s}
 .hero-carousel-slide.is-active{opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto;z-index:1;transition-delay:0s}
 .hero-carousel-slide>.portal-hero,.hero-carousel-slide>.champion-hero{flex:1;display:flex;flex-direction:column;justify-content:center;margin:0;border-radius:20px;box-shadow:none;min-width:0}
 .hero-carousel-slide .champion-hero-grid{padding:clamp(22px,3vw,36px);gap:20px}
@@ -415,17 +415,13 @@ button:disabled { cursor: not-allowed; }
 .hero-carousel-slide .champion-cup{width:min(100%,300px)}
 .hero-carousel-slide .champion-awards{margin-inline:clamp(22px,3vw,36px)}
 .hero-carousel-slide .champion-name{font-size:clamp(2.1rem,4.5vw,4.3rem)}
-.hero-carousel-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px 8px 3px}
-.hero-carousel-arrow{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border:1px solid #d7e2e8;border-radius:50%;background:#fff;color:#0b5d3a;transition:background .18s,color .18s,border-color .18s}
-.hero-carousel-arrow:hover{color:#fff;background:#0b5d3a;border-color:#0b5d3a}
+.hero-carousel-controls{position:absolute;z-index:5;bottom:9px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center}
 .hero-carousel-dots{display:flex;align-items:center;gap:0}
-.hero-carousel-dot{display:grid;place-items:center;width:34px;height:42px;border-radius:10px}
-.hero-carousel-dot span{display:block;width:9px;height:9px;border-radius:999px;background:#a7b6bf;transition:width .24s,background .24s}
-.hero-carousel-dot.is-active span{width:25px;background:#0b5d3a}
-.hero-carousel-dot:not(.is-active):hover span{background:#64748b}
-.hero-carousel-arrow:focus-visible,.hero-carousel-dot:focus-visible,.hero-carousel:focus-visible{outline:2px solid #0b5d3a;outline-offset:3px}
-.hero-carousel-caption{width:100%;text-align:center;color:#64748b;font-size:12px;line-height:1.6;font-weight:650;font-variant-numeric:tabular-nums}
-.hero-carousel-caption span{margin:0 3px}
+.hero-carousel-dot{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.hero-carousel-dot span{display:block;width:10px;height:10px;border-radius:50%;background:#ffffff80;box-shadow:0 1px 4px #0005;transition:background .25s,transform .25s}
+.hero-carousel-dot.is-active span{background:#f4d58a;transform:scale(1.18);box-shadow:0 0 0 3px #f4d58a25}
+.hero-carousel-dot:not(.is-active):hover span{background:#fff}
+.hero-carousel-dot:focus-visible,.hero-carousel:focus-visible{outline:2px solid #f4d58a;outline-offset:2px}
 .hero-carousel-slide>.hero-feature-panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,48px);padding:clamp(24px,4vw,48px)}
 .hero-feature-copy,.hero-feature-media{position:relative;z-index:1;min-width:0}
 .hero-feature-kicker{display:flex;align-items:center;gap:8px;color:#c7f92f;font-size:12px;letter-spacing:.11em;font-weight:800}
@@ -455,6 +451,10 @@ button:disabled { cursor: not-allowed; }
  .hero-carousel-slide>.hero-feature-panel{grid-template-columns:minmax(0,1fr);align-content:center;padding:20px;gap:20px}
  .hero-carousel-slide .portal-hero-inner{align-content:center}
  .hero-feature-description{font-size:13px}
- .hero-carousel-controls{padding-top:9px}
+ .hero-carousel-controls{bottom:7px}
 }
-@media(prefers-reduced-motion:reduce){.hero-carousel-slide,.hero-carousel-arrow,.hero-carousel-dot span,.hero-story-image img{transition:none!important}.hero-story-image:hover img{transform:none}}
+@media(prefers-reduced-motion:reduce){.hero-carousel-slide,.hero-carousel-dot span,.hero-story-image img{transition:none!important}.hero-story-image:hover img{transform:none}}
+
+/* Reserve interior space for the overlay dots after responsive panel padding. */
+.hero-carousel-slide>.portal-hero,.hero-carousel-slide>.champion-hero{padding-bottom:52px}
+.hero-carousel-slide .champion-cup img{object-fit:contain;image-rendering:auto}

@@ -17,3 +17,8 @@ export function swipeDirection(start,end){
  if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)<48||Math.abs(dx)<1.4*Math.abs(dy))return 0;
  return dx<0?1:-1;
 }
+
+export const HERO_AUTOPLAY_MS=6000;
+export function canAutoAdvance({visible=true,intersecting=true,hovered=false,focused=false,touching=false,paused=false,reducedMotion=false,count=3}={}){
+ return count>1&&visible&&intersecting&&!hovered&&!focused&&!touching&&!paused&&!reducedMotion;
+}
