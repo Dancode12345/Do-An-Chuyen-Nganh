@@ -175,3 +175,16 @@ Trước khi dùng tính năng mới, sao lưu database và chạy **npm run db:
 - Trọng tài đăng nhập cùng /#/login, tự chuyển tới khu vực làm việc /#/admin: chọn trận được giao, xem đội hình, gửi biên bản gồm tỷ số, luân lưu (nếu cần), bàn thắng, kiến tạo, thẻ. Không cập nhật kết quả công khai khi gửi. BTC/Admin duyệt hoặc trả lại kèm lý do tại Nhân sự & phân công → Duyệt biên bản. Duyệt trong giao dịch, tái sử dụng quy tắc kiểm tra tỷ số và sự kiện; báo cáo chưa đủ chi tiết có cảnh báo. Trận đã phân công trọng tài không thể nhập kết quả kết thúc trực tiếp nếu chưa thu hồi phân công; biên bản pending/approved khóa ghi trực tiếp. BTC vẫn có thể nhập tỷ số live trước khi biên bản được gửi.
 - HLV/Đội trưởng chỉ đăng ký và quản lý hồ sơ đội: được cấp quyền giải thì có thể gửi một đội mới khi mở đăng ký, nếu chưa được phân công đội và chưa lập lịch. Tên, logo, màu, liên hệ và cầu thủ lưu vào teams/players, chờ BTC duyệt. Chỉnh sửa hồ sơ hợp lệ đưa đội về chờ duyệt; khóa khi đã lập lịch. HLV không có quyền đội hình theo trận, không nhập tỷ số. Admin/BTC giữ chức năng đội hình nếu cần; dữ liệu cũ giữ nguyên. Trọng tài chỉ gửi biên bản trận được giao, gồm tỷ số, sự kiện và ghi chú vi phạm tối đa 1000 ký tự, BTC duyệt. Không cần bảng hoặc migration mới ngoài schema 18 bảng trước đó.
 - Kiểm thử âm tính: HLV không vào API quản trị hoặc sửa đội khác; trọng tài không gửi trận không được phân công; BTC không tạo BTC/Admin hoặc quản lý giải khác; mật khẩu tạm chặn API; thu hồi phân công chặn lần ghi sau. Chạy npm test và npm run build, rồi thử end-to-end bằng database kiểm thử và tài khoản riêng. Không coi build thành công là kiểm thử phân quyền hoàn chỉnh.
+
+
+## Kịch bản kiểm thử nhanh giải sân 5 – 6 đội
+
+Dùng cho dữ liệu mô phỏng, không chạy trên giải thi đấu thật. Website luôn lấy kết quả từ PostgreSQL; các script không được import vào frontend, không tự chạy khi deploy.
+
+1. Tạo giải sân 5, vòng bảng + loại trực tiếp; mở đăng ký. Tạo tài khoản BTC, trọng tài và HLV. Đăng ký FC Hậu Sanh bằng HLV.
+2. Dùng `npm run db:mini6 -- <UUID giải>` để xem trước; thêm `--apply` để bổ sung đội còn thiếu. Duyệt 6 đội, chia bảng A (HS, SV, TN) và B (DK, HSS, ST).
+3. Sinh 6 trận vòng bảng, phân công `trongtai01` phụ trách A và `trongtai02` phụ trách B. Bắt đầu giải, dùng UI trọng tài gửi biên bản SV thắng TN 1–0, BTC duyệt.
+4. `npm run db:mini6:results -- <UUID giải> --extend-end` xem trước toàn bộ 8 biên bản còn lại. Nếu đúng giải kiểm thử, thêm `--apply` mới ghi dữ liệu. `--extend-end` chỉ cho phép kéo ngày kết thúc đến ngày chung kết nếu cần. Script dùng quy tắc sinh vòng, kiểm tra tỷ số và sự kiện hiện có; tự xử lý chiều đội nhà/khách, giữ trận đã duyệt, sinh bán kết/chung kết, lưu 7 biên bản đã duyệt và 1 biên bản chung kết chờ duyệt. Nếu giải đã có 9 trận, chỉ in trạng thái, không ghi lại. Nhật ký ghi rõ dữ liệu mô phỏng; các bản ghi gắn tài khoản nhân sự mẫu không chứng minh người đó thực sự thao tác.
+5. BTC tải lại website, kiểm tra BXH, thống kê; duyệt biên bản chung kết hòa 1–1, luân lưu HS thắng DK 3–2, rồi kết thúc giải và thiết lập vinh danh.
+
+Không chạy lại seed toàn DB. Đây là fixture tiện ích chạy cục bộ, không thay cho kiểm thử API phân quyền thực tế. Kiểm thử mã nguồn: `npm test` và `npm run build`.

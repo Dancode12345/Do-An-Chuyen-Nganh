@@ -18,7 +18,8 @@
     "start": "node server/production.mjs",
     "db:demo14:jerseys": "node --env-file=.env.local scripts/db-demo14-jerseys.mjs",
     "db:audit:stats": "node --env-file=.env.local scripts/db-audit-stats.mjs",
-    "db:mini6": "node --env-file=.env.local scripts/db-mini6.mjs"
+    "db:mini6": "node --env-file=.env.local scripts/db-mini6.mjs",
+    "db:mini6:results": "node --env-file=.env.local scripts/db-mini6-results.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
