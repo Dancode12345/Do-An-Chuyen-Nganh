@@ -1,12 +1,16 @@
+// Preserve existing bookmarks while keeping player statistics in one place.
+export function canonicalRoute(route){return route==="/match-center/scorers"?"/stats":route;}
+
 export function matchCenterView(route){
  const suffix=String(route).split("/")[2]||"";
- if(["standings","bracket","scorers"].includes(suffix))return {tab:suffix,kind:"all"};
+ if(["standings","bracket"].includes(suffix))return {tab:suffix,kind:"all"};
  return {tab:"matches",kind:["upcoming","live","recent","pending"].includes(suffix)?suffix:"all"};
 }
 
-export function isMatchCenterRoute(route){return /^\/match-center(?:\/(?:standings|bracket|scorers|upcoming|live|recent|pending))?$/.test(route);}
+export function isMatchCenterRoute(route){return /^\/match-center(?:\/(?:standings|bracket|upcoming|live|recent|pending))?$/.test(route);}
 
 export function activeSection(route){
+  route=canonicalRoute(route);
   if(route==="/")return "/";
   if(route==="/teams"||route==="/register-team"||/^\/teams\/[^/]+$/.test(route))return "/teams";
   if(/^\/players\/[^/]+$/.test(route))return "/teams";

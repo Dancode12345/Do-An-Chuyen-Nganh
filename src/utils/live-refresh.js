@@ -1,3 +1,5 @@
+import {activeSection} from "./navigation.js";
+
 export function liveRefreshDelay(data,failed=false){
  const status=data?.tournament?.status;
  if(status!=="in_progress"&&status!=="registration")return null;
@@ -8,7 +10,7 @@ export function liveRefreshDelay(data,failed=false){
 
 export function isLiveRefreshRoute(hash){
  const route=String(hash||"#/").replace(/^#/,"")||"/";
- return route==="/"||/^\/(?:teams(?:\/[^/]+)?|match-center(?:\/(?:standings|bracket|scorers))?|match\/[^/]+|news(?:\/[^/]+)?|regulations|stats)$/.test(route);
+ return route!=="/register-team"&&["/","/teams","/match-center","/news","/regulations","/stats"].includes(activeSection(route));
 }
 
 export function createLiveRefreshLoop({load,enabled,delay,setTimer=setTimeout,clearTimer=clearTimeout}){

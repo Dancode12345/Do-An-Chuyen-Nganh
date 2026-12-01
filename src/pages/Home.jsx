@@ -1,5 +1,5 @@
 import { useEffect,useMemo,useState } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Shield, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Target, Trophy, Users } from "lucide-react";
 import Countdown from "../components/Countdown";
 import ChampionHero,{ChampionBadge} from "../components/ChampionHero";
 import HomeHeroCarousel,{HeroMatchSpotlight,HeroSeasonStory} from "../components/HomeHeroCarousel";
@@ -9,6 +9,8 @@ import {ScoreRail,PortalShortcuts,PortalEditorial,PortalClubs,PortalVideos} from
 import {rankStandings} from "../utils/match-center";
 import { useTournament } from "../context/TournamentContext";
 import { calculateScorers } from "../utils/standings";
+import {rankMetric} from "../utils/professional";
+import PlayerLink from "../components/PlayerLink";
 import { statusText } from "../utils/navigation";
 import {competitionProfileText} from "../utils/competition-profile";
 import { homeMatchBuckets,homeHighlight,homeSummary,homeStandingsGroups,homeDateLabel,homeFormatLabel } from "../utils/home";
@@ -76,7 +78,7 @@ export default function Home(){
   const teams=useMemo(()=>new Map(data.teams.map(t=>[t.id,t])),[data.teams]);
   const buckets=useMemo(()=>homeMatchBuckets(data.matches,now),[data.matches,now]);
   const summary=useMemo(()=>homeSummary(data),[data]);
-  const scorers=useMemo(()=>calculateScorers(data.teams,data.matches).slice(0,3),[data.teams,data.matches]);
+  const scorers=useMemo(()=>rankMetric(calculateScorers(data.teams,data.matches),"goals").slice(0,3),[data.teams,data.matches]);
   const t=data.tournament;
   const highlight=homeHighlight(buckets,t);
   const active=filter||highlight?.kind||"upcoming";
@@ -136,14 +138,13 @@ export default function Home(){
           <StandingsPreview data={data} standings={standings} teams={teams}/>
           <section className="home-panel home-scorers-panel site-surface min-w-0 p-4 sm:p-5">
             <SectionTitle eyebrow="Thống kê cá nhân" title="Ghi bàn nổi bật" href="#/stats" link="Thống kê"/>
-            {scorers.length?<div className="divide-y divide-slate-100">{scorers.map((p,i)=><div key={p.id} className="home-scorer-row flex min-w-0 items-center gap-3 py-3"><span className="w-5 shrink-0 text-sm font-bold text-slate-500">{i+1}</span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-pitch"><Target size={18} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro">{p.name}</p><p className="break-words text-xs text-slate-500">{p.team}</p></div><span className="shrink-0 text-sm font-extrabold tabular-nums text-navypro">{p.goals} bàn</span></div>)}</div>:<Empty Icon={Target}>Chưa có sự kiện ghi bàn được xác nhận để thống kê cầu thủ.</Empty>}
+            {scorers.length?<div className="divide-y divide-slate-100">{scorers.map(p=><div key={p.id} className="home-scorer-row flex min-w-0 items-center gap-3 py-3"><span className="w-5 shrink-0 text-sm font-bold text-slate-500">{p.rank}</span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-pitch"><Target size={18} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro"><PlayerLink id={p.playerId} name={p.name}/></p><p className="break-words text-xs text-slate-500">{p.team}</p></div><span className="shrink-0 text-sm font-extrabold tabular-nums text-navypro">{p.goals} bàn</span></div>)}</div>:<Empty Icon={Target}>Chưa có sự kiện ghi bàn được xác nhận để thống kê cầu thủ.</Empty>}
             <p className="mt-3 text-xs leading-5 text-slate-500">Theo sự kiện các trận đã kết thúc, không tính bàn phản lưới.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
           </section>
         </div>
       </div>
       <PortalClubs teams={data.teams}/>
       <PortalVideos matches={data.matches} teams={teams}/>
-      <section className="home-regulations-card mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex min-w-0 items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-pitch"><Shield size={22} aria-hidden="true"/></span><div className="min-w-0"><h2 className="font-bold text-navypro">Điều lệ giải đấu</h2><p className="mt-1 text-sm text-slate-500">Thể thức, quy định và thông tin chính thức từ ban tổ chức.</p></div></div><a href="#/regulations" className="site-button site-button-secondary">Xem điều lệ <ArrowRight size={16} aria-hidden="true"/></a></section>
     </div>
   </main>;
 }

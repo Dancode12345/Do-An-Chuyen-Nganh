@@ -1,13 +1,10 @@
 import { useEffect,useMemo,useState } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GitBranch, ListFilter, Search, Target, Trophy, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GitBranch, ListFilter, Search, Users, X } from "lucide-react";
 import MatchFixtureCard from "../components/MatchFixtureCard";
 import StandingsGroups from "../components/StandingsGroups";
 import KnockoutBracket from "../components/KnockoutBracket";
 import ChampionHero from "../components/ChampionHero";
 import { useTournament } from "../context/TournamentContext";
-import ScorerTable from "../components/ScorerTable";
-import {rankMetric,matchesText} from "../utils/professional";
-import { calculateScorers } from "../utils/standings";
 import { homeDateLabel,homeFormatLabel,homeSummary } from "../utils/home";
 import { statusText,matchCenterView } from "../utils/navigation";
 import {competitionProfileText} from "../utils/competition-profile";
@@ -16,8 +13,7 @@ import { fixtureKind,fixtureOptions,filterFixtures,groupFixturesByDate } from ".
 const tabs=[
  {id:"matches",label:"Lịch & kết quả",path:"#/match-center",Icon:CalendarDays},
  {id:"standings",label:"Bảng xếp hạng",path:"#/match-center/standings",Icon:ListFilter},
- {id:"bracket",label:"Sơ đồ thi đấu",path:"#/match-center/bracket",Icon:GitBranch},
- {id:"scorers",label:"Ghi bàn",path:"#/match-center/scorers",Icon:Target}
+ {id:"bracket",label:"Sơ đồ thi đấu",path:"#/match-center/bracket",Icon:GitBranch}
 ];
 const statuses=[["all","Tất cả"],["upcoming","Sắp tới"],["live","Đang đá"],["recent","Kết quả"],["pending","Chờ cập nhật"]];
 const inputClass="block min-h-[42px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-navypro";
@@ -54,19 +50,6 @@ function Fixtures({data,teams,now,initialKind}){
    {filters.kind==="pending"&&counts.pending>0&&<p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Các trận quá giờ dự kiến hoặc chưa rõ giờ, nhưng chưa có kết quả được công bố. Đây không phải xác nhận rằng trận đã bị hủy.</p>}
  </section>;
 }
-function Scorers({data}){
- const ranked=rankMetric(calculateScorers(data.teams,data.matches),"goals");
- const rows=ranked.filter(p=>p.rank<=10);
- const [search,setSearch]=useState("");
- const visible=rows.filter(p=>matchesText(search,p.name,p.team,p.number));
- const incomplete=data.matches.some(m=>m.status==="finished"&&m.needsReview);
- return <section className="site-surface p-4 sm:p-6">
- <div className="scorer-heading"><div><p className="scorer-kicker">THÀNH TÍCH CÁ NHÂN</p><h2>Cầu thủ ghi bàn nổi bật</h2><p>Top 10 hạng, bao gồm cầu thủ đồng hạng.</p></div><label className="w-full max-w-xs text-xs font-bold text-slate-600">Tìm cầu thủ<input value={search} onChange={e=>setSearch(e.target.value)} className={inputClass+" mt-1.5"} placeholder="Tên, đội hoặc số áo"/></label></div>
- {visible.length?<ScorerTable rows={visible} maximum={ranked[0]?.goals}/>:<div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{rows.length?"Không tìm thấy cầu thủ phù hợp.":"Chưa có sự kiện ghi bàn được ghi nhận."}</div>}
- <p className="mt-4 text-xs leading-5 text-slate-500">Chỉ tính bàn thắng của trận đã kết thúc, không tính phản lưới nhà hoặc luân lưu. Đồng hạng nếu bằng số bàn; đây chưa phải quyết định trao giải cá nhân.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
- <a href="#/stats" className="site-button site-button-secondary mt-4">Thống kê cá nhân <ArrowRight size={16}/></a>
- </section>;
-}
 export default function MatchCenter({route="/match-center"}){
  const {data}=useTournament();
  const [now,setNow]=useState(()=>Date.now());
@@ -87,7 +70,6 @@ export default function MatchCenter({route="/match-center"}){
      {tab==="matches"&&<Fixtures key={route} data={data} teams={teams} now={now} initialKind={kind}/>}
      {tab==="standings"&&<StandingsGroups/>}
      {tab==="bracket"&&<KnockoutBracket data={data} teams={teams} now={now}/>}
-     {tab==="scorers"&&<Scorers data={data}/>}
    </div>
  </main>;
 }

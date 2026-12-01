@@ -18,9 +18,9 @@ import Teams from "./pages/Teams";
 import RegisterTeam from "./pages/RegisterTeam";
 import { useEffect, useRef, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { activeSection, routeTitle, isMatchCenterRoute } from "./utils/navigation";
+import { activeSection, routeTitle, isMatchCenterRoute, canonicalRoute } from "./utils/navigation";
 
-const getRoute=()=>window.location.hash.slice(1)||"/";
+const getRoute=()=>canonicalRoute(window.location.hash.slice(1)||"/");
 
 export default function App(){
  const [route,setRoute]=useState(getRoute);
@@ -28,7 +28,12 @@ export default function App(){
  const {status,data,error,refresh}=useTournament();
  const privatePage=route==="/login"||route==="/admin";
  useEffect(()=>{
-   const update=()=>setRoute(getRoute());
+   const update=()=>{
+     const raw=window.location.hash.slice(1)||"/",next=canonicalRoute(raw);
+     if(raw!==next){const url=new URL(window.location.href);url.hash=next;window.history.replaceState(window.history.state,"",url);}
+     setRoute(next);
+   };
+   update();
    window.addEventListener("hashchange",update);
    return()=>window.removeEventListener("hashchange",update);
  },[]);
