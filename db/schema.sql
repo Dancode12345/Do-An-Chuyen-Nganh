@@ -239,3 +239,45 @@ ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS season_awards jsonb NOT NULL DE
 -- Competition classification is independent of the bracket/league format.
 -- Empty object preserves historical tournaments without guessing their category.
 ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS competition_profile jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(competition_profile)='object');
+
+-- Scoped staff roles. Existing accounts and historical results remain unchanged.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin','btc','referee','coach'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS referee_assignments (
+ tournament_id text NOT NULL, match_id text NOT NULL, user_id uuid NOT NULL,
+ PRIMARY KEY(tournament_id,match_id),
+ FOREIGN KEY(tournament_id,match_id) REFERENCES matches(tournament_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(tournament_id,user_id) REFERENCES tournament_memberships(tournament_id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS referee_assignments_user ON referee_assignments(user_id,tournament_id);
+CREATE TABLE IF NOT EXISTS coach_assignments (
+ tournament_id text NOT NULL, team_id text NOT NULL, user_id uuid NOT NULL,
+ PRIMARY KEY(tournament_id,team_id),
+ FOREIGN KEY(tournament_id,team_id) REFERENCES teams(tournament_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(tournament_id,user_id) REFERENCES tournament_memberships(tournament_id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS coach_assignments_user ON coach_assignments(user_id,tournament_id);
+CREATE TABLE IF NOT EXISTS match_reports (
+ tournament_id text NOT NULL, match_id text NOT NULL,
+ submitted_by uuid NOT NULL REFERENCES users(id),
+ payload jsonb NOT NULL CHECK(jsonb_typeof(payload)='object'),
+ status text NOT NULL CHECK(status IN ('pending','approved','rejected')),
+ revision integer NOT NULL DEFAULT 1 CHECK(revision>0),
+ needs_review boolean NOT NULL DEFAULT false,
+ review_reason text NOT NULL DEFAULT '',
+ reviewed_by uuid REFERENCES users(id),
+ submitted_at timestamptz NOT NULL DEFAULT now(), reviewed_at timestamptz,
+ PRIMARY KEY(tournament_id,match_id),
+ FOREIGN KEY(tournament_id,match_id) REFERENCES matches(tournament_id,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS match_reports_status ON match_reports(tournament_id,status);
+CREATE TABLE IF NOT EXISTS match_lineups (
+ tournament_id text NOT NULL, match_id text NOT NULL, team_id text NOT NULL, player_id text NOT NULL,
+ is_starter boolean NOT NULL,
+ submitted_by uuid NOT NULL REFERENCES users(id),
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(tournament_id,match_id,team_id,player_id),
+ FOREIGN KEY(tournament_id,match_id) REFERENCES matches(tournament_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(tournament_id,team_id,player_id) REFERENCES players(tournament_id,team_id,id) ON DELETE CASCADE
+);

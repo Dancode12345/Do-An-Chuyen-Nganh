@@ -88,26 +88,31 @@ export async function readJson(req,maxBytes=16384) {
   }
 }
 export function publicUser(row) {
-  return {id:row.id,username:row.username,displayName:row.display_name,role:row.role};
+  return {id:row.id,username:row.username,displayName:row.display_name,role:row.role,...(row.must_change_password?{mustChangePassword:true}:{})};
 }
 export async function getSessionUser(pool,req) {
   const token=readSessionToken(req);
   if(!token)return null;
   const {rows}=await pool.query(
-    "SELECT u.id,u.username,u.display_name,u.role FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.is_active=true",
+    "SELECT u.id,u.username,u.display_name,u.role,COALESCE((to_jsonb(u)->>'must_change_password')::boolean,false) AS must_change_password FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.is_active=true",
     [keyHash(token)]
   );
   return rows[0]?publicUser(rows[0]):null;
 }
-export async function requireUser(pool,req) {
+export async function requireUser(pool,req,{allowPasswordChange=false}={}) {
   const user=await getSessionUser(pool,req);
   if(!user)throw new HttpError(401,"Vui lòng đăng nhập.");
+  if(user.mustChangePassword&&!allowPasswordChange)throw new HttpError(403,"Cần đổi mật khẩu tạm trước khi sử dụng hệ thống.");
   return user;
 }
 export function requireAdmin(user) {
   if(user.role!=="admin")throw new HttpError(403,"Chỉ quản trị viên được thực hiện thao tác này.");
 }
+export function requireManager(user){
+  if(!["admin","btc"].includes(user?.role)||user.mustChangePassword)throw new HttpError(403,"Chỉ Admin hoặc BTC được quản lý giải.");
+}
 export async function requireTournamentAccess(pool,user,tournamentId) {
+  requireManager(user);
   if(typeof tournamentId!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(tournamentId))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
   const {rows}=await pool.query("SELECT id FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid))",[tournamentId,user.role,user.id]);
   if(!rows.length)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");
@@ -128,7 +133,7 @@ export async function login(pool,req,body) {
   const ip=process.env.VERCEL?String(req.headers?.["x-vercel-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim():String(req.socket?.remoteAddress||"local");
   await consumeLoginLimit(pool,"ip:"+ip,60);
   await consumeLoginLimit(pool,"user:"+username,10);
-  const {rows}=await pool.query("SELECT id,username,display_name,role,password_hash,is_active FROM users WHERE lower(username)=$1",[username]);
+  const {rows}=await pool.query("SELECT id,username,display_name,role,password_hash,is_active,COALESCE((to_jsonb(users)->>'must_change_password')::boolean,false) AS must_change_password FROM users WHERE lower(username)=$1",[username]);
   const row=rows[0];
   const verified=await verifyPassword(password,row?.password_hash);
   if(!verified||!row?.is_active)throw new HttpError(401,"Tên đăng nhập hoặc mật khẩu không đúng.");
@@ -138,8 +143,9 @@ export async function login(pool,req,body) {
   try {
     await client.query("BEGIN");
     // Lock the account while issuing a session; account suspension uses the same row lock.
-    const active=await client.query("SELECT id FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[row.id]);
-    if(!active.rowCount)throw new HttpError(401,"Tài khoản không hoạt động.");
+    const active=await client.query("SELECT id,password_hash,COALESCE((to_jsonb(users)->>'must_change_password')::boolean,false) AS must_change_password FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[row.id]);
+    if(!active.rowCount||active.rows[0].password_hash!==row.password_hash)throw new HttpError(401,"Tài khoản hoặc mật khẩu đã thay đổi. Vui lòng đăng nhập lại.");
+    row.must_change_password=active.rows[0].must_change_password;
     if(oldToken)await client.query("DELETE FROM user_sessions WHERE token_hash=$1",[keyHash(oldToken)]);
     await client.query("DELETE FROM user_sessions WHERE user_id=$1 AND expires_at<=now()",[row.id]);
     await client.query("INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3::int * interval '1 second'))",[keyHash(token),row.id,SESSION_SECONDS]);
@@ -150,4 +156,25 @@ export async function login(pool,req,body) {
 export async function logout(pool,req) {
   const token=readSessionToken(req);
   if(token)await pool.query("DELETE FROM user_sessions WHERE token_hash=$1",[keyHash(token)]);
+}
+
+export async function changePassword(pool,req,body){
+  const user=await requireUser(pool,req,{allowPasswordChange:true});
+  if(!validPassword(body.newPassword)||body.newPassword===body.currentPassword)throw new HttpError(400,"Mật khẩu mới phải khác mật khẩu cũ và dài 12–128 ký tự.");
+  const next=await hashPassword(body.newPassword),token=readSessionToken(req);
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const {rows:[row]}=await client.query("SELECT id,password_hash FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[user.id]);
+    const {rows:[session]}=await client.query("SELECT user_id FROM user_sessions WHERE token_hash=$1 AND user_id=$2 AND expires_at>now()",[keyHash(token),user.id]);
+    if(!row||!session)throw new HttpError(401,"Phiên đăng nhập đã hết hạn.");
+    if(!await verifyPassword(body.currentPassword,row.password_hash))throw new HttpError(400,"Mật khẩu hiện tại không đúng.");
+    const {rows:[schema]}=await client.query("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='users' AND column_name='must_change_password') AS ready");
+    if(schema.ready)await client.query("UPDATE users SET password_hash=$2,must_change_password=false WHERE id=$1",[user.id,next]);
+    else await client.query("UPDATE users SET password_hash=$2 WHERE id=$1",[user.id,next]);
+    await client.query("DELETE FROM user_sessions WHERE user_id=$1",[user.id]);
+    await client.query("INSERT INTO audit_logs(user_id,action,entity_id) VALUES($1,'user.password_change',$2)",[user.id,user.id]);
+    await client.query("COMMIT");
+    return null;
+  }catch(e){await client.query("ROLLBACK").catch(()=>{});throw e;}finally{client.release();}
 }

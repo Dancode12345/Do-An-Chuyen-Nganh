@@ -4,6 +4,9 @@ import TournamentBar from "./components/TournamentBar";
 import PageState from "./components/PageState";
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
+import StaffWorkspace from "./pages/StaffWorkspace";
+import PasswordChange from "./components/PasswordChange";
+import {useAuth} from "./context/AuthContext";
 import { useTournament } from "./context/TournamentContext";
 import Home from "./pages/Home";
 import MatchCenter from "./pages/MatchCenter";
@@ -24,6 +27,7 @@ const getRoute=()=>canonicalRoute(window.location.hash.slice(1)||"/");
 
 export default function App(){
  const [route,setRoute]=useState(getRoute);
+ const {user}=useAuth();
  const content=useRef(null);
  const {status,data,error,refresh}=useTournament();
  const privatePage=route==="/login"||route==="/admin";
@@ -54,7 +58,7 @@ export default function App(){
  else if(route==="/regulations")page=<Regulations/>;
  else if(route==="/stats")page=<Stats/>;
  else if(route==="/login")page=<Login/>;
- else if(route==="/admin")page=<AdminDashboard/>;
+ else if(route==="/admin")page=user?.mustChangePassword?<PasswordChange mandatory/>:["referee","coach"].includes(user?.role)?<StaffWorkspace key={user.id}/>:<AdminDashboard key={user?.id||"guest"}/>;
  return <div className="min-h-screen flex flex-col bg-chalk">
    <button type="button" className="site-skip" onClick={()=>{content.current?.focus({preventScroll:true});content.current?.scrollIntoView({block:"start"});}}>Chuyển đến nội dung chính</button>
    <Navbar route={route}/>

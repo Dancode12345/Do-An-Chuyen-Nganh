@@ -157,6 +157,8 @@ export async function mutateRoster(pool,actor,body){
           if(action==="player_remove"){
             const {rows:[used]}=await client.query("SELECT EXISTS(SELECT 1 FROM match_events WHERE tournament_id=$1 AND player_id=$2) AS found",[tid,player.id]);
             if(used.found)throw new HttpError(409,"Cầu thủ đã có sự kiện trận đấu, không thể xóa hồ sơ.");
+            const {rows:[lineupSchema]}=await client.query("SELECT to_regclass('match_lineups') IS NOT NULL AS ready");
+            if(lineupSchema.ready&&(await client.query("SELECT 1 FROM match_lineups WHERE tournament_id=$1 AND team_id=$2 AND player_id=$3 LIMIT 1",[tid,team.id,player.id])).rowCount)throw new HttpError(409,"Cầu thủ đang có trong đội hình trận. Hãy thay thế hoặc bỏ cầu thủ khỏi đội hình trước.");
             await client.query("DELETE FROM players WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,team.id,player.id]);
           }else{
             const f=parsePlayer(body);

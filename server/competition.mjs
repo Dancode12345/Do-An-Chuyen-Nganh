@@ -29,7 +29,7 @@ async function insertPairs(client,tid,pairs){
 function leagueRows(d){
   return calculateStandings(d.teams.filter(t=>t.status==="approved").map(t=>({id:t.id,name:t.name,group:null})),d.matches.map(m=>({stage:m.stage,status:m.status,homeTeamId:m.home_team_id,awayTeamId:m.away_team_id,homeScore:m.home_score,awayScore:m.away_score})));
 }
-function checkNotLaterRound(match,matches){
+export function checkNotLaterRound(match,matches){
   if(match.stage==="group"&&matches.some(m=>m.stage==="knockout"))throw new HttpError(409,"Vòng loại trực tiếp đã được lập. Không sửa kết quả vòng bảng.");
   const order=["Vòng 32 đội","Vòng 16 đội","Tứ kết","Bán kết","Chung kết"];
   if(match.stage==="knockout"&&matches.some(m=>m.stage==="knockout"&&order.indexOf(m.round_name)>order.indexOf(match.round_name)))throw new HttpError(409,"Đã lập vòng tiếp theo. Không sửa kết quả vòng trước.");
@@ -81,12 +81,15 @@ export async function mutateCompetition(pool,actor,body){
         const m=matches.find(m=>m.id===body.matchId);
         if(!m)throw new HttpError(404,"Không tìm thấy trận trong giải.");
         checkNotLaterRound(m,matches);
-        const result=parseResult(m,body);
-        const validated=validateEvents(m,result,body.events,players);
-        await client.query("UPDATE matches SET status=$3,home_score=$4,away_score=$5,winner_team_id=$6,home_penalties=$7,away_penalties=$8,needs_review=$9 WHERE tournament_id=$1 AND id=$2",[tid,m.id,result.status,result.homeScore,result.awayScore,result.winnerTeamId,result.homePenalties,result.awayPenalties,validated.needsReview]);
-        await client.query("DELETE FROM match_events WHERE tournament_id=$1 AND match_id=$2",[tid,m.id]);
-        for(const e of validated.rows)await client.query("INSERT INTO match_events(tournament_id,match_id,team_id,player_id,recorded_name,jersey_number,minute,event_kind,quantity) VALUES($1,$2,$3,$4,$5,$6,$7,$8,1)",[tid,m.id,e.teamId,e.playerId,e.name,e.number,e.minute,e.kind]);
-        entity=m.id;details={...result,eventCount:validated.rows.length,needsReview:validated.needsReview};
+        const {rows:[schema]}=await client.query("SELECT to_regclass('match_reports') IS NOT NULL AS ready");
+        if(schema.ready){
+          const {rows:[report]}=await client.query("SELECT status FROM match_reports WHERE tournament_id=$1 AND match_id=$2",[tid,m.id]);
+          if(report&&report.status!=="rejected")throw new HttpError(409,"Trận có biên bản trọng tài. Hãy xử lý ở Nhân sự & phân công.");
+          const assigned=(await client.query("SELECT 1 FROM referee_assignments WHERE tournament_id=$1 AND match_id=$2",[tid,m.id])).rowCount;
+          if(assigned&&body.status==="finished")throw new HttpError(409,"Trận đã phân công trọng tài. Cần trọng tài gửi biên bản hoặc thu hồi phân công trước khi nhập kết quả trực tiếp.");
+        }
+        details=await writeMatchResult(client,tid,m,body,players);
+        entity=m.id;
       }else if(action==="complete"){
         if(tournament.status!=="in_progress"||!matches.length||matches.some(m=>m.status!=="finished"))throw new HttpError(409,"Cần hoàn tất tất cả trận đấu.");
         let champion;
@@ -107,4 +110,13 @@ export async function mutateCompetition(pool,actor,body){
     if(["23505","23503","23514"].includes(error.code))throw new HttpError(409,"Dữ liệu thi đấu bị trùng hoặc vi phạm ràng buộc. Hãy tải lại và kiểm tra.");
     throw error;
   }
+}
+
+export async function writeMatchResult(client,tid,m,body,players){
+  const result=parseResult(m,body);
+  const validated=validateEvents(m,result,body.events,players);
+  await client.query("UPDATE matches SET status=$3,home_score=$4,away_score=$5,winner_team_id=$6,home_penalties=$7,away_penalties=$8,needs_review=$9 WHERE tournament_id=$1 AND id=$2",[tid,m.id,result.status,result.homeScore,result.awayScore,result.winnerTeamId,result.homePenalties,result.awayPenalties,validated.needsReview]);
+  await client.query("DELETE FROM match_events WHERE tournament_id=$1 AND match_id=$2",[tid,m.id]);
+  for(const e of validated.rows)await client.query("INSERT INTO match_events(tournament_id,match_id,team_id,player_id,recorded_name,jersey_number,minute,event_kind,quantity) VALUES($1,$2,$3,$4,$5,$6,$7,$8,1)",[tid,m.id,e.teamId,e.playerId,e.name,e.number,e.minute,e.kind]);
+  return {...result,eventCount:validated.rows.length,needsReview:validated.needsReview};
 }
