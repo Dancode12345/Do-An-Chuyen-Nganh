@@ -8,7 +8,9 @@ export function dashboardTasks(data){
  const add=(id,title,detail,panel,count=null,level="normal")=>tasks.push({id,title,detail,panel,count,level});
  const editable=s==="draft"||s==="registration";
  if(editable&&c.pending>0)add("pending","Duyệt đội đăng ký",c.matches?"Đã lập lịch; xem lại danh sách, không tự thay đổi đội.":"Kiểm tra yêu cầu trước khi phê duyệt.","roster",c.pending,"attention");
- if(editable&&c.withoutPlayers>0)add("roster","Bổ sung danh sách cầu thủ","Đội đã duyệt chưa có cầu thủ.","roster",c.withoutPlayers,"attention");
+ if(editable&&(c.understrength??c.withoutPlayers)>0)add("roster","Bổ sung danh sách cầu thủ","Đội đã duyệt chưa đủ quân số.","roster",c.understrength??c.withoutPlayers,"attention");
+ if(c.pendingReports>0)add("reports","Duyệt biên bản trọng tài","Kiểm tra và công bố kết quả chính thức.","staff",c.pendingReports,"attention");
+ if(["registration","in_progress"].includes(s)&&!data.isDemo&&c.unassignedMatches>0)add("referee","Kiểm tra phân công trọng tài","Các trận chưa phân công trọng tài.","staff",c.unassignedMatches);
  if(editable&&data.format==="group_knockout"&&c.ungrouped>0)add("group","Kiểm tra phân bảng","Đội đã duyệt chưa được phân bảng.","roster",c.ungrouped,"attention");
  if(s==="draft")add("open","Mở đăng ký","Giải đang ở trạng thái nháp.","tournaments");
  if(s==="registration"&&!data.isPublished&&!data.isDemo)add("publish","Công bố giải đấu","Giải đang mở đăng ký nhưng chưa hiển thị công khai.","tournaments");
@@ -40,6 +42,14 @@ const actions={
   "roster.team_status": "Đổi trạng thái đội",
   "roster.group_create": "Tạo bảng đấu",
   "roster.group_remove": "Xóa bảng đấu",
+  "roster.group_draw": "Bốc thăm chia bảng",
+  "staff.create": "Tạo tài khoản nhân sự",
+  "staff.assign": "Phân công nhân sự",
+  "staff.unassign": "Thu hồi phân công",
+  "staff.submit_report": "Trọng tài gửi biên bản",
+  "staff.approve_report": "Duyệt biên bản",
+  "staff.reject_report": "Trả lại biên bản",
+  "staff.save_lineup": "Lưu đội hình trận",
   "roster.player_create": "Thêm cầu thủ",
   "roster.player_edit": "Sửa cầu thủ",
   "roster.player_remove": "Xóa cầu thủ",

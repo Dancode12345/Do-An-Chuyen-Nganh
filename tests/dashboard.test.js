@@ -40,3 +40,5 @@ test("Progress describes only scheduled fixture inventory, handles empty and inv
  assert.equal(activityLabel("roster.public_register"),"Gửi đăng ký trực tuyến");
  assert.equal(activityLabel("__proto__"),"Cập nhật hệ thống");
 });
+
+test("Dashboard highlights staff work and short rosters",()=>{const tasks=dashboardTasks({...base,counts:{...base.counts,understrength:2,pendingReports:1,unassignedMatches:3}});assert.equal(tasks.find(t=>t.id==="roster").count,2);assert.equal(tasks.find(t=>t.id==="reports").panel,"staff");assert.equal(tasks.find(t=>t.id==="referee").count,3);});
