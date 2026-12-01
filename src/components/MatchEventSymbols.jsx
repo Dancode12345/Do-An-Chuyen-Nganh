@@ -1,7 +1,8 @@
 import { ArrowUpRight,CornerDownLeft,Clock3 } from "lucide-react";
 
+// User-supplied football image; cropped for use as a compact icon.
 export function Football({size=17,className=""}){
- return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true"><circle cx="12" cy="12" r="10" fill="white" stroke="currentColor" strokeWidth="1.45"/><path d="m12 7 4.7 3.5-1.8 5.5H9.1l-1.8-5.5Z" fill="currentColor"/><path d="m12 7 0-5M16.7 10.5l4.8-1.6M14.9 16l3 4M9.1 16l-3 4M7.3 10.5 2.5 8.9" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><path d="m9 2.5 3 2 3-2m5.6 3.8-.5 3.1 1.7 2.5m-.9 5.3-3 .8-.9 2.8m-9 0-.9-2.8-3-.8M2.2 12l1.7-2.5-.5-3.2" fill="currentColor"/></svg>;
+ return <img src="/football-ball.webp" width={size} height={size} alt="" aria-hidden="true" className={className} style={{width:size,height:size,display:"inline-block",objectFit:"contain",borderRadius:"50%",flexShrink:0}}/>;
 }
 export function GoalBalls({count=1,own=false}){
  const n=Number.isSafeInteger(count)&&count>0?count:0,shown=Math.min(n,24);
