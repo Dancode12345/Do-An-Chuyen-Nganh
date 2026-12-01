@@ -13,7 +13,7 @@ test("Tự đồng bộ 15s khi đang đá, 30s trong giải, 60s khi đăng ký
  assert.equal(liveRefreshDelay(null),null);
 });
 test("Không đồng bộ tự động tại đăng nhập, quản trị, đăng ký đội hoặc route lạ",()=>{
- for(const route of ["#/","#/teams","#/teams/a","#/match-center","#/match-center/standings","#/match-center/bracket","#/match-center/scorers","#/match/1","#/news","#/news/1","#/regulations","#/stats",""])assert.equal(isLiveRefreshRoute(route),true,route);
+ for(const route of ["#/","#/teams","#/teams/a","#/players/p1","#/match-center","#/match-center/standings","#/match-center/bracket","#/match-center/scorers","#/match-center/upcoming","#/match-center/live","#/match-center/recent","#/match-center/pending","#/match/1","#/news","#/news/1","#/regulations","#/stats",""])assert.equal(isLiveRefreshRoute(route),true,route);
  for(const route of ["#/login","#/admin","#/register-team","#/unknown","#/match-center/bad"])assert.equal(isLiveRefreshRoute(route),false,route);
 });
 test("Vòng đồng bộ không chồng request; dừng hẹn giờ khi khuất và tải ngay khi quay lại",async()=>{
