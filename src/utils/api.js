@@ -11,3 +11,17 @@ export async function fetchApi(path,{signal,fetcher=fetch}={}){
   if(!response.ok||body?.ok!==true)throw new Error(typeof body?.error==="string"?body.error:"Không thể truy xuất dữ liệu.");
   return body.data;
 }
+
+
+export function isTournamentBundle(value){
+  if(!value||!Array.isArray(value.tournaments)||!value.tournaments.every(t=>t&&typeof t.id==="string"&&typeof t.name==="string"))return false;
+  if(value.tournaments.length===0)return value.selectedId===null&&value.data===null;
+  return typeof value.selectedId==="string"&&value.tournaments.some(t=>t.id===value.selectedId)&&isTournamentPayload(value.data,value.selectedId);
+}
+export async function fetchTournamentBundle(preferred,{signal,fetcher=fetch}={}){
+  const query=new URLSearchParams({include:"detail"});
+  if(preferred)query.set("preferred",preferred);
+  const result=await fetchApi("/api/tournaments?"+query.toString(),{signal,fetcher});
+  if(!isTournamentBundle(result))throw new Error("Dữ liệu giải đấu không hợp lệ.");
+  return result;
+}
