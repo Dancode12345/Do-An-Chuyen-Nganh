@@ -1,21 +1,39 @@
 import {createPool} from "../server/db.mjs";
-const pool=createPool();let client;
+import {auditTournamentIntegrity} from "../server/data-integrity.mjs";
+import {calculateStandings} from "../src/utils/standings.js";
+let pool,client;
 try{
- client=await pool.connect();await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
- const {rows:summary}=await client.query(`SELECT t.id,t.name,t.is_demo,
- (SELECT count(*)::int FROM matches m WHERE m.tournament_id=t.id AND m.status='finished') AS finished,
- (SELECT coalesce(sum(m.home_score+m.away_score),0)::int FROM matches m WHERE m.tournament_id=t.id AND m.status='finished') AS score_goals,
- (SELECT coalesce(sum(e.quantity),0)::int FROM match_events e JOIN matches m ON m.tournament_id=e.tournament_id AND m.id=e.match_id WHERE e.tournament_id=t.id AND m.status='finished' AND e.event_kind IN ('goal','own_goal')) AS recorded_goals
- FROM tournaments t ORDER BY t.id`);
- const {rows:scoreIssues}=await client.query(`SELECT m.tournament_id,m.id,m.home_score,m.away_score,
- coalesce(sum(e.quantity) FILTER(WHERE (e.event_kind='goal' AND e.team_id=m.home_team_id) OR (e.event_kind='own_goal' AND e.team_id=m.away_team_id)),0)::int AS home_events,
- coalesce(sum(e.quantity) FILTER(WHERE (e.event_kind='goal' AND e.team_id=m.away_team_id) OR (e.event_kind='own_goal' AND e.team_id=m.home_team_id)),0)::int AS away_events
- FROM matches m LEFT JOIN match_events e ON e.tournament_id=m.tournament_id AND e.match_id=m.id WHERE m.status='finished' GROUP BY m.tournament_id,m.id,m.home_score,m.away_score
- HAVING m.home_score IS DISTINCT FROM coalesce(sum(e.quantity) FILTER(WHERE (e.event_kind='goal' AND e.team_id=m.home_team_id) OR (e.event_kind='own_goal' AND e.team_id=m.away_team_id)),0)::int OR m.away_score IS DISTINCT FROM coalesce(sum(e.quantity) FILTER(WHERE (e.event_kind='goal' AND e.team_id=m.away_team_id) OR (e.event_kind='own_goal' AND e.team_id=m.home_team_id)),0)::int`);
- const {rows:identityIssues}=await client.query(`SELECT e.tournament_id,e.match_id,e.id,e.event_kind,e.player_id,e.team_id,e.jersey_number AS recorded_number,p.jersey_number AS current_number,
- CASE WHEN p.id IS NULL THEN 'missing_player' ELSE 'historical_identity_differs' END AS issue
- FROM match_events e LEFT JOIN players p ON p.tournament_id=e.tournament_id AND p.team_id=e.team_id AND p.id=e.player_id
- WHERE e.player_id IS NOT NULL AND (p.id IS NULL OR e.jersey_number IS DISTINCT FROM p.jersey_number OR e.recorded_name IS DISTINCT FROM p.name)`);
- console.log("Tổng quan từng giải");console.table(summary);console.log("Trận có tỷ số lệch biên bản:",scoreIssues.length);console.table(scoreIssues);console.log("Thông tin sự kiện khác hồ sơ hiện tại (có thể là lịch sử hợp lệ):",identityIssues.length);console.table(identityIssues);
- await client.query("COMMIT");if(scoreIssues.length||identityIssues.some(e=>e.issue==="missing_player"))process.exitCode=1;
-}catch(e){await client?.query("ROLLBACK").catch(()=>{});console.error("Audit failed:",e.message);process.exitCode=1;}finally{client?.release();await pool.end();}
+ const args=process.argv.slice(2),flag=args.indexOf("--tournament"),selected=flag<0?null:args[flag+1];
+ if(flag>=0&&(!selected||selected.startsWith("--")))throw Error("Thiếu ID giải đấu.");
+ pool=createPool();client=await pool.connect();
+ await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+ const {rows:tournaments}=await client.query("SELECT id,is_demo,status,format,champion_team_id,to_jsonb(t)->'season_awards' AS season_awards FROM tournaments t WHERE ($1::text IS NULL OR id=$1) ORDER BY id",[selected]);
+ if(selected&&!tournaments.length)throw Error("Không tìm thấy giải.");
+ const reports=[];
+ for(const tournament of tournaments){
+  const v=[tournament.id];
+  const {rows:teams}=await client.query("SELECT tournament_id,id,name,status,group_code FROM teams WHERE tournament_id=$1",v);
+  const {rows:players}=await client.query("SELECT tournament_id,id,team_id,name,jersey_number,position FROM players WHERE tournament_id=$1",v);
+  const {rows:matches}=await client.query("SELECT tournament_id,id,stage,group_code,round_name,leg,home_team_id,away_team_id,kickoff,venue,status,home_score,away_score,winner_team_id,home_penalties,away_penalties,needs_review FROM matches WHERE tournament_id=$1",v);
+  const {rows:events}=await client.query("SELECT tournament_id,id,match_id,team_id,player_id,recorded_name,jersey_number,minute,event_kind,quantity FROM match_events WHERE tournament_id=$1",v);
+  const report=auditTournamentIntegrity({tournament,teams,players,matches,events});
+  if(tournament.status==="completed"&&["round_robin","double_round_robin"].includes(tournament.format)){
+   const rows=calculateStandings(teams.filter(t=>t.status==="approved").map(t=>({id:t.id,name:t.name,group:null})),matches.map(m=>({stage:m.stage,status:m.status,homeTeamId:m.home_team_id,awayTeamId:m.away_team_id,homeScore:m.home_score,awayScore:m.away_score})));
+   const first=rows[0],champion=rows.find(r=>r.id===tournament.champion_team_id);
+   // Accept a manually resolved tie only when all existing sporting criteria match.
+   if(!first||!champion||["points","goalDifference","goalsFor","headToHeadPoints"].some(k=>champion[k]!==first[k])){
+    report.issues.push({severity:"error",code:"league_champion_mismatch"});report.errors++;
+   }
+  }
+  reports.push(report);
+ }
+ await client.query("COMMIT");
+ if(args.includes("--json"))console.log(JSON.stringify(reports,null,2));
+ else{
+  console.log("Kiểm tra chỉ đọc:",reports.length,"giải đấu");
+  console.table(reports.map(r=>({tournament:r.tournamentId,demo:r.isDemo,...r.counts,errors:r.errors,warnings:r.warnings})));
+  for(const r of reports)if(r.issues.length){console.log(r.tournamentId);console.table(r.issues.map(i=>({...i,score:i.score?.join(":"),events:i.events?.join(":")})));}
+  console.log("Lỗi:",reports.reduce((n,r)=>n+r.errors,0),"· Cảnh báo:",reports.reduce((n,r)=>n+r.warnings,0));
+ }
+ if(reports.some(r=>r.errors||(args.includes("--strict")&&r.warnings)))process.exitCode=1;
+}catch(e){await client?.query("ROLLBACK").catch(()=>{});console.error("Kiểm tra thất bại:",e.code||e.message);process.exitCode=1;}finally{client?.release();if(pool)await pool.end();}
