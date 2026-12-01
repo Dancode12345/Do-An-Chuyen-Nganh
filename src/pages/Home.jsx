@@ -143,7 +143,7 @@ export default function Home(){
       </div>
       <PortalClubs teams={data.teams}/>
       <PortalVideos matches={data.matches} teams={teams}/>
-      <section className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex min-w-0 items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-pitch"><Shield size={22} aria-hidden="true"/></span><div className="min-w-0"><h2 className="font-bold text-navypro">Điều lệ giải đấu</h2><p className="mt-1 text-sm text-slate-500">Thể thức, quy định và thông tin chính thức từ ban tổ chức.</p></div></div><a href="#/regulations" className="site-button site-button-secondary">Xem điều lệ <ArrowRight size={16} aria-hidden="true"/></a></section>
+      <section className="home-regulations-card mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex min-w-0 items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-pitch"><Shield size={22} aria-hidden="true"/></span><div className="min-w-0"><h2 className="font-bold text-navypro">Điều lệ giải đấu</h2><p className="mt-1 text-sm text-slate-500">Thể thức, quy định và thông tin chính thức từ ban tổ chức.</p></div></div><a href="#/regulations" className="site-button site-button-secondary">Xem điều lệ <ArrowRight size={16} aria-hidden="true"/></a></section>
     </div>
   </main>;
 }

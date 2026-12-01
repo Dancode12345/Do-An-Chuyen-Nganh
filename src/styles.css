@@ -638,3 +638,42 @@ button:disabled { cursor: not-allowed; }
     transition:none!important;
   }
 }
+
+
+/* Shared home interaction polish. Leave the moving hero and data logic intact. */
+.portal-home .portal-club-rail,.portal-home .portal-score-rail{padding-block:16px 19px;scroll-padding-inline:15px}
+.portal-home :is(.portal-club,.portal-score-tile,.portal-shortcut,.portal-video,.home-regulations-card){
+  border-color:#dce6e4;
+  transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease,background-color .24s ease;
+}
+.portal-home .portal-club{background-color:#fff;background-image:linear-gradient(155deg,transparent 45%,#f1f8f3);box-shadow:0 3px 9px rgba(11,22,51,.045)}
+.portal-home .portal-club .home-team-mark{transition:transform .24s ease,border-color .24s,box-shadow .24s;background:#fff}
+.portal-home .portal-club strong,.portal-home .portal-shortcut strong{transition:color .2s}
+.portal-home :is(.portal-club,.portal-score-tile,.portal-shortcut,.portal-video,.home-regulations-card):is(:hover,:focus-visible,:focus-within){
+  border-color:#7db494;background-color:#edf8f0;box-shadow:0 9px 19px rgba(11,93,58,.13);
+}
+.portal-home .portal-club:is(:hover,:focus-visible) .home-team-mark{border-color:#86b99e;box-shadow:0 5px 12px rgba(11,93,58,.14)}
+.portal-home :is(.portal-club,.portal-shortcut):is(:hover,:focus-visible) strong,
+.portal-home .portal-video:is(:hover,:focus-visible) h3{color:#0b5d3a}
+.portal-home .portal-shortcut-icon,.portal-home .portal-shortcut-arrow{transition:background-color .2s,color .2s,transform .2s}
+.portal-home .portal-shortcut:is(:hover,:focus-visible) .portal-shortcut-icon{background:#0b5d3a;color:#fff}
+.portal-home .portal-shortcut:is(:hover,:focus-visible) .portal-shortcut-arrow{color:#0b5d3a}
+.portal-home .portal-news-row{border-radius:8px;transition:background-color .2s,box-shadow .2s}
+.portal-home .portal-news-row:is(:hover,:focus-visible){background:#edf8f0;box-shadow:0 0 0 4px #edf8f0}
+.portal-home .portal-lead{transition:box-shadow .24s,transform .24s}
+.portal-home .portal-lead:is(:hover,:focus-visible){box-shadow:0 12px 27px rgba(11,93,58,.24),0 0 0 2px #86b99e}
+.portal-home .portal-section-heading a{padding:6px 8px;border-radius:8px;transition:background-color .2s,color .2s}
+.portal-home .portal-section-heading a:is(:hover,:focus-visible){background:#eaf5ee;color:#08482d}
+.portal-home .portal-score-tile:is(:hover,:focus-visible) .portal-score-team>b{color:#0b5d3a}
+.portal-home .home-regulations-card .site-button:is(:hover,:focus-visible){background:#0b5d3a;color:#fff;border-color:#0b5d3a}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .portal-home .portal-club:hover{transform:translateY(-6px)}
+  .portal-home .portal-club:hover .home-team-mark{transform:scale(1.07)}
+  .portal-home :is(.portal-score-tile,.portal-shortcut,.portal-video,.portal-lead,.home-regulations-card):hover{transform:translateY(-3px)}
+  .portal-home .portal-shortcut:hover .portal-shortcut-arrow{transform:translateX(3px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .portal-home :is(.portal-club,.portal-score-tile,.portal-shortcut,.portal-video,.portal-lead,.portal-news-row,.home-regulations-card),
+  .portal-home :is(.portal-club,.portal-shortcut) *,
+  .portal-home .portal-section-heading a{transition:none!important;transform:none!important}
+}
