@@ -126,3 +126,7 @@ Giải completed có championTeamId hợp lệ tự hiển thị banner cúp và
 ## Tối ưu tải dữ liệu công khai
 
 Trang công khai gọi một GET `/api/tournaments?include=detail&preferred=...` thay vì hai request liên tiếp. Backend lấy danh sách giải công bố và chi tiết giải được chọn bằng một câu SQL, cùng snapshot PostgreSQL; API danh sách và chi tiết cũ vẫn tương thích. Không dùng cache dữ liệu giải ở trình duyệt hoặc máy chủ, không trả đội chưa duyệt, liên hệ riêng, tin chưa công bố hay sự kiện trận ẩn. Pool giữ kết nối nhàn rỗi tối đa 30 giây thay vì 10 giây; không gửi ping định kỳ. Server-Timing db cho biết thời gian xử lý truy vấn gồm chờ pool; kiểm tra bằng F12 Network. Cold start Neon, tốc độ mạng và ảnh tải riêng vẫn có thể làm lần đầu chậm. Không thay đổi schema, dữ liệu hoặc npm run dev. Chạy npm run check và thử API trên Neon thực tế để xác nhận.
+
+## Slider trang chủ (3 slide)
+
+Giải đã kết thúc và có nhà vô địch: Nhà vô địch → Giới thiệu giải → Tin nổi bật (hoặc thống kê nếu chưa có tin). Giải khác: Giới thiệu giải → Trận nổi bật → Tin nổi bật/thống kê. Dữ liệu thuộc giải đang chọn; không gọi thêm API. Điều hướng qua ba dấu chấm, hai nút mũi tên, phím trái/phải và vuốt ngang trên màn hình cảm ứng. Không tự chạy để tránh đổi nội dung khi đang đọc. Các slide giữ chung chiều cao, slide ẩn không nhận focus; hỗ trợ reduced motion. Chỉ thay đổi trang chủ; không thay đổi schema hoặc dữ liệu. Kiểm tra npm run check và thử trình duyệt desktop/mobile.

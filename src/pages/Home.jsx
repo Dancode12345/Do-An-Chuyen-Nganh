@@ -1,7 +1,9 @@
 import { useEffect,useMemo,useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Shield, Target, Trophy, Users } from "lucide-react";
 import Countdown from "../components/Countdown";
-import ChampionHero from "../components/ChampionHero";
+import ChampionHero,{ChampionBadge} from "../components/ChampionHero";
+import HomeHeroCarousel,{HeroMatchSpotlight,HeroSeasonStory} from "../components/HomeHeroCarousel";
+import {editorialStories} from "../utils/portal-home";
 import HomeMatch,{TeamMark} from "../components/HomeMatch";
 import {ScoreRail,PortalShortcuts,PortalEditorial,PortalClubs,PortalVideos} from "../components/HomePortal";
 import {rankStandings} from "../utils/match-center";
@@ -78,22 +80,21 @@ export default function Home(){
   const champion=t.status==="completed"&&t.championTeamId?teams.get(t.championTeamId):null;
   const dateRange=[homeDateLabel(t.startsOn),homeDateLabel(t.endsOn)].filter(Boolean).join(" – ");
   const incomplete=data.matches.some(m=>m.status==="finished"&&m.needsReview);
-  return <main className="portal-home min-w-0 pb-10 sm:pb-14">
-    <div className="site-container pt-5 sm:pt-7">
-      <ScoreRail buckets={buckets} teams={teams}/>
-      {champion?<div className="mt-5"><ChampionHero tournament={t} teams={data.teams} matches={data.matches} primary/></div>:<section className="portal-hero relative isolate mt-5 overflow-hidden rounded-2xl text-white">
+  const story=editorialStories(data.news)[0];
+  const overview=<section className="portal-hero relative isolate overflow-hidden rounded-2xl text-white">
         <div className="portal-hero-light" aria-hidden="true"/>
         <div className="portal-hero-stripes" aria-hidden="true"/>
         <div className="portal-hero-inner relative grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-10 lg:p-12">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="inline-flex items-center gap-1.5 rounded-full bg-limeflash px-3 py-1.5 text-navypro"><Trophy size={15} aria-hidden="true"/>{t.season}</span><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-white">{statusText(t.status)}</span></div>
             <div className="portal-hero-label mt-6"><img src="/brand-logo-transparent.webp" width="36" height="40" alt="" aria-hidden="true"/><span>TRUNG TÂM BÓNG ĐÁ <span aria-hidden="true">/</span> {t.season}</span></div>
-            <h1 className="portal-hero-title mt-3 break-words font-extrabold">{t.name}</h1>
+            <h2 className="portal-hero-title mt-3 break-words font-extrabold">{t.name}</h2>
             <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">{homeFormatLabel(t.format)}{t.organizer?" · "+t.organizer:""}</p>
             <div className="mt-4 space-y-2 text-sm leading-5 text-slate-200">
               {dateRange&&<p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{dateRange}</p>}
               {t.venue&&<p className="flex items-start gap-2 break-words"><MapPin size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{t.venue}</p>}
             </div>
+            {champion&&<div className="mt-5 max-w-sm"><ChampionBadge name={champion.name} logo={champion.logo} season={t.season} isDemo={t.isDemo}/></div>}
             <div className="mt-6 flex flex-wrap gap-2"><a href="#/match-center" className="site-button bg-limeflash text-navypro hover:bg-lime-300"><CalendarDays size={17} aria-hidden="true"/> Lịch &amp; kết quả <ArrowRight size={16} aria-hidden="true"/></a><a href="#/teams" className="site-button border-white/30 bg-white/10 text-white hover:bg-white/20"><Users size={17} aria-hidden="true"/> Đội bóng</a></div>
           </div>
           <div className="portal-featured min-w-0 p-3 sm:p-5">
@@ -103,7 +104,12 @@ export default function Home(){
             {highlight?.kind==="pending"&&<p className="mt-3 text-xs leading-5 text-slate-200">Giờ thi đấu chưa xác định hoặc đã qua nhưng chưa có kết quả từ BTC.</p>}
           </div>
         </div>
-      </section>}
+      </section>;
+  return <main className="portal-home min-w-0 pb-10 sm:pb-14">
+    <h1 className="sr-only">{t.name} — {t.season}</h1>
+    <div className="site-container pt-5 sm:pt-7">
+      <ScoreRail buckets={buckets} teams={teams}/>
+      <HomeHeroCarousel key={t.id} champion={champion?<ChampionHero tournament={t} teams={data.teams} matches={data.matches}/>:null} overview={overview} match={<HeroMatchSpotlight tournament={t} highlight={highlight} teams={teams} title={highlight?featuredTitles[highlight.kind]:null}/>} story={<HeroSeasonStory tournament={t} article={story} summary={summary}/>} hasNews={!!story}/>
       <PortalShortcuts tournament={t}/>
       <PortalEditorial news={data.news}/>
       <section aria-label="Tổng quan giải đấu" className="portal-metrics mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
