@@ -37,6 +37,11 @@ export function parsePlayer(body){
   return {name,number,position};
 }
 
+export function parsePlayerAvatar(value){
+ if(value===null||value==="")return null;
+ if(!mediaId(value))throw new HttpError(400,"Ảnh cầu thủ phải được tải lên hệ thống.");
+ return value;
+}
 export function assertRosterEditable(status){
   if(!["draft","registration"].includes(status))throw new HttpError(409,"Chỉ được sửa danh sách đăng ký trước khi giải bắt đầu.");
 }
@@ -76,11 +81,11 @@ export async function getRoster(pool,actor,tid){
     const tournament=await lockTournament(client,actor,tid);
     const {rows:groups}=await client.query("SELECT code,name FROM tournament_groups WHERE tournament_id=$1 ORDER BY code",[tid]);
     const {rows:teams}=await client.query("SELECT t.id,t.name,t.short_name,t.logo,t.color,t.group_code,t.status,t.representative_name,t.contact_phone,t.contact_email,t.affiliation,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.tournament_id AND (m.home_team_id=t.id OR m.away_team_id=t.id)) AS has_matches FROM teams t WHERE t.tournament_id=$1 ORDER BY t.created_at,t.id",[tid]);
-    const {rows:players}=await client.query("SELECT id,team_id,name,jersey_number,position FROM players WHERE tournament_id=$1 ORDER BY team_id,jersey_number",[tid]);
+    const {rows:players}=await client.query("SELECT id,team_id,name,jersey_number,position,to_jsonb(players)->>'avatar_url' AS avatar_url FROM players WHERE tournament_id=$1 ORDER BY team_id,jersey_number",[tid]);
     const grouped=new Map();
     for(const p of players){
       if(!grouped.has(p.team_id))grouped.set(p.team_id,[]);
-      grouped.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position});
+      grouped.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position,avatarUrl:p.avatar_url||null});
     }
     const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
     return {hasSchedule:!!schedule?.found,tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,representative:t.representative_name||"",phone:t.contact_phone||"",email:t.contact_email||"",affiliation:t.affiliation||"",players:grouped.get(t.id)||[]}))};
@@ -152,6 +157,11 @@ export async function mutateRoster(pool,actor,body){
             await client.query("UPDATE players SET name=$4,jersey_number=$5,position=$6 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,team.id,player.id,f.name,f.number,f.position]);
           }
           entity=player.id;
+        }
+        if(action!=="player_remove"&&body.avatarUrl!==undefined){
+          const avatar=parsePlayerAvatar(body.avatarUrl);
+          await assertMediaAccess(client,tid,avatar);
+          await client.query("UPDATE players SET avatar_url=$4 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,team.id,entity,avatar]);
         }
         details={teamId:team.id};
       }else throw new HttpError(400,"Thao tác đăng ký không hợp lệ.");

@@ -58,6 +58,7 @@ const actions={
   "content.rule_edit": "Sửa điều lệ",
   "content.rule_remove": "Xóa điều lệ",
   "media.upload": "Tải ảnh lên",
+  "awards.confirm": "Xác nhận giải thưởng mùa giải",
   "user.create": "Tạo tài khoản BTC",
   "user.assign": "Phân công BTC",
   "user.unassign": "Thu hồi phân công"

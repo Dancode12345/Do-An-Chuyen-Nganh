@@ -17,10 +17,13 @@ export function buildTournamentPayload({tournament,groups=[],teams=[],players=[]
   for(const p of players){
     const totals=playerTotals.get(JSON.stringify([p.team_id,p.id]))||{goals:0,assists:0};
     if(!playerMap.has(p.team_id))playerMap.set(p.team_id,[]);
-    playerMap.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position,...totals});
+    playerMap.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position,avatarUrl:typeof p.avatar_url==="string"?p.avatar_url:null,...totals});
   }
+  const publicPlayerIds=new Set(players.filter(p=>teams.some(t=>t.id===p.team_id)).map(p=>p.id));
+  const stored=tournament.status==="completed"&&tournament.season_awards&&typeof tournament.season_awards==="object"?tournament.season_awards:{};
+  const seasonAwards={mvpPlayerId:publicPlayerIds.has(stored.mvpPlayerId)?stored.mvpPlayerId:null,goalkeeperPlayerId:publicPlayerIds.has(stored.goalkeeperPlayerId)?stored.goalkeeperPlayerId:null,topScorerIds:Array.isArray(stored.topScorerIds)?[...new Set(stored.topScorerIds.filter(id=>publicPlayerIds.has(id)))].slice(0,50):[]};
   return {
-    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id,registrationOnline:!!tournament.registration_online&&tournament.status==="registration"&&!tournament.is_demo&&matches.length===0},
+    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id,seasonAwards,registrationOnline:!!tournament.registration_online&&tournament.status==="registration"&&!tournament.is_demo&&matches.length===0},
     groups:groups.map(g=>({code:g.code,name:g.name})),
     teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,players:playerMap.get(t.id)||[]})),
     matches:matches.map(m=>{

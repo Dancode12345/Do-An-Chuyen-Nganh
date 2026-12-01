@@ -11,7 +11,7 @@ export async function listTournaments(pool) {
 // One statement snapshot. All projections are explicitly public; no cached
 // unpublished data, pending team/contact data, or user/session data.
 export const tournamentBundleSql = `WITH published AS (
- SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,created_at FROM tournaments WHERE is_published=true
+ SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,created_at,to_jsonb(tournaments)->'season_awards' AS season_awards FROM tournaments WHERE is_published=true
 ), selected AS (
  SELECT * FROM published
  WHERE (NOT $2::boolean OR id=$1::text)
@@ -35,7 +35,7 @@ SELECT
  FROM (SELECT g.code,g.name FROM tournament_groups g JOIN selected s ON s.id=g.tournament_id) g),'[]'::jsonb) AS groups,
  COALESCE((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.group_code NULLS LAST,t.created_at,t.id) FROM public_teams t),'[]'::jsonb) AS teams,
  COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.team_id,p.jersey_number)
- FROM (SELECT p.id,p.team_id,p.name,p.jersey_number,p.position FROM players p
+ FROM (SELECT p.id,p.team_id,p.name,p.jersey_number,p.position,to_jsonb(p)->>'avatar_url' AS avatar_url FROM players p
  JOIN public_teams t ON t.tournament_id=p.tournament_id AND t.id=p.team_id) p),'[]'::jsonb) AS players,
  COALESCE((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.kickoff NULLS LAST,m.id) FROM public_matches m),'[]'::jsonb) AS matches,
  COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.created_at,e.id)

@@ -231,3 +231,7 @@ ALTER TABLE teams ADD COLUMN IF NOT EXISTS representative_name text NOT NULL DEF
 ALTER TABLE teams ADD COLUMN IF NOT EXISTS contact_phone text NOT NULL DEFAULT '';
 ALTER TABLE teams ADD COLUMN IF NOT EXISTS contact_email text NOT NULL DEFAULT '';
 ALTER TABLE teams ADD COLUMN IF NOT EXISTS affiliation text NOT NULL DEFAULT '';
+
+-- Optional public player portraits and organizer-confirmed season awards.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_url text;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS season_awards jsonb NOT NULL DEFAULT '{}'::jsonb;

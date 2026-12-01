@@ -2,6 +2,7 @@ import { useCallback,useEffect,useState } from "react";
 import { useAuth,authRequest } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
 import ImageUpload from "./ImageUpload";
+import AwardsManager from "./AwardsManager";
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="rounded border border-slate-300 px-3 py-2 text-sm font-bold text-navypro disabled:opacity-50";
 const primary="rounded bg-navypro px-4 py-2 text-sm font-black text-white disabled:opacity-50";
@@ -37,11 +38,11 @@ function Workspace({tournament}){
  }
  const items=tab==="news"?data?.news||[]:data?.regulations||[];
  return <div className="mt-5 space-y-4">
-   <div className="flex flex-wrap items-center gap-2">{[["news","Tin tức"],["rule","Điều lệ"]].map(([k,l])=><button type="button" disabled={locked} key={k} onClick={()=>{setTab(k);setEditor(null);}} className={tab===k?primary:btn}>{l}</button>)}<button type="button" disabled={locked} className={btn+" ml-auto"} onClick={()=>load()}>Tải lại</button></div>
+   <div className="flex flex-wrap items-center gap-2">{[["news","Tin tức"],["rule","Điều lệ"],...(tournament.status==="completed"?[["awards","Giải thưởng"]]:[])].map(([k,l])=><button type="button" disabled={locked} key={k} onClick={()=>{setTab(k);setEditor(null);}} className={tab===k?primary:btn}>{l}</button>)}<button type="button" disabled={locked} className={btn+" ml-auto"} onClick={()=>load()}>Tải lại</button></div>
    {error&&<p role="alert" className="rounded bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
    {notice&&<p role="status" className="rounded bg-green-50 p-3 text-sm font-bold text-green-800">{notice}</p>}
    {loading&&<p className="text-sm text-slate-500">Đang tải...</p>}
-   {data&&<>
+   {tab==="awards"?<AwardsManager key={id} tournament={tournament}/>:data&&<>
      <div className="flex flex-wrap justify-between gap-2"><h3 className="font-black text-navypro">{tab==="news"?"Danh sách bài viết":"Điều lệ và thể lệ"}</h3>{canEdit&&<button disabled={locked} type="button" className={primary} onClick={()=>edit(null)}>{tab==="news"?"Tạo bài viết":"Thêm điều lệ"}</button>}</div>
      {tab==="rule"&&<p className="rounded bg-slate-50 p-3 text-sm text-slate-600">{ruleEditable?"Điều lệ là văn bản công bố, không thay đổi thuật toán tính điểm.":"Điều lệ đã khóa sau khi giải bắt đầu."}</p>}
      {editor&&canEdit&&<form className="space-y-3 rounded-lg border bg-slate-50 p-4" onSubmit={async e=>{e.preventDefault();if(await save(editor.kind+(editor.id?"_edit":"_create"),{...form,id:editor.id}))setEditor(null);}}>
