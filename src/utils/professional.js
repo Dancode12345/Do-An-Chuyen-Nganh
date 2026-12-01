@@ -1,3 +1,4 @@
+import {identity as playerEventIdentity} from "./player-event-identity.js";
 import { normalizeSearch } from "./match-center.js";
 
 export function matchesText(query,...values){
@@ -20,16 +21,15 @@ export function rankMetric(rows,field){
 }
 
 export function assistRows(teams,matches){
- const byTeam=new Map(teams.map(t=>[t.id,t])),rows=new Map();
+ const byTeam=new Map(teams.map(t=>[t.id,t])),rows=new Map();let sequence=0;
  for(const m of matches){
  if(m.status!=="finished")continue;
  for(const e of m.assists||[]){
  const name=String(e.name||"").trim(),team=byTeam.get(e.teamId),quantity=e.quantity??1;
  if(!team||![m.homeTeamId,m.awayTeamId].includes(e.teamId)||!name||!Number.isSafeInteger(quantity)||quantity<=0)continue;
  if(!e.playerId&&name.includes("Cầu thủ"))continue;
- const id=JSON.stringify([e.teamId,e.playerId||name.normalize("NFC").toLocaleLowerCase("vi")]);
- const player=e.playerId?(team.players||[]).find(p=>p.id===e.playerId):null;
- const row=rows.get(id)||{id,playerId:e.playerId??null,teamId:team.id,name:player?.name||name,team:team.name,logo:team.logo,avatarUrl:player?.avatarUrl??null,number:player?.number??e.number??null,assists:0};
+ const identity=playerEventIdentity(team,e,sequence++),id=identity.id;
+ const row=rows.get(id)||{...identity,assists:0};
  row.assists+=quantity;rows.set(id,row);
  }}
  return [...rows.values()];

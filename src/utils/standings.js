@@ -1,3 +1,4 @@
+import {identity as playerEventIdentity} from "./player-event-identity.js";
 export function isScore(value){return typeof value==="number" && Number.isSafeInteger(value) && value>=0;}
 
 export function isGroupMatch(match){return match.stage==="group" || (match.stage==null && /Bảng\s+[A-Z]/iu.test(match.round||""));}
@@ -27,7 +28,7 @@ export function getTeam(teams,id){return teams.find(t=>t.id===id);}
 export function getNextMatch(matches,now=new Date()){return matches.find(m=>m.status==="live")||matches.filter(m=>m.status==="scheduled"&&new Date(m.kickoff)>=now).sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff))[0];}
 
 export function calculateScorers(teams,matches){
- const records=new Map(), byTeam=new Map(teams.map(t=>[t.id,t]));
+ const records=new Map(), byTeam=new Map(teams.map(t=>[t.id,t]));let sequence=0;
  for(const match of matches){
   if(match.status!=="finished")continue;
   for(const s of match.scorers||[]){
@@ -35,9 +36,8 @@ export function calculateScorers(teams,matches){
    if(!name||(!s.playerId&&name.includes("Cầu thủ"))||["og","phản lưới","phản lưới nhà","own_goal","own goal"].includes(type)||/\(og\)/i.test(name))continue;
    const goals=Number(s.goals??1),team=byTeam.get(s.teamId);
    if(!team||![match.homeTeamId,match.awayTeamId].includes(s.teamId)||!Number.isSafeInteger(goals)||goals<=0)continue;
-   const id=JSON.stringify([s.teamId,s.playerId||name.normalize("NFC").toLocaleLowerCase("vi")]);
-   const player=s.playerId?(team.players||[]).find(p=>p.id===s.playerId):null;
-   const row=records.get(id)||{id,playerId:s.playerId??null,teamId:team.id,name:player?.name||name,number:player?.number??s.number??null,team:team.name,logo:team.logo,avatarUrl:player?.avatarUrl??null,goals:0,avatar:"⚽"};
+   const identity=playerEventIdentity(team,s,sequence++),id=identity.id;
+ const row=records.get(id)||{...identity,goals:0,avatar:"⚽"};
    row.goals+=goals;records.set(id,row);
   }
  }
