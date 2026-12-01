@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from "react";
-import {ArrowRight,BarChart3,BookOpen,CalendarDays,ChevronLeft,ChevronRight,GitBranch,Newspaper,Play,Radio,Shield,Trophy,Users} from "lucide-react";
+import {ArrowRight,BarChart3,BookOpen,CalendarDays,ChevronLeft,ChevronRight,GitBranch,Newspaper,Pause,Play,Radio,Shield,Trophy,Users} from "lucide-react";
 import {TeamMark} from "./HomeMatch";
 import {homeDateLabel,homeKickoffLabel} from "../utils/home";
 import {safeMediaUrl} from "../utils/professional";
 import {scoreRailEntries,editorialStories,portalHighlights} from "../utils/portal-home";
+import {advanceScoreRail,SCORE_RAIL_SPEED,SCORE_RAIL_EDGE_HOLD_MS} from "../utils/score-rail-motion";
 
 const kindLabels={live:"Đang đá",upcoming:"Sắp tới",recent:"Kết thúc",pending:"Chờ cập nhật"};
 function ScoreTile({match,kind,teams}){
@@ -18,28 +19,74 @@ function ScoreTile({match,kind,teams}){
  </a>;
 }
 export function ScoreRail({buckets,teams}){
- const list=scoreRailEntries(buckets),rail=useRef(null);
+ // Preserve the existing priority order, but include every distinct match.
+ const list=scoreRailEntries(buckets,Infinity),rail=useRef(null);
  const [edges,setEdges]=useState({left:false,right:false});
+ const [systemReduced,setSystemReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const [autoPreference,setAutoPreference]=useState(null);
+ const autoplay=autoPreference??(!systemReduced||new URLSearchParams(window.location.search).get("motion")==="on");
+ const direction=useRef(1),holdUntil=useRef(0),hovered=useRef(false),pressed=useRef(false),keyboardFocus=useRef(false);
  const listKey=list.map(x=>x.match.id).join("|");
  function measure(){
   const el=rail.current;if(!el)return;
-  setEdges({left:el.scrollLeft>2,right:el.scrollLeft+el.clientWidth<el.scrollWidth-2});
+  const left=el.scrollLeft>2,right=el.scrollLeft+el.clientWidth<el.scrollWidth-2;
+  setEdges(previous=>previous.left===left&&previous.right===right?previous:{left,right});
  }
+ function deferMotion(ms=1800){holdUntil.current=Math.max(holdUntil.current,performance.now()+ms);}
  useEffect(()=>{
-  const el=rail.current;if(!el)return;
+  const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const change=e=>setSystemReduced(e.matches);
+  if(media.addEventListener)media.addEventListener("change",change);else media.addListener(change);
+  return()=>{if(media.removeEventListener)media.removeEventListener("change",change);else media.removeListener(change);};
+ },[]);
+ useEffect(()=>{
+  const el=rail.current;if(!el){setEdges({left:false,right:false});return;}
   measure();
   const observer=typeof ResizeObserver==="function"?new ResizeObserver(measure):null;
   observer?.observe(el);
   window.addEventListener("resize",measure);
-  return()=>{observer?.disconnect();window.removeEventListener("resize",measure);};
+  const release=()=>{if(pressed.current){pressed.current=false;deferMotion();}};
+  window.addEventListener("pointerup",release);window.addEventListener("pointercancel",release);window.addEventListener("blur",release);
+  return()=>{observer?.disconnect();window.removeEventListener("resize",measure);window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);window.removeEventListener("blur",release);pressed.current=false;};
  },[listKey]);
- function move(direction){
+ useEffect(()=>{
+  const el=rail.current;
+  if(!el||!autoplay||list.length<2)return;
+  let frame=0,lastTime=null,position=el.scrollLeft,lastWritten=el.scrollLeft;
+  const tick=now=>{
+   const elapsed=lastTime==null?0:Math.min(50,Math.max(0,now-lastTime));lastTime=now;
+   const actual=el.scrollLeft,max=Math.max(0,el.scrollWidth-el.clientWidth);
+   // Keep fractional progress even in browsers that round scrollLeft to integers.
+   if(actual!==lastWritten)position=actual;
+   lastWritten=actual;
+   const waiting=document.visibilityState!=="visible"||hovered.current||pressed.current||keyboardFocus.current||now<holdUntil.current;
+   if(!waiting&&max>2&&elapsed>0){
+    const next=advanceScoreRail(position,max,direction.current,SCORE_RAIL_SPEED*elapsed/1000);
+    position=next.position;direction.current=next.direction;
+    el.scrollLeft=position;lastWritten=el.scrollLeft;
+    if(next.hitEdge)holdUntil.current=now+SCORE_RAIL_EDGE_HOLD_MS;
+   }
+   frame=requestAnimationFrame(tick);
+  };
+  frame=requestAnimationFrame(tick);
+  return()=>cancelAnimationFrame(frame);
+ },[autoplay,listKey]);
+ function move(delta){
   const el=rail.current;if(!el)return;
-  el.scrollBy({left:direction*Math.max(220,Math.floor(el.clientWidth*.8)),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  direction.current=delta;deferMotion();
+  el.scrollBy({left:delta*Math.max(220,Math.floor(el.clientWidth*.8)),behavior:systemReduced?"auto":"smooth"});
  }
  return <section className="portal-scoreboard" aria-label="Dải tỷ số và lịch thi đấu">
-  <div className="portal-scoreboard-head"><div className="flex min-w-0 items-center gap-2"><Radio size={18} className="shrink-0 text-pitch" aria-hidden="true"/><h2 className="text-sm font-extrabold text-navypro">Tỷ số & lịch thi đấu</h2>{buckets.live.length>0&&<span className="portal-live-label"><span className="portal-live-dot live-pulse" aria-hidden="true"/>{buckets.live.length} LIVE</span>}</div><div className="flex items-center gap-2"><a href="#/match-center" className="text-xs font-bold text-pitch hover:underline">Xem tất cả</a>{list.length>0&&<><button type="button" className="portal-arrow" aria-label="Các trận phía trước" disabled={!edges.left} onClick={()=>move(-1)}><ChevronLeft size={19}/></button><button type="button" className="portal-arrow" aria-label="Các trận tiếp theo" disabled={!edges.right} onClick={()=>move(1)}><ChevronRight size={19}/></button></>}</div></div>
-  {list.length?<div ref={rail} onScroll={measure} className="portal-score-rail" tabIndex={0} role="region" aria-label="Danh sách trận có thể cuộn ngang">{list.map(({match,kind})=><ScoreTile key={match.id} match={match} kind={kind} teams={teams}/>)}</div>:<p className="px-4 pb-4 text-sm text-slate-500">Chưa có lịch thi đấu được công bố.</p>}
+  <div className="portal-scoreboard-head"><div className="flex min-w-0 items-center gap-2"><Radio size={18} className="shrink-0 text-pitch" aria-hidden="true"/><h2 className="text-sm font-extrabold text-navypro">Tỷ số & lịch thi đấu</h2>{buckets.live.length>0&&<span className="portal-live-label"><span className="portal-live-dot live-pulse" aria-hidden="true"/>{buckets.live.length} LIVE</span>}</div><div className="flex items-center gap-2"><a href="#/match-center" className="text-xs font-bold text-pitch hover:underline">Xem tất cả</a>{list.length>0&&<>{(edges.left||edges.right)&&<button type="button" className="portal-arrow portal-score-toggle" aria-label={autoplay?"Tạm dừng tự cuộn tỷ số":"Bật tự cuộn tỷ số"} title={autoplay?"Tạm dừng tự cuộn":"Bật tự cuộn"} onClick={()=>setAutoPreference(!autoplay)}>{autoplay?<Pause size={15} aria-hidden="true"/>:<Play size={15} aria-hidden="true"/>}</button>}<button type="button" className="portal-arrow" aria-label="Các trận phía trước" disabled={!edges.left} onClick={()=>move(-1)}><ChevronLeft size={19}/></button><button type="button" className="portal-arrow" aria-label="Các trận tiếp theo" disabled={!edges.right} onClick={()=>move(1)}><ChevronRight size={19}/></button></>}</div></div>
+  {list.length?<div ref={rail} onScroll={measure} className="portal-score-rail" data-autoplay={autoplay?"on":"off"} tabIndex={0} role="region" aria-label="Danh sách trận có thể cuộn ngang"
+    onPointerEnter={e=>{if(e.pointerType==="mouse")hovered.current=true;}}
+    onPointerLeave={()=>{hovered.current=false;}}
+    onPointerDown={()=>{pressed.current=true;deferMotion();}}
+    onWheel={()=>deferMotion()}
+    onKeyDown={()=>deferMotion()}
+    onFocusCapture={e=>{keyboardFocus.current=e.target.matches?.(":focus-visible")===true;}}
+    onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))keyboardFocus.current=false;}}>
+   {list.map(({match,kind})=><ScoreTile key={match.id} match={match} kind={kind} teams={teams}/>)}</div>:<p className="px-4 pb-4 text-sm text-slate-500">Chưa có lịch thi đấu được công bố.</p>}
  </section>;
 }
 export function PortalShortcuts({tournament}){

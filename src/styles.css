@@ -957,3 +957,8 @@ button:disabled { cursor: not-allowed; }
 @media(prefers-reduced-motion:reduce){
  .fixture-panel *,.match-detail-page *{transition:none!important}
 }
+
+
+/* Continuous horizontal score rail. Disable snap only for scores, not club logos. */
+.portal-home .portal-score-rail,.portal-score-rail{scroll-snap-type:none;scroll-behavior:auto}
+.portal-score-toggle{color:#0b5d3a}
