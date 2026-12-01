@@ -28,7 +28,12 @@ export function initialPairs(tournament,teams,groups){
   if(approved.length<2||approved.length>32)throw new HttpError(409,"Bản MVP hỗ trợ từ 2 đến 32 đội đã duyệt.");
   if(tournament.format==="group_knockout"){
     if(groups.length!==2||approved.some(t=>!groups.some(g=>g.code===t.group_code)))throw new HttpError(409,"Thể thức vòng bảng + loại trực tiếp hiện yêu cầu đúng hai bảng và mọi đội đã duyệt được phân bảng.");
-    return groups.flatMap(g=>rrPairs(approved.filter(t=>t.group_code===g.code).map(t=>t.id),g.code));
+    const byGroup=groups.map(g=>approved.filter(t=>t.group_code===g.code).map(t=>t.id));
+    if(byGroup.some(ids=>ids.length<2))throw new HttpError(409,"Mỗi bảng cần ít nhất hai đội đã duyệt.");
+    const queues=groups.map((g,i)=>rrPairs(byGroup[i],g.code));
+    const result=[];
+    for(let i=0;i<Math.max(...queues.map(q=>q.length));i++)for(const q of queues)if(q[i])result.push(q[i]);
+    return result;
   }
   if(tournament.format==="knockout")return knockoutPairs(approved.map(t=>t.id));
   if(["round_robin","double_round_robin"].includes(tournament.format))return rrPairs(approved.map(t=>t.id),null,tournament.format==="double_round_robin");

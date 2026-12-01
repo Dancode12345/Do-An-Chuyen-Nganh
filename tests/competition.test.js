@@ -58,3 +58,12 @@ test("Vòng bảng hoàn tất sinh bán kết chéo, hai đội thắng sinh ch
  assert.equal(advancePairs(tour,teams,groups,[...matches,...semis],{})[0].round,"Chung kết");
  assert.throws(()=>advancePairs(tour,teams,groups,[...matches,{...semis[0],status:"scheduled"}],{}),{status:409});
 });
+
+test("Hai bảng ba đội: sáu trận trong ba ngày với hai khung giờ",()=>{
+ const six=teams.filter(t=>!["d","h"].includes(t.id));
+ const pairs=initialPairs(tour,six,groups);
+ assert.deepEqual(pairs.map(p=>p.group),["A","B","A","B","A","B"]);
+ const scheduled=schedulePairs(pairs,tour,times);
+ assert.equal(vnDate(scheduled.at(-1).kickoff),"2026-12-30");
+ assert.equal(new Set(scheduled.flatMap(m=>[m.homeTeamId,m.awayTeamId].map(t=>vnDate(m.kickoff)+t))).size,12);
+});
