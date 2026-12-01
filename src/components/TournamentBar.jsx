@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, RefreshCw, Trophy, Radio } from "lucide-react";
 import { useTournament } from "../context/TournamentContext";
 import { statusText } from "../utils/navigation";
+import {competitionProfileText} from "../utils/competition-profile";
 
 const connection={
   ready:{label:"Đã đồng bộ",detail:"Dữ liệu từ PostgreSQL",style:"text-emerald-700"},
@@ -22,7 +23,7 @@ export default function TournamentBar(){
           <div className="relative mt-1 max-w-[680px]">
             <select id="tournament-select" value={selectedId||""} disabled={!tournaments.length} onChange={e=>{chooseTournament(e.target.value);window.location.hash="#/";}} className="site-select w-full appearance-none pr-10 font-semibold text-navypro">
               {!tournaments.length&&<option value="">Chưa có giải đấu</option>}
-              {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}{t.isDemo?" (minh họa)":""}</option>)}
+              {tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}{t.competitionProfile?" · "+competitionProfileText(t.competitionProfile):""}{t.isDemo?" (minh họa)":""}</option>)}
             </select>
             <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"/>
           </div>

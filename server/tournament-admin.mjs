@@ -1,4 +1,5 @@
 import { HttpError,requireAdmin } from "./auth.mjs";
+import {normalizeCompetitionProfile,readCompetitionProfile,sameCompetitionProfile} from "../src/utils/competition-profile.js";
 
 export function parseTournamentFields(body) {
   const text=(key,max,required=false)=>{
@@ -20,7 +21,12 @@ export function parseTournamentFields(body) {
   if(!["round_robin","group_knockout","knockout","double_round_robin"].includes(format))throw new HttpError(400,"Thể thức thi đấu không hợp lệ.");
   const startsOn=date(body.startsOn),endsOn=date(body.endsOn);
   if(startsOn&&endsOn&&startsOn>endsOn)throw new HttpError(400,"Ngày kết thúc không được trước ngày bắt đầu.");
-  return {name,season,organizer,venue,format,startsOn,endsOn};
+  let competitionProfile;
+  if(Object.hasOwn(body,"competitionProfile")){
+    if(body.competitionProfile===null)competitionProfile=null;
+    else try{competitionProfile=normalizeCompetitionProfile(body.competitionProfile);}catch(e){throw new HttpError(400,e.message);}
+  }
+  return {name,season,organizer,venue,format,startsOn,endsOn,...(competitionProfile!==undefined?{competitionProfile}:{})};
 }
 
 export function nextTournamentState(current,action,matchCount=0){
@@ -42,7 +48,7 @@ export function nextTournamentState(current,action,matchCount=0){
 
 export const tournamentFields = "id,name,season,organizer,venue,format,status,is_published,is_demo,starts_on::text,ends_on::text,champion_team_id,registration_online";
 export function mapManagedTournament(t) {
-  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on,championTeamId:t.champion_team_id,registrationOnline:!!t.registration_online};
+  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,competitionProfile:readCompetitionProfile(t.competition_profile),status:t.status,isPublished:t.is_published,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on,championTeamId:t.champion_team_id,registrationOnline:!!t.registration_online};
 }
 
 // Serialize mutations on the actor and tournament. Membership revocation locks the same user row.
@@ -60,7 +66,7 @@ export async function withActorTransaction(pool,actor,work){
 }
 export async function lockTournament(client,actor,id){
   if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(id))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
-  const {rows:[current]}=await client.query(`SELECT ${tournamentFields} FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid)) FOR UPDATE OF t`,[id,actor.role,actor.id]);
+  const {rows:[current]}=await client.query(`SELECT ${tournamentFields},to_jsonb(t)->'competition_profile' AS competition_profile FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid)) FOR UPDATE OF t`,[id,actor.role,actor.id]);
   if(!current)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");
   return current;
 }
@@ -70,9 +76,15 @@ async function recordAudit(client,actor,id,action,details={}){
 export async function createTournament(pool,actor,body){
   const f=parseTournamentFields(body);
   return withActorTransaction(pool,actor,async client=>{
-    const {rows:[row]}=await client.query(`INSERT INTO tournaments(name,season,organizer,venue,format,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${tournamentFields}`,[f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn]);
+    let row;
+    const values=[f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn];
+    if(f.competitionProfile){
+      ({rows:[row]}=await client.query(`INSERT INTO tournaments(name,season,organizer,venue,format,starts_on,ends_on,competition_profile) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb) RETURNING ${tournamentFields},competition_profile`,[...values,JSON.stringify(f.competitionProfile)]));
+    }else{
+      ({rows:[row]}=await client.query(`INSERT INTO tournaments(name,season,organizer,venue,format,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${tournamentFields}`,values));
+    }
     if(actor.role==="btc")await client.query("INSERT INTO tournament_memberships(tournament_id,user_id) VALUES($1,$2)",[row.id,actor.id]);
-    await recordAudit(client,actor,row.id,"create",{format:f.format});
+    await recordAudit(client,actor,row.id,"create",{format:f.format,competitionProfile:f.competitionProfile||null});
     return mapManagedTournament(row);
   });
 }
@@ -97,6 +109,13 @@ export async function updateTournament(pool,actor,body){
     }else if(action==="edit"){
       if(current.status==="completed")throw new HttpError(409,"Giải đã kết thúc, không thể sửa thông tin thông thường.");
       const f=parseTournamentFields(body);
+      const profileChanged=f.competitionProfile!==undefined&&!sameCompetitionProfile(f.competitionProfile,current.competition_profile);
+      if(profileChanged){
+        if(!["draft","registration"].includes(current.status))throw new HttpError(409,"Không đổi loại hình hoặc điều kiện tham dự khi giải đã bắt đầu.");
+        const {rows:[used]}=await client.query("SELECT EXISTS(SELECT 1 FROM teams WHERE tournament_id=$1) AS has_teams, EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS has_matches, (SELECT COALESCE(MAX(n),0)::int FROM (SELECT count(*) AS n FROM players WHERE tournament_id=$1 GROUP BY team_id) s) AS largest_roster",[id]);
+        if(used?.has_matches||(readCompetitionProfile(current.competition_profile)&&used?.has_teams))throw new HttpError(409,"Không đổi cấu hình tham dự sau khi đã có đội hoặc lập lịch. Hãy tạo giải mới nếu cần đổi loại hình.");
+        if(f.competitionProfile&&used?.largest_roster>f.competitionProfile.rosterLimit)throw new HttpError(409,"Giới hạn mới nhỏ hơn danh sách cầu thủ đã có.");
+      }
       if(f.format!==current.format){
         if(!["draft","registration"].includes(current.status))throw new HttpError(409,"Không được đổi thể thức khi giải đang diễn ra hoặc đã kết thúc.");
         const {rows:[counts]}=await client.query("SELECT (SELECT count(*)::int FROM teams WHERE tournament_id=$1) + (SELECT count(*)::int FROM tournament_groups WHERE tournament_id=$1) + (SELECT count(*)::int FROM matches WHERE tournament_id=$1) AS total",[id]);
@@ -104,7 +123,12 @@ export async function updateTournament(pool,actor,body){
       }
       const {rows:[outside]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1 AND (($2::date IS NOT NULL AND (kickoff AT TIME ZONE 'Asia/Ho_Chi_Minh')::date<$2::date) OR ($3::date IS NOT NULL AND (kickoff AT TIME ZONE 'Asia/Ho_Chi_Minh')::date>$3::date))) AS found",[id,f.startsOn,f.endsOn]);
       if(outside?.found)throw new HttpError(409,"Ngày tổ chức mới không bao gồm toàn bộ lịch đã lập.");
-      ({rows:[row]}=await client.query(`UPDATE tournaments SET name=$2,season=$3,organizer=$4,venue=$5,format=$6,starts_on=$7,ends_on=$8 WHERE id=$1 RETURNING ${tournamentFields}`,[id,f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn]));
+      const values=[id,f.name,f.season,f.organizer,f.venue,f.format,f.startsOn,f.endsOn];
+      if(profileChanged){
+        ({rows:[row]}=await client.query(`UPDATE tournaments SET name=$2,season=$3,organizer=$4,venue=$5,format=$6,starts_on=$7,ends_on=$8,competition_profile=$9::jsonb WHERE id=$1 RETURNING ${tournamentFields},competition_profile`,[...values,JSON.stringify(f.competitionProfile||{})]));
+      }else{
+        ({rows:[row]}=await client.query(`UPDATE tournaments SET name=$2,season=$3,organizer=$4,venue=$5,format=$6,starts_on=$7,ends_on=$8 WHERE id=$1 RETURNING ${tournamentFields}`,values));
+      }
     }else{
       let matchCount=0;
       if(action==="start"){
@@ -112,11 +136,17 @@ export async function updateTournament(pool,actor,body){
         matchCount=count.total;
         const {rows:[invalid]}=await client.query("SELECT EXISTS(SELECT 1 FROM teams t WHERE t.tournament_id=$1 AND (t.status='pending' OR (t.status='approved' AND NOT EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.tournament_id AND (m.home_team_id=t.id OR m.away_team_id=t.id))))) OR EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1 AND (kickoff IS NULL OR status<>'scheduled')) AS found",[id]);
         if(invalid.found)throw new HttpError(409,"Cần hoàn tất duyệt đội và lịch thi đấu trước khi bắt đầu giải.");
+        const profile=readCompetitionProfile(current.competition_profile);
+        if(profile){
+          const {rows:[roster]}=await client.query("SELECT t.name, count(p.id)::int AS total FROM teams t LEFT JOIN players p ON p.tournament_id=t.tournament_id AND p.team_id=t.id WHERE t.tournament_id=$1 AND t.status='approved' GROUP BY t.id,t.name HAVING count(p.id)<$2 OR count(p.id)>$3 ORDER BY t.name LIMIT 1",[id,profile.playersPerSide,profile.rosterLimit]);
+          if(roster)throw new HttpError(409,"Đội "+roster.name+" có "+roster.total+" cầu thủ. Cần từ "+profile.playersPerSide+" đến "+profile.rosterLimit+" cầu thủ trước khi bắt đầu.");
+        }
       }
       const next=nextTournamentState(current,action,matchCount);
       ({rows:[row]}=await client.query(`UPDATE tournaments SET status=$2,is_published=$3,registration_online=registration_online AND $2='registration' AND $3 WHERE id=$1 RETURNING ${tournamentFields}`,[id,next.status,next.is_published]));
     }
-    await recordAudit(client,actor,id,action,{status:row.status,isPublished:row.is_published,isDemo:row.is_demo,registrationOnline:!!row.registration_online});
+    if(!Object.hasOwn(row,"competition_profile"))row.competition_profile=current.competition_profile;
+    await recordAudit(client,actor,id,action,{competitionProfile:readCompetitionProfile(row.competition_profile),status:row.status,isPublished:row.is_published,isDemo:row.is_demo,registrationOnline:!!row.registration_online});
     return mapManagedTournament(row);
   });
 }

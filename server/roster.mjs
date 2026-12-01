@@ -1,5 +1,6 @@
 import { HttpError } from "./auth.mjs";
 import {parseContact} from "./team-contact.mjs";
+import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 import { mediaId,assertMediaAccess } from "./media.mjs";
 import { withActorTransaction,lockTournament,mapManagedTournament } from "./tournament-admin.mjs";
 
@@ -141,6 +142,11 @@ export async function mutateRoster(pool,actor,body){
         const team=await requireTeam(client,tid,body.teamId);
         if(["rejected","withdrawn"].includes(team.status))throw new HttpError(409,"Đội đã bị từ chối hoặc rút lui.");
         if(action==="player_create"){
+          const profile=readCompetitionProfile(tournament.competition_profile);
+          if(profile){
+            const {rows:[count]}=await client.query("SELECT count(*)::int AS total FROM players WHERE tournament_id=$1 AND team_id=$2",[tid,team.id]);
+            if(count.total>=profile.rosterLimit)throw new HttpError(409,"Đội đã đạt giới hạn "+profile.rosterLimit+" cầu thủ của giải.");
+          }
           const f=parsePlayer(body);
           const {rows:[row]}=await client.query("INSERT INTO players(tournament_id,team_id,name,jersey_number,position) VALUES($1,$2,$3,$4,$5) RETURNING id",[tid,team.id,f.name,f.number,f.position]);
           entity=row.id;

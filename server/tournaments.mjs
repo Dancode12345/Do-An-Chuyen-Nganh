@@ -1,17 +1,18 @@
 import { buildTournamentPayload } from "./tournament-payload.mjs";
+import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 
 function mapPublicTournament(t){
-  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,status:t.status,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on};
+  return {id:t.id,name:t.name,season:t.season,organizer:t.organizer,venue:t.venue,format:t.format,competitionProfile:readCompetitionProfile(t.competition_profile),status:t.status,isDemo:t.is_demo,startsOn:t.starts_on,endsOn:t.ends_on};
 }
 export async function listTournaments(pool) {
-  const {rows}=await pool.query("SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online FROM tournaments WHERE is_published = true ORDER BY created_at DESC,id");
+  const {rows}=await pool.query("SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE is_published = true ORDER BY created_at DESC,id");
   return rows.map(mapPublicTournament);
 }
 
 // One statement snapshot. All projections are explicitly public; no cached
 // unpublished data, pending team/contact data, or user/session data.
 export const tournamentBundleSql = `WITH published AS (
- SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,created_at,to_jsonb(tournaments)->'season_awards' AS season_awards FROM tournaments WHERE is_published=true
+ SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,created_at,to_jsonb(tournaments)->'season_awards' AS season_awards,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE is_published=true
 ), selected AS (
  SELECT * FROM published
  WHERE (NOT $2::boolean OR id=$1::text)

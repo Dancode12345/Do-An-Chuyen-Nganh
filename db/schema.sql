@@ -235,3 +235,7 @@ ALTER TABLE teams ADD COLUMN IF NOT EXISTS affiliation text NOT NULL DEFAULT '';
 -- Optional public player portraits and organizer-confirmed season awards.
 ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar_url text;
 ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS season_awards jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- Competition classification is independent of the bracket/league format.
+-- Empty object preserves historical tournaments without guessing their category.
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS competition_profile jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(competition_profile)='object');

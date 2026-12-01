@@ -1,3 +1,4 @@
+import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 export function buildTournamentPayload({tournament,groups=[],teams=[],players=[],matches=[],events=[],news=[],regulations=[]}) {
   const playerTotals = new Map();
   const matchMap = new Map(matches.map(m=>[m.id,m]));
@@ -23,7 +24,7 @@ export function buildTournamentPayload({tournament,groups=[],teams=[],players=[]
   const stored=tournament.status==="completed"&&tournament.season_awards&&typeof tournament.season_awards==="object"?tournament.season_awards:{};
   const seasonAwards={mvpPlayerId:publicPlayerIds.has(stored.mvpPlayerId)?stored.mvpPlayerId:null,goalkeeperPlayerId:publicPlayerIds.has(stored.goalkeeperPlayerId)?stored.goalkeeperPlayerId:null,topScorerIds:Array.isArray(stored.topScorerIds)?[...new Set(stored.topScorerIds.filter(id=>publicPlayerIds.has(id)))].slice(0,50):[]};
   return {
-    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id,seasonAwards,registrationOnline:!!tournament.registration_online&&tournament.status==="registration"&&!tournament.is_demo&&matches.length===0},
+    tournament:{id:tournament.id,name:tournament.name,season:tournament.season,organizer:tournament.organizer,venue:tournament.venue,format:tournament.format,competitionProfile:readCompetitionProfile(tournament.competition_profile),status:tournament.status,isDemo:tournament.is_demo,startsOn:tournament.starts_on,endsOn:tournament.ends_on,championTeamId:tournament.champion_team_id,seasonAwards,registrationOnline:!!tournament.registration_online&&tournament.status==="registration"&&!tournament.is_demo&&matches.length===0},
     groups:groups.map(g=>({code:g.code,name:g.name})),
     teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,players:playerMap.get(t.id)||[]})),
     matches:matches.map(m=>{

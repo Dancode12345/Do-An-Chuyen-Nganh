@@ -1,10 +1,12 @@
 import { useState } from "react";
 import {ChampionBadge} from "./ChampionHero";
+import CompetitionProfileFields from "./CompetitionProfileFields";
+import {competitionProfileText,defaultCompetitionProfile,TYPES} from "../utils/competition-profile";
 import { Plus, Pencil, Eye, EyeOff, Calendar, MapPin, RefreshCw } from "lucide-react";
 
 const formatNames={round_robin:"Vòng tròn một lượt",group_knockout:"Vòng bảng + loại trực tiếp",knockout:"Loại trực tiếp",double_round_robin:"Vòng tròn lượt đi – lượt về"};
 const statusNames={draft:"Nháp",registration:"Mở đăng ký",in_progress:"Đang thi đấu",completed:"Đã kết thúc"};
-const empty={name:"",season:"",organizer:"",venue:"",format:"group_knockout",startsOn:"",endsOn:""};
+const empty={name:"",season:"",organizer:"",venue:"",format:"group_knockout",startsOn:"",endsOn:"",competitionProfile:defaultCompetitionProfile()};
 const inputClass="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-100";
 const secondary="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
 export default function TournamentManager({tournaments,loading,busy,onReload,onSave,hasOverview,onRoster,onCompetition,onContent,canMarkDemo}){
@@ -12,15 +14,19 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
   const [form,setForm]=useState(empty);
   const [search,setSearch]=useState("");
   const [filter,setFilter]=useState("all");
+  const [sportFilter,setSportFilter]=useState("all");
   const startCreate=()=>{setForm({...empty});setEditor({id:null});};
-  const startEdit=t=>{setForm({name:t.name,season:t.season,organizer:t.organizer||"",venue:t.venue||"",format:t.format,startsOn:t.startsOn||"",endsOn:t.endsOn||""});setEditor({id:t.id,status:t.status});};
+  const startEdit=t=>{setForm({name:t.name,season:t.season,organizer:t.organizer||"",venue:t.venue||"",format:t.format,startsOn:t.startsOn||"",endsOn:t.endsOn||"",competitionProfile:t.competitionProfile||defaultCompetitionProfile()});setEditor({id:t.id,status:t.status});};
   const set=(key,value)=>setForm(old=>({...old,[key]:value}));
   async function submit(event){
     event.preventDefault();
-    const ok=await onSave(editor.id?"PATCH":"POST",editor.id?{...form,tournamentId:editor.id,action:"edit"}:form,editor.id?"Đã cập nhật giải đấu.":"Đã tạo giải đấu mới ở trạng thái nháp.");
+    const profile=form.competitionProfile?.type?form.competitionProfile:null;
+    const payload={...form,competitionProfile:profile};
+    const ok=await onSave(editor.id?"PATCH":"POST",editor.id?{...payload,tournamentId:editor.id,action:"edit"}:payload,editor.id?"Đã cập nhật giải đấu.":"Đã tạo giải đấu mới ở trạng thái nháp.");
     if(ok)setEditor(null);
   }
-  const visible=tournaments.filter(t=>(filter==="all"||t.status===filter)&&[t.name,t.season,t.organizer].some(v=>String(v||"").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
+  const sportOptions=[...new Set(tournaments.map(t=>t.competitionProfile?.type||"unclassified"))];
+  const visible=tournaments.filter(t=>(filter==="all"||t.status===filter)&&(sportFilter==="all"||(t.competitionProfile?.type||"unclassified")===sportFilter)&&[t.name,t.season,t.organizer,competitionProfileText(t.competitionProfile)].some(v=>String(v||"").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
   const action=(t,action,message,confirm)=>{if(!confirm||window.confirm(confirm))onSave("PATCH",{tournamentId:t.id,action},message);};
   return <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 md:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,11 +45,13 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <label className="text-sm font-bold text-navypro">Ngày bắt đầu<input type="date" value={form.startsOn} onChange={e=>set("startsOn",e.target.value)} className={inputClass}/></label>
         <label className="text-sm font-bold text-navypro">Ngày kết thúc<input type="date" min={form.startsOn||undefined} value={form.endsOn} onChange={e=>set("endsOn",e.target.value)} className={inputClass}/></label>
       </div>
+      <CompetitionProfileFields value={form.competitionProfile} onChange={p=>set("competitionProfile",p)} disabled={busy||editor.status==="in_progress"} allowUnclassified={!!editor.id&&!tournaments.find(t=>t.id===editor.id)?.competitionProfile}/>
       <div className="mt-5 flex flex-wrap justify-end gap-2"><button disabled={busy} type="button" onClick={()=>setEditor(null)} className={secondary}>Hủy</button><button disabled={busy} className="rounded bg-navypro px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy?"Đang lưu...":editor.id?"Lưu thay đổi":"Tạo giải"}</button></div>
     </form>}
     <div className="mt-5 flex flex-wrap gap-2">
       <input aria-label="Tìm kiếm giải đấu" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm tên giải, mùa giải..." className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"/>
       <select aria-label="Lọc trạng thái" value={filter} onChange={e=>setFilter(e.target.value)} className="rounded border border-slate-300 px-3 py-2 text-sm"><option value="all">Tất cả trạng thái</option>{Object.entries(statusNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
+      {sportOptions.length>1&&<select aria-label="Lọc loại hình bóng đá" value={sportFilter} onChange={e=>setSportFilter(e.target.value)} className="max-w-full rounded border border-slate-300 px-3 py-2 text-sm"><option value="all">Tất cả loại hình</option>{sportOptions.map(id=><option key={id} value={id}>{id==="unclassified"?"Chưa phân loại":TYPES.find(t=>t.id===id)?.label||id}</option>)}</select>}
     </div>
     {loading&&<p className="mt-4 text-sm text-slate-500">Đang tải dữ liệu...</p>}
     {hasOverview&&!visible.length&&<p className="mt-4 text-sm text-slate-500">Không có giải đấu phù hợp.</p>}
@@ -52,6 +60,7 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <div className="flex flex-wrap items-center gap-2"><span className="rounded bg-slate-100 px-2 py-1 text-xs font-bold text-navypro">{statusNames[t.status]||t.status}</span><span className={"rounded px-2 py-1 text-xs font-bold "+(t.isPublished?"bg-green-50 text-green-800":"bg-amber-50 text-amber-800")}>{t.isPublished?"Đã công bố":"Chưa công bố"}</span>{t.isDemo&&<span className="text-xs font-bold text-amber-700">Minh họa</span>}</div>
         <h3 className="mt-3 text-lg font-black text-navypro">{t.name}</h3>
         <p className="mt-1 text-sm text-slate-500">{t.season} · {formatNames[t.format]||t.format}</p>
+        <p className="mt-2 break-words text-xs font-bold text-pitch">{competitionProfileText(t.competitionProfile)||"Chưa phân loại loại hình"}{t.competitionProfile?" · Tối đa "+t.competitionProfile.rosterLimit+" cầu thủ/đội":""}</p>
         {t.venue&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15}/>{t.venue}</p>}
         {(t.startsOn||t.endsOn)&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Calendar size={15}/>{t.startsOn||"Chưa xác định"} — {t.endsOn||"Chưa xác định"}</p>}
         {t.status==="completed"&&t.championTeamId&&t.championName&&<div className="mt-4"><ChampionBadge name={t.championName} logo={t.championLogo} season={t.season} isDemo={t.isDemo}/></div>}

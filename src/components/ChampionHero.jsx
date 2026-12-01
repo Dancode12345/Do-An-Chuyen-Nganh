@@ -2,6 +2,7 @@ import {useState} from "react";
 import {ArrowRight,CalendarDays,Shield,Trophy,Star,Target} from "lucide-react";
 import {championSummary} from "../utils/champion";
 import {homeDateLabel,homeFormatLabel} from "../utils/home";
+import {competitionProfileText} from "../utils/competition-profile";
 import {safeMediaUrl} from "../utils/professional";
 
 const trophy="/brand-logo-transparent.webp";
@@ -46,7 +47,7 @@ export default function ChampionHero({tournament,teams=[],matches=[],admin=false
     <div className="champion-kicker-row"><span className="champion-kicker"><Trophy size={16} aria-hidden="true"/>NHÀ VÔ ĐỊCH MÙA GIẢI</span><span className="champion-status">Đã kết thúc</span>{tournament.isDemo&&<span className="champion-status">Minh họa</span>}</div>
     <p className="champion-tournament">{tournament.name}</p>
     <div className="champion-identity"><Crest team={champion}/><div className="min-w-0"><Heading className="champion-name">{champion.name}</Heading>{champion.shortName&&champion.shortName!==champion.name&&<p className="champion-muted text-sm">{champion.shortName}</p>}</div></div>
-    <p className="champion-muted text-sm leading-6">{homeFormatLabel(tournament.format)}{dates?" · "+dates:""}{tournament.venue?" · "+tournament.venue:""}</p>
+    <p className="champion-muted text-sm leading-6">{[competitionProfileText(tournament.competitionProfile),homeFormatLabel(tournament.format)].filter(Boolean).join(" · ")}{dates?" · "+dates:""}{tournament.venue?" · "+tournament.venue:""}</p>
     <dl className="champion-metrics">{[[stats.played,"Trận đã đấu"],[stats.won,"Chiến thắng"],[stats.goalsFor,"Bàn thắng"],[stats.goalsAgainst,"Bàn thua"]].map(([n,label])=><div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
     {showFinal&&<div className="champion-final"><div className="min-w-0"><p className="champion-kicker">KẾT QUẢ CHUNG KẾT</p><p className="mt-1 break-words text-sm font-semibold">Gặp {opponent.name}</p></div><div className="text-right"><strong className="champion-final-score">{score.join(" : ")}</strong>{penalties&&<p className="champion-muted text-xs">Luân lưu {penalties.join(" : ")}</p>}</div>{!admin&&<a className="champion-final-link" href={"#/match/"+encodeURIComponent(final.id)} aria-label="Chi tiết trận chung kết"><ArrowRight size={19}/></a>}</div>}
     {!admin&&<div className="champion-actions"><a className="champion-primary" href={"#/teams/"+encodeURIComponent(champion.id)}><Shield size={17} aria-hidden="true"/> Hồ sơ nhà vô địch <ArrowRight size={16} aria-hidden="true"/></a><a className="champion-secondary" href="#/match-center"><CalendarDays size={17} aria-hidden="true"/> Lịch & kết quả</a></div>}

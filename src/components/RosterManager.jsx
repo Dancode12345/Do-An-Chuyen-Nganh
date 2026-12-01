@@ -4,6 +4,7 @@ import { authRequest,useAuth } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
 import ExportButton from "./ExportButton";
 import ImageUpload from "./ImageUpload";
+import {readCompetitionProfile} from "../utils/competition-profile";
 
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
@@ -56,6 +57,7 @@ function RosterWorkspace({tournament}){
   const groups=data?.groups||[];
   const teams=data?.teams||[];
   const current=teams.find(t=>t.id===activeTeam);
+  const profile=readCompetitionProfile(data?.tournament?.competitionProfile);
   const editable=!!data&&["draft","registration"].includes(data.tournament.status)&&["draft","registration"].includes(tournament.status);
   const structureEditable=editable&&!data?.hasSchedule;
   const locked=busy||loading;
@@ -116,9 +118,10 @@ function RosterWorkspace({tournament}){
         </table>{!visible.length&&<p className="p-4 text-center text-sm text-slate-500">Chưa có đội phù hợp.</p>}</div>
       </section>
       <section id="roster-players" className="scroll-mt-28 rounded-lg border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-navypro">Hồ sơ cầu thủ</h3>{playerEditable&&<button type="button" className={primary} disabled={locked} onClick={()=>{setPlayerEditor({id:null});setPlayerForm(emptyPlayer);}}><Plus size={17}/> Thêm cầu thủ</button>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-navypro">Hồ sơ cầu thủ</h3>{playerEditable&&<button type="button" className={primary} disabled={locked||!!profile&&current.players.length>=profile.rosterLimit} onClick={()=>{setPlayerEditor({id:null});setPlayerForm(emptyPlayer);}}><Plus size={17}/> Thêm cầu thủ</button>}</div>
         <label className="mt-3 block max-w-lg text-sm font-bold">Chọn đội<select className={input} value={activeTeam} onChange={e=>chooseTeam(e.target.value)}><option value="">Chọn đội bóng</option>{teams.map(t=><option key={t.id} value={t.id}>{t.name} ({t.shortName})</option>)}</select></label>
         {current&&(current.representative||current.phone||current.email||current.affiliation)&&<div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3"><h4 className="text-sm font-bold text-navypro">Liên hệ nội bộ — {current.name}</h4><dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">{[["Đại diện",current.representative],["Điện thoại",current.phone],["Email",current.email],["Đơn vị",current.affiliation]].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="break-words">{value||"—"}</dd></div>)}</dl></div>}
+        {current&&profile&&<p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Đã có {current.players.length}/{profile.rosterLimit} cầu thủ. Cần ít nhất {profile.playersPerSide} cầu thủ trước khai mạc.</p>}
         {current&&playerEditable&&playerEditor&&<form className="mt-4 rounded bg-slate-50 p-4" onSubmit={submitPlayer}>
           <h4 className="font-black text-navypro">{playerEditor.id?"Sửa cầu thủ":"Thêm cầu thủ"}</h4>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">

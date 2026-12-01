@@ -3,7 +3,7 @@ import { mapManagedTournament,tournamentFields } from "./tournament-admin.mjs";
 
 export async function getManagementOverview(pool,user) {
   const {rows:tournaments}=await pool.query(
-    `SELECT ${tournamentFields}, (SELECT c.name FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_name, (SELECT c.logo FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_logo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
+    `SELECT ${tournamentFields}, to_jsonb(t)->'competition_profile' AS competition_profile, (SELECT c.name FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_name, (SELECT c.logo FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_logo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
     [user.role,user.id]
   );
   let users=[];

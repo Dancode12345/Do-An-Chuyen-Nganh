@@ -10,6 +10,7 @@ import {rankStandings} from "../utils/match-center";
 import { useTournament } from "../context/TournamentContext";
 import { calculateScorers } from "../utils/standings";
 import { statusText } from "../utils/navigation";
+import {competitionProfileText} from "../utils/competition-profile";
 import { homeMatchBuckets,homeHighlight,homeSummary,homeStandingsGroups,homeDateLabel,homeFormatLabel } from "../utils/home";
 
 const tabs=[
@@ -89,7 +90,7 @@ export default function Home(){
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="inline-flex items-center gap-1.5 rounded-full bg-limeflash px-3 py-1.5 text-navypro"><Trophy size={15} aria-hidden="true"/>{t.season}</span><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-white">{statusText(t.status)}</span></div>
             <div className="portal-hero-label mt-6"><img src="/brand-logo-transparent.webp" width="36" height="40" alt="" aria-hidden="true"/><span>TRUNG TÂM BÓNG ĐÁ <span aria-hidden="true">/</span> {t.season}</span></div>
             <h2 className="portal-hero-title mt-3 break-words font-extrabold">{t.name}</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">{homeFormatLabel(t.format)}{t.organizer?" · "+t.organizer:""}</p>
+            <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">{[competitionProfileText(t.competitionProfile),homeFormatLabel(t.format)].filter(Boolean).join(" · ")}{t.organizer?" · "+t.organizer:""}</p>
             <div className="mt-4 space-y-2 text-sm leading-5 text-slate-200">
               {dateRange&&<p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{dateRange}</p>}
               {t.venue&&<p className="flex items-start gap-2 break-words"><MapPin size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{t.venue}</p>}

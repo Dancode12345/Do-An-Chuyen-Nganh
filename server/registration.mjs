@@ -4,6 +4,7 @@ import { json } from "./http.mjs";
 import { parseTeam,parsePlayer } from "./roster.mjs";
 import {parseContact} from "./team-contact.mjs";
 import {decodeImage,storeTournamentImage} from "./media.mjs";
+import {rosterLimitFor} from "../src/utils/competition-profile.js";
 
 export function parsePublicRegistration(body){
  const tournamentId=body?.tournamentId;
@@ -30,8 +31,10 @@ export async function registerTeam(pool,body){
  const client=await pool.connect();
  try{
   await client.query("BEGIN");
-  const {rows:[t]}=await client.query("SELECT id,status,is_published,is_demo,registration_online FROM tournaments WHERE id=$1 FOR UPDATE",[tid]);
+  const {rows:[t]}=await client.query("SELECT id,status,is_published,is_demo,registration_online,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE id=$1 FOR UPDATE",[tid]);
   if(!t||t.status!=="registration"||!t.is_published||t.is_demo||!t.registration_online)throw new HttpError(409,"Giải chưa mở hoặc đã đóng đăng ký trực tuyến.");
+  const maxPlayers=rosterLimitFor(t.competition_profile);
+  if(f.players.length>maxPlayers)throw new HttpError(400,"Giải này chỉ nhận tối đa "+maxPlayers+" cầu thủ mỗi đội.");
   const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
   if(schedule.found)throw new HttpError(409,"Giải đã lập lịch, không nhận thêm đội.");
   const {rows:[limits]}=await client.query("SELECT (SELECT count(*)::int FROM teams WHERE tournament_id=$1 AND status IN ('pending','approved')) AS active,(SELECT count(*)::int FROM teams WHERE tournament_id=$1) AS total,(SELECT count(*)::int FROM audit_logs WHERE tournament_id=$1 AND action='roster.public_register' AND created_at>now()-interval '10 minutes') AS recent",[tid]);
