@@ -21,9 +21,9 @@ const tabs=[
 ];
 const featuredTitles={live:"Trận đang diễn ra",upcoming:"Trận sắp diễn ra",recent:"Kết quả nổi bật",pending:"Trận chờ cập nhật"};
 function SectionTitle({eyebrow,title,href,link}){
-  return <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+  return <div className="home-section-heading mb-4 flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0"><p className="site-eyebrow text-pitch">{eyebrow}</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-navypro sm:text-2xl">{title}</h2></div>
-    {href&&<a href={href} className="inline-flex items-center gap-1 text-sm font-bold text-pitch hover:underline">{link||"Xem tất cả"} <ArrowRight size={16} aria-hidden="true"/></a>}
+    {href&&<a href={href} className="home-section-link inline-flex items-center gap-1 text-sm font-bold text-pitch">{link||"Xem tất cả"} <ArrowRight size={16} aria-hidden="true"/></a>}
   </div>;
 }
 function Empty({Icon=CalendarDays,children,href,label}){
@@ -33,10 +33,13 @@ function Empty({Icon=CalendarDays,children,href,label}){
     {href&&<a href={href} className="mt-3 text-sm font-bold text-pitch hover:underline">{label}</a>}
   </div>;
 }
-function Metric({Icon,value,label,detail,href}){
-  return <a href={href} className="site-surface home-metric flex min-w-0 flex-col gap-2 p-3 sm:p-4">
-    <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-50 text-pitch" aria-hidden="true"><Icon size={19}/></span>
-    <span className="text-2xl font-extrabold leading-none tracking-tight tabular-nums text-navypro sm:text-3xl">{value}</span>
+function Metric({Icon,value,label,detail,href,tone="teams"}){
+  return <a href={href} data-tone={tone} className="site-surface home-metric flex min-w-0 flex-col gap-2 p-3 sm:p-4">
+    <span className="flex items-center justify-between gap-2">
+      <span className="home-metric-icon grid h-10 w-10 place-items-center rounded-xl" aria-hidden="true"><Icon size={21}/></span>
+      <ArrowRight size={17} className="home-metric-arrow shrink-0" aria-hidden="true"/>
+    </span>
+    <span className="home-metric-value text-2xl font-extrabold leading-none tracking-tight tabular-nums text-navypro sm:text-3xl">{value}</span>
     <div><p className="text-sm font-bold text-navypro">{label}</p><p className="mt-1 break-words text-[11px] leading-4 text-slate-500 sm:text-xs">{detail}</p></div>
   </a>;
 }
@@ -44,20 +47,20 @@ function StandingsPreview({data,standings,teams}){
   const groups=homeStandingsGroups(data,standings);
   const [chosen,setChosen]=useState(null);
   const selected=groups.find(g=>g.code===chosen)||groups[0];
-  return <section className="site-surface min-w-0 p-4 sm:p-5">
+  return <section className="home-panel home-standings-panel site-surface min-w-0 p-4 sm:p-5">
     <SectionTitle eyebrow="Thành tích" title="Bảng xếp hạng" href="#/match-center/standings" link="Xem đầy đủ"/>
     {data.tournament.format==="knockout"?<Empty Icon={Trophy} href="#/match-center/bracket" label="Theo dõi các vòng đấu">Giải loại trực tiếp không sử dụng bảng điểm.</Empty>:!selected?<Empty Icon={Flag}>Chưa có bảng đấu.</Empty>:<>
       {groups.length>1&&<div className="mb-3 flex flex-wrap gap-1.5" aria-label="Chọn bảng xếp hạng">{groups.map(g=><button key={g.code} type="button" aria-pressed={selected.code===g.code} onClick={()=>setChosen(g.code)} className={"home-filter "+(selected.code===g.code?"home-filter-active":"")}>{g.name}</button>)}</div>}
       {groups.length===1&&<p className="mb-3 text-xs font-bold text-slate-500">{selected.name}</p>}
       {!selected.rows.length?<Empty Icon={Users}>Chưa có đội bóng trong bảng.</Empty>:<div className="overflow-x-auto">
-        <table className="w-full min-w-[260px] text-sm" aria-label={selected.name}>
+        <table className="home-standings-table w-full min-w-[260px] text-sm" aria-label={selected.name}>
           <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500"><tr><th scope="col" className="w-7 py-2 text-left">#</th><th scope="col" className="py-2 text-left">Đội</th><th scope="col" className="px-1 py-2 text-center">ST</th><th scope="col" className="px-1 py-2 text-center">HS</th><th scope="col" className="pl-2 py-2 text-right">Điểm</th></tr></thead>
-          <tbody>{rankStandings(selected.rows).slice(0,6).map(r=><tr key={r.id} className="border-b border-slate-100 last:border-0">
-            <td className="py-2.5 font-bold tabular-nums text-slate-500">{r.rank}{r.joint?"*":""}</td>
+          <tbody>{rankStandings(selected.rows).slice(0,6).map(r=><tr key={r.id} data-leading={r.rank===1?"true":undefined} className="home-standings-row border-b border-slate-100 last:border-0">
+            <td className="py-2.5 font-bold tabular-nums text-slate-500"><span className="home-standing-rank">{r.rank}{r.joint?"*":""}</span></td>
             <td className="py-2.5 pr-1"><a href={"#/teams/"+encodeURIComponent(r.id)} className="flex min-w-0 items-center gap-2 font-bold leading-tight text-navypro hover:text-pitch"><TeamMark team={teams.get(r.id)} size="small"/><span className="break-words">{r.shortName||r.name}</span></a></td>
             <td className="px-1 text-center tabular-nums text-slate-600">{r.played}</td>
             <td className="px-1 text-center tabular-nums text-slate-600">{r.goalDifference>0?"+":""}{r.goalDifference}</td>
-            <td className="pl-2 text-right font-extrabold tabular-nums text-navypro">{r.points}</td>
+            <td className="pl-2 text-right font-extrabold tabular-nums text-navypro"><span className="home-standing-points">{r.points}</span></td>
           </tr>)}</tbody>
         </table>
       </div>}
@@ -114,13 +117,13 @@ export default function Home(){
       <PortalShortcuts tournament={t}/>
       <PortalEditorial news={data.news}/>
       <section aria-label="Tổng quan giải đấu" className="portal-metrics mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metric Icon={Users} value={summary.teams} label="Đội tham dự" detail={summary.withdrawn?summary.withdrawn+" đội đã rút lui":"Đội được duyệt"} href="#/teams"/>
-        <Metric Icon={CalendarDays} value={summary.matches} label="Trận đã lập" detail={buckets.upcoming.length+" trận sắp tới"} href="#/match-center"/>
-        <Metric Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center/recent"/>
-        <Metric Icon={Target} value={summary.goals} label="Bàn thắng" detail={summary.validResults+" trận có tỷ số hợp lệ"} href="#/stats"/>
+        <Metric tone="teams" Icon={Users} value={summary.teams} label="Đội tham dự" detail={summary.withdrawn?summary.withdrawn+" đội đã rút lui":"Đội được duyệt"} href="#/teams"/>
+        <Metric tone="schedule" Icon={CalendarDays} value={summary.matches} label="Trận đã lập" detail={buckets.upcoming.length+" trận sắp tới"} href="#/match-center"/>
+        <Metric tone="finished" Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center/recent"/>
+        <Metric tone="goals" Icon={Target} value={summary.goals} label="Bàn thắng" detail={summary.validResults+" trận có tỷ số hợp lệ"} href="#/stats"/>
       </section>
-      <div className="portal-section grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
-        <section className="site-surface min-w-0 p-4 sm:p-5">
+      <div className="home-competition-grid portal-section grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
+        <section className="home-panel home-fixtures-panel site-surface min-w-0 p-4 sm:p-5">
           <SectionTitle eyebrow="Trung tâm trận đấu" title="Lịch thi đấu & kết quả" href="#/match-center" link="Toàn bộ lịch"/>
           <div className="mb-4 flex flex-wrap gap-1.5" aria-label="Lọc trận đấu">{tabs.map(tab=><button key={tab.id} type="button" aria-pressed={selectedTab.id===tab.id} onClick={()=>setFilter(tab.id)} className={"home-filter "+(selectedTab.id===tab.id?"home-filter-active":"")}>{tab.label}<span className="ml-1 tabular-nums opacity-75">{buckets[tab.id].length}</span></button>)}</div>
           <p className="mb-3 text-xs leading-5 text-slate-500">Giờ Việt Nam (GMT+7) · Trạng thái theo dữ liệu BTC cập nhật.</p>
@@ -131,9 +134,9 @@ export default function Home(){
         </section>
         <div className="min-w-0 space-y-5 lg:space-y-6">
           <StandingsPreview data={data} standings={standings} teams={teams}/>
-          <section className="site-surface min-w-0 p-4 sm:p-5">
+          <section className="home-panel home-scorers-panel site-surface min-w-0 p-4 sm:p-5">
             <SectionTitle eyebrow="Thống kê cá nhân" title="Ghi bàn nổi bật" href="#/stats" link="Thống kê"/>
-            {scorers.length?<div className="divide-y divide-slate-100">{scorers.map((p,i)=><div key={p.id} className="flex min-w-0 items-center gap-3 py-3"><span className="w-5 shrink-0 text-sm font-bold text-slate-500">{i+1}</span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-pitch"><Target size={18} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro">{p.name}</p><p className="break-words text-xs text-slate-500">{p.team}</p></div><span className="shrink-0 text-sm font-extrabold tabular-nums text-navypro">{p.goals} bàn</span></div>)}</div>:<Empty Icon={Target}>Chưa có sự kiện ghi bàn được xác nhận để thống kê cầu thủ.</Empty>}
+            {scorers.length?<div className="divide-y divide-slate-100">{scorers.map((p,i)=><div key={p.id} className="home-scorer-row flex min-w-0 items-center gap-3 py-3"><span className="w-5 shrink-0 text-sm font-bold text-slate-500">{i+1}</span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-pitch"><Target size={18} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro">{p.name}</p><p className="break-words text-xs text-slate-500">{p.team}</p></div><span className="shrink-0 text-sm font-extrabold tabular-nums text-navypro">{p.goals} bàn</span></div>)}</div>:<Empty Icon={Target}>Chưa có sự kiện ghi bàn được xác nhận để thống kê cầu thủ.</Empty>}
             <p className="mt-3 text-xs leading-5 text-slate-500">Theo sự kiện các trận đã kết thúc, không tính bàn phản lưới.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
           </section>
         </div>

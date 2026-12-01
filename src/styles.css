@@ -518,3 +518,123 @@ button:disabled { cursor: not-allowed; }
 .hero-carousel[data-motion="reduced"] .champion-cup,
 .hero-carousel[data-motion="reduced"] .champion-halo,
 .hero-carousel[data-motion="reduced"] .portal-hero-light{animation:none!important}
+
+
+/* Homepage competition dashboard: consistent, understated interactive states.
+   Scope the richer card styling to the home page, not admin or the hero. */
+.portal-metrics .home-metric{
+  --metric-ink:#0b5d3a;--metric-tint:#e8f5ed;--metric-border:#86b99e;
+  border-radius:16px;
+  background-color:#fff;
+  background-image:linear-gradient(135deg,transparent 32%,var(--metric-tint) 170%);
+  border:1px solid #dce6e4;
+  box-shadow:0 5px 16px rgba(11,22,51,.045);
+  min-height:126px;
+  transition:transform .22s ease,background-color .22s,border-color .22s,box-shadow .22s;
+}
+.portal-metrics .home-metric[data-tone="schedule"]{--metric-ink:#285578;--metric-tint:#eaf2fa;--metric-border:#94b4d0}
+.portal-metrics .home-metric[data-tone="finished"]{--metric-ink:#087052;--metric-tint:#e5f5ee;--metric-border:#78bca1}
+.portal-metrics .home-metric[data-tone="goals"]{--metric-ink:#805b16;--metric-tint:#fbf3df;--metric-border:#d5b56e}
+.portal-metrics .home-metric:before{width:4px;background:var(--metric-ink);opacity:.8;pointer-events:none}
+.home-metric-icon{background:var(--metric-tint);color:var(--metric-ink);transition:color .2s,background-color .2s}
+.home-metric-arrow{color:var(--metric-ink);opacity:.7;transition:opacity .2s,transform .2s}
+.home-metric-value{transition:color .2s}
+.portal-metrics .home-metric:is(:hover,:focus-visible){
+  background-color:var(--metric-tint);border-color:var(--metric-border);
+  box-shadow:0 12px 24px rgba(11,22,51,.11),0 0 0 1px var(--metric-border);
+}
+.portal-metrics .home-metric:is(:hover,:focus-visible) .home-metric-icon{background:var(--metric-ink);color:#fff}
+.portal-metrics .home-metric:is(:hover,:focus-visible) .home-metric-arrow{opacity:1}
+.portal-metrics .home-metric:is(:hover,:focus-visible) .home-metric-value{color:var(--metric-ink)}
+.home-competition-grid .home-panel{
+  border:1px solid #dce6e4;border-radius:18px;
+  box-shadow:0 6px 24px rgba(11,22,51,.055);
+  transition:border-color .22s,box-shadow .22s;
+}
+.home-competition-grid .home-panel:is(:hover,:focus-within){border-color:#a8cabb;box-shadow:0 10px 27px rgba(11,22,51,.085)}
+.home-competition-grid .home-section-heading{
+  padding-bottom:13px;border-bottom:1px solid #e7eeec;
+}
+.home-competition-grid .home-section-heading .site-eyebrow{color:#0b5d3a;letter-spacing:.09em}
+.home-competition-grid .home-section-link{
+  padding:7px 9px;border-radius:8px;transition:color .18s,background-color .18s;
+}
+.home-competition-grid .home-section-link:is(:hover,:focus-visible){background:#eaf5ee;color:#08482d}
+.home-competition-grid .home-section-link svg{transition:transform .2s ease}
+.home-competition-grid .home-filter{
+  min-height:38px;border-radius:9px;
+  transition:color .18s,background-color .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+.home-competition-grid .home-filter:not(.home-filter-active):is(:hover,:focus-visible){
+  background:#eef8f2;color:#0b5d3a;border-color:#8ab99f;
+}
+.home-competition-grid .home-filter-active,.home-competition-grid .home-filter-active:hover{
+  background:#0b5d3a;color:#fff;border-color:#0b5d3a;box-shadow:0 3px 8px rgba(11,93,58,.17);
+}
+.home-competition-grid .home-match-card{
+  position:relative;border-color:#dde7e5;
+  background-color:#fff;
+  background-image:linear-gradient(160deg,rgba(232,245,237,.48),transparent 45%);
+  box-shadow:0 2px 6px rgba(11,22,51,.035);
+  transition:transform .22s ease,border-color .22s,background-color .22s,box-shadow .22s;
+}
+.home-competition-grid .home-match-card:is(:hover,:focus-visible){
+  border-color:#71ae8c;background-color:#f1faf4;
+  box-shadow:0 11px 24px rgba(11,93,58,.11);
+}
+.home-competition-grid .home-match-round{color:#526779}
+.home-competition-grid .home-team-mark{
+  border-color:#dce7e2;box-shadow:0 2px 5px rgba(11,22,51,.04);
+  transition:transform .22s,border-color .22s,box-shadow .22s;
+}
+.home-competition-grid .home-match-card .home-team-mark{border-radius:12px}
+.home-competition-grid .home-match-card:is(:hover,:focus-visible) .home-team-mark{border-color:#91bea4;box-shadow:0 3px 8px rgba(11,93,58,.12)}
+.home-competition-grid .home-match-score{min-width:78px;padding-block:10px;border-radius:10px;transition:background-color .22s,box-shadow .22s}
+.home-competition-grid .home-match-card:not([data-kind="live"]) .home-match-score{
+  background-image:linear-gradient(115deg,#0b1633,#143a35);box-shadow:0 3px 9px rgba(11,22,51,.16);
+}
+.home-competition-grid .home-match-card:not([data-kind="live"]):is(:hover,:focus-visible) .home-match-score{background-image:linear-gradient(115deg,#123b32,#0b5d3a)}
+.home-competition-grid .home-match-time{color:#0b5d3a;background:#e8f5ed}
+.home-competition-grid .home-match-detail{padding:5px 8px;border-radius:7px;transition:background-color .18s,color .18s}
+.home-competition-grid .home-match-detail svg{transition:transform .22s ease}
+.home-competition-grid .home-match-card:is(:hover,:focus-visible) .home-match-detail{background:#0b5d3a;color:#fff}
+.home-standings-table thead{background:#f6f8fa}
+.home-standings-table thead th:first-child{padding-left:5px;border-radius:7px 0 0 0}
+.home-standings-table thead th:last-child{padding-right:5px;border-radius:0 7px 0 0}
+.home-standings-row td{transition:background-color .18s,color .18s}
+.home-standings-row td:first-child{padding-left:4px;border-radius:7px 0 0 7px}
+.home-standings-row td:last-child{padding-right:4px;border-radius:0 7px 7px 0}
+.home-standing-rank,.home-standing-points{display:inline-flex;align-items:center;justify-content:center;min-width:25px;min-height:25px;padding:2px 5px;border-radius:7px;font-size:12px;line-height:1.4}
+.home-standing-points{background:#eef3f1;color:#0b5d3a;min-width:32px}
+.home-standings-row[data-leading="true"] td{background:#f7fbf8}
+.home-standings-row[data-leading="true"] .home-standing-rank{background:#f4e5be;color:#765414}
+.home-standings-row[data-leading="true"] .home-standing-points{background:#0b5d3a;color:#fff}
+.home-standings-row:is(:hover,:focus-within) td{background:#eaf5ee}
+.home-standings-row:is(:hover,:focus-within) a{color:#0b5d3a}
+.home-standings-row:is(:hover,:focus-within) .home-team-mark{border-color:#8ab99f}
+.home-scorer-row{border-radius:9px;padding-inline:7px;transition:background-color .18s}
+.home-scorer-row:hover{background:#eef8f2}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .portal-metrics .home-metric:hover{transform:translateY(-5px)}
+  .portal-metrics .home-metric:hover .home-metric-arrow,
+  .home-competition-grid .home-section-link:hover svg,
+  .home-competition-grid .home-match-card:hover .home-match-detail svg{transform:translateX(3px)}
+  .home-competition-grid .home-match-card:hover{transform:translateY(-3px)}
+  .home-competition-grid .home-match-card:hover .home-team-mark{transform:scale(1.07)}
+  .home-competition-grid .home-filter:not(.home-filter-active):hover{transform:translateY(-1px)}
+}
+@media(max-width:639px){
+  .portal-metrics .home-metric{min-height:118px;border-radius:13px}
+  .home-metric-icon{width:36px;height:36px}
+  .home-competition-grid .home-panel{border-radius:15px}
+  .home-competition-grid .home-match-score{min-width:64px}
+  .home-competition-grid .home-section-link{padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .portal-metrics .home-metric,.portal-metrics .home-metric *,
+  .home-competition-grid .home-panel,.home-competition-grid .home-section-link,
+  .home-competition-grid .home-filter,.home-competition-grid .home-match-card,
+  .home-competition-grid .home-match-card *, .home-standings-row td,.home-scorer-row{
+    transition:none!important;
+  }
+}
