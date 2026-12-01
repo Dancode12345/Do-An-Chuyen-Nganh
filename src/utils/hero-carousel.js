@@ -18,11 +18,11 @@ export function swipeDirection(start,end){
  return dx<0?1:-1;
 }
 
-// Hover alone must not block rotation. Keyboard focus and active touch still pause.
+// Explicit opt-in can override the device preference for this component.
 export const HERO_AUTOPLAY_MS=5000;
-export function canAutoAdvance({visible=true,intersecting=true,focused=false,touching=false,paused=false,reducedMotion=false,count=3}={}){
- return count>1&&visible&&intersecting&&!focused&&!touching&&!paused&&!reducedMotion;
-}
+export function heroMotionMode(systemReduced,explicitOptIn=false){return explicitOptIn||!systemReduced?"full":"reduced";}
+
+export function canAutoAdvance({visible=true,focused=false,touching=false,paused=false,reducedMotion=false,count=3}={}){return count>1&&visible&&!focused&&!touching&&!paused&&!reducedMotion;}
 
 export function scheduleHeroAdvance({auto,ids,index,onAdvance,setTimer=setTimeout,clearTimer=clearTimeout}){
  if(!auto||ids.length<2)return ()=>{};

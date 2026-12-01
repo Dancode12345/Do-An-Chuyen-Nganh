@@ -3,35 +3,35 @@ import {ArrowRight,CalendarDays,Newspaper,Target,Trophy,Users} from "lucide-reac
 import HomeMatch from "./HomeMatch";
 import {homeDateLabel} from "../utils/home";
 import {safeMediaUrl} from "../utils/professional";
-import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,scheduleHeroAdvance} from "../utils/hero-carousel";
+import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,scheduleHeroAdvance,heroMotionMode} from "../utils/hero-carousel";
 
 export default function HomeHeroCarousel({champion,overview,match,story,hasNews=false}){
  const slides=heroSlides(!!champion,hasNews);
  const [selected,setSelected]=useState(()=>slides[0].id);
  const index=Math.max(0,slides.findIndex(s=>s.id===selected));
  const [visible,setVisible]=useState(()=>document.visibilityState==="visible");
- const [intersecting,setIntersecting]=useState(false);
  const [focused,setFocused]=useState(false),[touching,setTouching]=useState(false),[paused,setPaused]=useState(false);
- const [reducedMotion,setReducedMotion]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
- const root=useRef(null),start=useRef(null),suppressClick=useRef(0);
+ const [systemReduced,setSystemReduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const motionMode=heroMotionMode(systemReduced,new URLSearchParams(window.location.search).get("motion")==="on");
+ const reducedMotion=motionMode==="reduced";
+ const start=useRef(null),suppressClick=useRef(0);
  const content={champion,overview,match,story};
  const slideIds=slides.map(s=>s.id).join("|");
- const auto=canAutoAdvance({visible,intersecting,focused,touching,paused,reducedMotion,count:slides.length});
+ const auto=canAutoAdvance({visible,focused,touching,paused,reducedMotion,count:slides.length});
  useEffect(()=>{
   const onVisibility=()=>setVisible(document.visibilityState==="visible");
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const onMotion=e=>setReducedMotion(e.matches);
+  const onMotion=e=>setSystemReduced(e.matches);
   document.addEventListener("visibilitychange",onVisibility);
   if(media.addEventListener)media.addEventListener("change",onMotion);else media.addListener(onMotion);
-  const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>setIntersecting(entries.some(e=>e.isIntersecting)),{threshold:0}):null;
-  if(observer&&root.current)observer.observe(root.current);else setIntersecting(true);
-  return()=>{document.removeEventListener("visibilitychange",onVisibility);if(media.removeEventListener)media.removeEventListener("change",onMotion);else media.removeListener(onMotion);observer?.disconnect();};
+  onVisibility();setSystemReduced(media.matches);
+  return()=>{document.removeEventListener("visibilitychange",onVisibility);if(media.removeEventListener)media.removeEventListener("change",onMotion);else media.removeListener(onMotion);};
  },[]);
  // One timer per active slide; cleanup on selection, pause, or unmount.
  useEffect(()=>scheduleHeroAdvance({auto,ids:slideIds.split("|"),index,onAdvance:setSelected}),[auto,index,slideIds]);
- function move(delta){setSelected(slides[nextHeroIndex(index,delta,slides.length)].id);}
+ function move(delta){setPaused(false);setSelected(slides[nextHeroIndex(index,delta,slides.length)].id);}
  function choose(i){
-  if(i===index){setPaused(p=>!p);return;}
+  if(i===index){if(!reducedMotion)setPaused(p=>!p);return;}
   setPaused(false);
   setSelected(slides[i].id);
  }
@@ -57,8 +57,8 @@ export default function HomeHeroCarousel({champion,overview,match,story,hasNews=
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1);}
   else if(e.key==="Home"||e.key==="End"){e.preventDefault();setSelected(slides[e.key==="Home"?0:slides.length-1].id);}
  }
- return <section ref={root} className="hero-carousel mt-5" aria-label="Nội dung nổi bật của giải đấu" aria-roledescription="băng chuyền" tabIndex={0} onKeyDown={keyDown}
-  onFocusCapture={e=>setFocused(e.target.matches?.(":focus-visible")===true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
+ return <section className="hero-carousel mt-5" data-motion={motionMode} data-autoplay={auto?"running":reducedMotion?"reduced":paused?"paused":focused?"keyboard-focus":touching?"touch":"hidden"} data-active-slide={slides[index].id} data-carousel-version="motion-v2" aria-label="Nội dung nổi bật của giải đấu" aria-roledescription="băng chuyền" tabIndex={0} onKeyDown={keyDown}
+  onFocusCapture={e=>setFocused(e.target.matches?.(":focus-visible")===true&&!e.target.closest?.(".hero-carousel-controls"))} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div className="hero-carousel-viewport" onPointerDown={pointerDown} onPointerUp={pointerUp} onPointerCancel={()=>{start.current=null;setTouching(false);}} onLostPointerCapture={()=>{start.current=null;setTouching(false);}} onClickCapture={preventSwipeClick}>
    {slides.map((s,i)=><div key={s.id} className={"hero-carousel-slide "+(i===index?"is-active":"")} role="group" aria-roledescription="slide" aria-label={(i+1)+"/"+slides.length+" — "+s.label} aria-hidden={i!==index} inert={i!==index}>
     {content[s.id]}

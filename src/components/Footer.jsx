@@ -5,6 +5,10 @@ const links=[["Đội bóng","#/teams"],["Lịch thi đấu & kết quả","#/ma
 export default function Footer(){
   const {data}=useTournament();
   const tournament=data?.tournament;
+  const motionUrl=new URL(window.location.href);
+  const motionForced=motionUrl.searchParams.get("motion")==="on";
+  if(motionForced)motionUrl.searchParams.delete("motion");else motionUrl.searchParams.set("motion","on");
+  motionUrl.hash="#/";
   return <footer className="site-footer">
     <div className="site-container grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr_1fr] md:py-12">
       <div>
@@ -25,6 +29,6 @@ export default function Footer(){
         </div>:<p className="mt-3 text-sm leading-6 text-slate-300">Chọn một giải đấu để xem thông tin đơn vị tổ chức.</p>}
       </div>
     </div>
-    <div className="border-t border-white/10"><div className="site-container flex flex-col gap-2 py-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Nền tảng quản lý giải đấu bóng đá</span><span>Thông tin được cập nhật từ hệ thống quản lý.</span></div></div>
+    <div className="border-t border-white/10"><div className="site-container flex flex-col gap-2 py-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>Nền tảng quản lý giải đấu bóng đá</span><span>Thông tin được cập nhật từ hệ thống quản lý.</span><a className="font-semibold text-slate-300 underline underline-offset-2 hover:text-limeflash" href={motionUrl.pathname+motionUrl.search+motionUrl.hash}>{motionForced?"Hiệu ứng: dùng cài đặt thiết bị":"Bật hiệu ứng trang chủ"}</a></div></div>
   </footer>;
 }

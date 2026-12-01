@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,HERO_AUTOPLAY_MS,scheduleHeroAdvance} from "../src/utils/hero-carousel.js";
+import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,HERO_AUTOPLAY_MS,scheduleHeroAdvance,heroMotionMode} from "../src/utils/hero-carousel.js";
 
 test("Trang chủ có đúng ba slide, ưu tiên nhà vô địch chỉ khi đã xác định",()=>{
  assert.deepEqual(heroSlides(true,true).map(s=>s.id),["champion","overview","story"]);
@@ -27,7 +27,8 @@ test("Autoplay mỗi 5 giây, không dừng khi chuột nằm trên banner",()=>
  assert.equal(HERO_AUTOPLAY_MS,5000);
  assert.equal(canAutoAdvance(),true);
  assert.equal(canAutoAdvance({hovered:true}),true);
- for(const flags of [{visible:false},{intersecting:false},{focused:true},{touching:true},{paused:true},{reducedMotion:true},{count:1}])assert.equal(canAutoAdvance(flags),false);
+ assert.equal(canAutoAdvance({intersecting:false}),true);
+ for(const flags of [{visible:false},{focused:true},{touching:true},{paused:true},{reducedMotion:true},{count:1}])assert.equal(canAutoAdvance(flags),false);
 });
 test("Bộ hẹn giờ chạy đủ 3 slide rồi quay về đầu, hủy timer khi đổi slide",()=>{
  const ids=["champion","overview","story"],seen=[],jobs=new Map();
@@ -45,4 +46,12 @@ test("Bộ hẹn giờ chạy đủ 3 slide rồi quay về đầu, hủy timer 
  cancel();assert.equal(jobs.size,0);
  scheduleHeroAdvance({auto:false,ids,index,onAdvance:()=>assert.fail("paused"),setTimer,clearTimer});
  assert.equal(jobs.size,0);
+});
+
+test("Tôn trọng giảm chuyển động thiết bị và cho phép bật riêng bằng opt-in",()=>{
+ assert.equal(heroMotionMode(false),"full");
+ assert.equal(heroMotionMode(true),"reduced");
+ assert.equal(heroMotionMode(true,true),"full");
+ assert.equal(heroMotionMode(true,false),"reduced");
+ assert.equal(canAutoAdvance({reducedMotion:heroMotionMode(true,true)==="reduced"}),true);
 });

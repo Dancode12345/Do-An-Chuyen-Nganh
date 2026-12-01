@@ -496,37 +496,25 @@ button:disabled { cursor: not-allowed; }
 }
 
 
-/* Homepage motion polish: animate transforms, not layout or image dimensions. */
-.hero-carousel-slide{transform:translate3d(32px,10px,0) scale(.987);transition:opacity .65s ease,transform .65s cubic-bezier(.22,.75,.25,1),visibility 0s linear .65s}
-.hero-carousel-slide.is-active{transform:translate3d(0,0,0) scale(1);transition-delay:0s}
-@keyframes hero-float-cup{
- 0%,100%{transform:translateY(0)}
- 50%{transform:translateY(-9px)}
-}
-@keyframes hero-rise-copy{
- from{opacity:0;transform:translateY(18px)}
- to{opacity:1;transform:translateY(0)}
-}
-@keyframes hero-rise-panel{
- from{opacity:0;transform:translateY(16px) scale(.98)}
- to{opacity:1;transform:translateY(0) scale(1)}
-}
-@keyframes hero-float-panel{
- 0%,100%{transform:translateY(0)}
- 50%{transform:translateY(-4px)}
-}
-.hero-carousel-slide.is-active .champion-cup{animation:hero-float-cup 3.2s ease-in-out infinite}
-.hero-carousel-slide.is-active .champion-copy,
-.hero-carousel-slide.is-active .portal-hero-inner>div:first-child,
-.hero-carousel-slide.is-active .hero-feature-copy{animation:hero-rise-copy .7s cubic-bezier(.22,.75,.25,1) both}
-.hero-carousel-slide.is-active .champion-awards{animation:hero-rise-copy .65s ease-out .13s both}
-.hero-carousel-slide.is-active .portal-featured,
-.hero-carousel-slide.is-active .hero-feature-media{animation:hero-rise-panel .7s cubic-bezier(.22,.75,.25,1) .08s both}
-.hero-carousel-slide.is-active .champion-orbit{animation:hero-float-panel 4s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){
- .hero-carousel-slide,.hero-carousel-slide.is-active{transform:none;transition:none!important}
- .hero-carousel-slide.is-active .champion-cup,.hero-carousel-slide.is-active .champion-orbit,
- .hero-carousel-slide.is-active .champion-copy,.hero-carousel-slide.is-active .portal-hero-inner>div:first-child,
- .hero-carousel-slide.is-active .hero-feature-copy,.hero-carousel-slide.is-active .champion-awards,
- .hero-carousel-slide.is-active .portal-featured,.hero-carousel-slide.is-active .hero-feature-media{animation:none!important}
-}
+/* Carousel motion v2. Scoped to an explicit, accessible motion preference. */
+.hero-carousel[data-motion="full"] .hero-carousel-slide{transform:translate3d(36px,12px,0) scale(.986);transition:opacity .7s ease,transform .7s cubic-bezier(.22,.75,.25,1),visibility 0s linear .7s!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active{transform:translate3d(0,0,0) scale(1);transition-delay:0s!important}
+@keyframes hero-float-cup{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes hero-rise-copy{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hero-rise-panel{from{opacity:0;transform:translateY(20px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hero-float-panel{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .champion-cup{animation:hero-float-cup 3s ease-in-out infinite!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .champion-halo{animation:champion-glow 4s ease-in-out infinite alternate!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .portal-hero-light{animation:portal-light 9s ease-in-out infinite alternate!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .champion-copy,
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .portal-hero-inner>div:first-child,
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .hero-feature-copy{animation:hero-rise-copy .75s cubic-bezier(.22,.75,.25,1) both!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .champion-awards{animation:hero-rise-copy .7s ease-out .12s both!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .portal-featured,
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .hero-feature-media{animation:hero-rise-panel .75s cubic-bezier(.22,.75,.25,1) .08s both!important}
+.hero-carousel[data-motion="full"] .hero-carousel-slide.is-active .champion-orbit{animation:hero-float-panel 4s ease-in-out infinite!important}
+.hero-carousel[data-motion="reduced"] .hero-carousel-slide,
+.hero-carousel[data-motion="reduced"] .hero-carousel-slide.is-active{transform:none;transition:none!important}
+.hero-carousel[data-motion="reduced"] .champion-cup,
+.hero-carousel[data-motion="reduced"] .champion-halo,
+.hero-carousel[data-motion="reduced"] .portal-hero-light{animation:none!important}

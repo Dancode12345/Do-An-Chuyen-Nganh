@@ -140,3 +140,7 @@ Giới hạn ảnh cúp trong khung vuông bằng absolute inset và object-fit:
 ### Chuyển động banner tự động
 
 Slider lặp vòng mỗi 5 giây ngay cả khi chuột đang nằm trên banner. Một timer duy nhất cho slide đang chọn, dọn khi đổi slide hoặc rời trang. Chấm đang chọn có thể dừng/tiếp tục; chọn chấm khác tiếp tục tự chạy. Cúp vàng lơ lửng 9px theo chu kỳ 3,2 giây; nội dung và thẻ thông tin đi lên nhẹ khi hiện slide. Chuyển cảnh mờ, trượt và scale nhẹ 650ms. Không đổi kích thước khung, ảnh, API hay dữ liệu. Giữ hỗ trợ prefers-reduced-motion.
+
+### Motion v2: bật hiệu ứng riêng cho website
+
+Nếu thiết bị báo prefers-reduced-motion, mặc định giảm hiệu ứng và dừng autoplay. Bật riêng qua liên kết `Bật hiệu ứng trang chủ` ở cuối trang hoặc URL `http://127.0.0.1:5173/?tournament=demo-palei-thuen-14-2026&motion=on#/`. Xóa motion để dùng cài đặt thiết bị. Bỏ phụ thuộc IntersectionObserver; tab đang mở tự chuyển sau 5 giây trừ khi dừng chủ động, vuốt, focus bàn phím nội dung hoặc giảm chuyển động. Cúp nổi 14px; chuyển cảnh 700ms. Giữ kích thước banner, 3 chấm và dữ liệu. F12 kiểm tra `document.querySelector('.hero-carousel')?.dataset` (motion, autoplay, activeSlide, carouselVersion). Khi chạy, activeSlide đổi mỗi 5 giây. Không đổi API/schema.
