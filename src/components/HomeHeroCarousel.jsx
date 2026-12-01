@@ -3,7 +3,7 @@ import {ArrowRight,CalendarDays,Newspaper,Target,Trophy,Users} from "lucide-reac
 import HomeMatch from "./HomeMatch";
 import {homeDateLabel} from "../utils/home";
 import {safeMediaUrl} from "../utils/professional";
-import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,HERO_AUTOPLAY_MS} from "../utils/hero-carousel";
+import {heroSlides,nextHeroIndex,swipeDirection,canAutoAdvance,scheduleHeroAdvance} from "../utils/hero-carousel";
 
 export default function HomeHeroCarousel({champion,overview,match,story,hasNews=false}){
  const slides=heroSlides(!!champion,hasNews);
@@ -11,12 +11,12 @@ export default function HomeHeroCarousel({champion,overview,match,story,hasNews=
  const index=Math.max(0,slides.findIndex(s=>s.id===selected));
  const [visible,setVisible]=useState(()=>document.visibilityState==="visible");
  const [intersecting,setIntersecting]=useState(false);
- const [hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[touching,setTouching]=useState(false),[paused,setPaused]=useState(false);
+ const [focused,setFocused]=useState(false),[touching,setTouching]=useState(false),[paused,setPaused]=useState(false);
  const [reducedMotion,setReducedMotion]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
  const root=useRef(null),start=useRef(null),suppressClick=useRef(0);
  const content={champion,overview,match,story};
  const slideIds=slides.map(s=>s.id).join("|");
- const auto=canAutoAdvance({visible,intersecting,hovered,focused,touching,paused,reducedMotion,count:slides.length});
+ const auto=canAutoAdvance({visible,intersecting,focused,touching,paused,reducedMotion,count:slides.length});
  useEffect(()=>{
   const onVisibility=()=>setVisible(document.visibilityState==="visible");
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,19 +27,18 @@ export default function HomeHeroCarousel({champion,overview,match,story,hasNews=
   if(observer&&root.current)observer.observe(root.current);else setIntersecting(true);
   return()=>{document.removeEventListener("visibilitychange",onVisibility);if(media.removeEventListener)media.removeEventListener("change",onMotion);else media.removeListener(onMotion);observer?.disconnect();};
  },[]);
- useEffect(()=>{
-  if(!auto)return;
-  const ids=slideIds.split("|");
-  const timer=window.setTimeout(()=>setSelected(ids[nextHeroIndex(index,1,ids.length)]),HERO_AUTOPLAY_MS);
-  return()=>window.clearTimeout(timer);
- },[auto,index,slideIds]);
+ // One timer per active slide; cleanup on selection, pause, or unmount.
+ useEffect(()=>scheduleHeroAdvance({auto,ids:slideIds.split("|"),index,onAdvance:setSelected}),[auto,index,slideIds]);
  function move(delta){setSelected(slides[nextHeroIndex(index,delta,slides.length)].id);}
  function choose(i){
   if(i===index){setPaused(p=>!p);return;}
+  setPaused(false);
   setSelected(slides[i].id);
  }
  function pointerDown(e){
   suppressClick.current=0;
+  // A pointer click must not leave a stale keyboard-focus pause.
+  setFocused(false);
   start.current=e.isPrimary&&(e.pointerType==="touch"||e.pointerType==="pen")?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
   setTouching(!!start.current);
  }
@@ -59,15 +58,14 @@ export default function HomeHeroCarousel({champion,overview,match,story,hasNews=
   else if(e.key==="Home"||e.key==="End"){e.preventDefault();setSelected(slides[e.key==="Home"?0:slides.length-1].id);}
  }
  return <section ref={root} className="hero-carousel mt-5" aria-label="Nội dung nổi bật của giải đấu" aria-roledescription="băng chuyền" tabIndex={0} onKeyDown={keyDown}
-  onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}} onPointerLeave={e=>{if(e.pointerType==="mouse")setHovered(false);}}
-  onFocusCapture={e=>{if(e.target.matches?.(":focus-visible")||!e.target.closest?.(".hero-carousel-controls"))setFocused(true);}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
-  <div className="hero-carousel-viewport" onPointerDown={pointerDown} onPointerUp={pointerUp} onPointerCancel={()=>{start.current=null;setTouching(false);}} onClickCapture={preventSwipeClick}>
+  onFocusCapture={e=>setFocused(e.target.matches?.(":focus-visible")===true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
+  <div className="hero-carousel-viewport" onPointerDown={pointerDown} onPointerUp={pointerUp} onPointerCancel={()=>{start.current=null;setTouching(false);}} onLostPointerCapture={()=>{start.current=null;setTouching(false);}} onClickCapture={preventSwipeClick}>
    {slides.map((s,i)=><div key={s.id} className={"hero-carousel-slide "+(i===index?"is-active":"")} role="group" aria-roledescription="slide" aria-label={(i+1)+"/"+slides.length+" — "+s.label} aria-hidden={i!==index} inert={i!==index}>
     {content[s.id]}
    </div>)}
    <div className="hero-carousel-controls">
     <div className="hero-carousel-dots" aria-label="Chọn slide; nhấn lại chấm đang chọn để dừng hoặc tiếp tục tự chuyển">
-     {slides.map((s,i)=><button type="button" key={s.id} aria-label={"Slide "+(i+1)+": "+s.label+(i===index&&!reducedMotion?(paused?" — tiếp tục tự chuyển":" — dừng tự chuyển"):"")} aria-current={i===index?"true":undefined} className={"hero-carousel-dot "+(i===index?"is-active":"")} onClick={()=>choose(i)}><span aria-hidden="true"/></button>)}
+     {slides.map((s,i)=><button type="button" key={s.id} aria-label={"Slide "+(i+1)+": "+s.label+(i===index&&!reducedMotion?(paused?" — tiếp tục tự chuyển":" — dừng tự chuyển"):"")} title={i===index&&!reducedMotion?(paused?"Tiếp tục tự chuyển":"Dừng tự chuyển"):s.label} aria-current={i===index?"true":undefined} className={"hero-carousel-dot "+(i===index?"is-active":"")} onClick={()=>choose(i)}><span aria-hidden="true"/></button>)}
     </div>
    </div>
   </div>

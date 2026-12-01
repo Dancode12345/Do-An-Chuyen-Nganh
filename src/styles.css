@@ -494,3 +494,39 @@ button:disabled { cursor: not-allowed; }
  .hero-carousel-slide .portal-hero-inner{padding:20px}
  .hero-carousel-slide>.hero-feature-panel{padding:20px 20px 52px}
 }
+
+
+/* Homepage motion polish: animate transforms, not layout or image dimensions. */
+.hero-carousel-slide{transform:translate3d(32px,10px,0) scale(.987);transition:opacity .65s ease,transform .65s cubic-bezier(.22,.75,.25,1),visibility 0s linear .65s}
+.hero-carousel-slide.is-active{transform:translate3d(0,0,0) scale(1);transition-delay:0s}
+@keyframes hero-float-cup{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-9px)}
+}
+@keyframes hero-rise-copy{
+ from{opacity:0;transform:translateY(18px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes hero-rise-panel{
+ from{opacity:0;transform:translateY(16px) scale(.98)}
+ to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes hero-float-panel{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-4px)}
+}
+.hero-carousel-slide.is-active .champion-cup{animation:hero-float-cup 3.2s ease-in-out infinite}
+.hero-carousel-slide.is-active .champion-copy,
+.hero-carousel-slide.is-active .portal-hero-inner>div:first-child,
+.hero-carousel-slide.is-active .hero-feature-copy{animation:hero-rise-copy .7s cubic-bezier(.22,.75,.25,1) both}
+.hero-carousel-slide.is-active .champion-awards{animation:hero-rise-copy .65s ease-out .13s both}
+.hero-carousel-slide.is-active .portal-featured,
+.hero-carousel-slide.is-active .hero-feature-media{animation:hero-rise-panel .7s cubic-bezier(.22,.75,.25,1) .08s both}
+.hero-carousel-slide.is-active .champion-orbit{animation:hero-float-panel 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){
+ .hero-carousel-slide,.hero-carousel-slide.is-active{transform:none;transition:none!important}
+ .hero-carousel-slide.is-active .champion-cup,.hero-carousel-slide.is-active .champion-orbit,
+ .hero-carousel-slide.is-active .champion-copy,.hero-carousel-slide.is-active .portal-hero-inner>div:first-child,
+ .hero-carousel-slide.is-active .hero-feature-copy,.hero-carousel-slide.is-active .champion-awards,
+ .hero-carousel-slide.is-active .portal-featured,.hero-carousel-slide.is-active .hero-feature-media{animation:none!important}
+}

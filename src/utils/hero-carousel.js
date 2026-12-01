@@ -18,7 +18,14 @@ export function swipeDirection(start,end){
  return dx<0?1:-1;
 }
 
-export const HERO_AUTOPLAY_MS=6000;
-export function canAutoAdvance({visible=true,intersecting=true,hovered=false,focused=false,touching=false,paused=false,reducedMotion=false,count=3}={}){
- return count>1&&visible&&intersecting&&!hovered&&!focused&&!touching&&!paused&&!reducedMotion;
+// Hover alone must not block rotation. Keyboard focus and active touch still pause.
+export const HERO_AUTOPLAY_MS=5000;
+export function canAutoAdvance({visible=true,intersecting=true,focused=false,touching=false,paused=false,reducedMotion=false,count=3}={}){
+ return count>1&&visible&&intersecting&&!focused&&!touching&&!paused&&!reducedMotion;
+}
+
+export function scheduleHeroAdvance({auto,ids,index,onAdvance,setTimer=setTimeout,clearTimer=clearTimeout}){
+ if(!auto||ids.length<2)return ()=>{};
+ const timer=setTimer(()=>onAdvance(ids[nextHeroIndex(index,1,ids.length)]),HERO_AUTOPLAY_MS);
+ return ()=>clearTimer(timer);
 }
