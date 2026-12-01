@@ -69,6 +69,29 @@ test("Logo, liên hệ và cầu thủ cùng giao dịch với đội pending, k
 });
 test("Ảnh chỉ được ghi sau kiểm tra giới hạn; lỗi cầu thủ rollback toàn bộ",async()=>{
  const denied=pool({duplicate:true});await assert.rejects(registerTeam(denied,complete),{status:409});assert.ok(!denied.calls.some(c=>c.sql.startsWith("INSERT INTO tournament_media")));
- const full=pool({imageCount:100});await assert.rejects(registerTeam(full,complete),{status:409});assert.ok(!full.calls.some(c=>c.sql.startsWith("INSERT INTO teams")));
+ const full=pool({imageCount:1200});await assert.rejects(registerTeam(full,complete),{status:409});assert.ok(!full.calls.some(c=>c.sql.startsWith("INSERT INTO teams")));
  const failed=pool({failPlayer:true});await assert.rejects(registerTeam(failed,complete),/player insert failed/);assert.ok(failed.calls.some(c=>c.sql==="ROLLBACK"));assert.ok(!failed.calls.some(c=>c.sql==="COMMIT"));
+});
+
+test("Ảnh từng cầu thủ được lưu cùng hồ sơ pending và không tin avatarUrl từ client",async()=>{
+ const p=pool();
+ await registerTeam(p,{...body,players:[{name:"An",number:9,position:"Tiền đạo",avatarImage:jpeg,avatarUrl:"https://bad.test"},{name:"Bình",number:4,position:"Hậu vệ"}],playerConsent:true});
+ const inserts=p.calls.filter(c=>c.sql.startsWith("INSERT INTO players"));
+ assert.deepEqual(inserts[0].args,["demo","new-team","An",9,"Tiền đạo","/api/media?id=11111111-1111-4111-8111-111111111111"]);
+ assert.deepEqual(inserts[1].args,["demo","new-team","Bình",4,"Hậu vệ"]);
+ assert.ok(p.calls.some(c=>c.sql==="COMMIT"));
+});
+test("Ảnh cầu thủ phải hợp lệ và có xác nhận đồng ý",()=>{
+ const f={...body,players:[{name:"An",number:9,avatarImage:jpeg}]};
+ assert.throws(()=>parsePublicRegistration(f),{status:400});
+ assert.throws(()=>parsePublicRegistration({...f,playerConsent:true,players:[{...f.players[0],avatarImage:"A".repeat(81924)}]}),{status:400});
+ assert.throws(()=>parsePublicRegistration({...f,playerConsent:true,players:[{...f.players[0],avatarImage:"PHN2Zz4="}]}),{status:400});
+ assert.ok(Buffer.isBuffer(parsePublicRegistration({...f,playerConsent:true}).players[0].avatarImage));
+});
+test("Lỗi lưu cầu thủ có ảnh rollback toàn bộ hồ sơ",async()=>{
+ const p=pool({failPlayer:true});
+ await assert.rejects(registerTeam(p,{...body,players:[{name:"An",number:9,avatarImage:jpeg}],playerConsent:true}),/player insert failed/);
+ assert.ok(p.calls.some(c=>c.sql.startsWith("INSERT INTO tournament_media")));
+ assert.ok(p.calls.some(c=>c.sql==="ROLLBACK"));
+ assert.ok(!p.calls.some(c=>c.sql==="COMMIT"));
 });

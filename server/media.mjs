@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import {PLAYER_PHOTO_MAX_BASE64,TOURNAMENT_IMAGE_LIMIT} from "../src/utils/player-photo-limits.js";
 import { HttpError,readJson,requireUser,getSessionUser } from "./auth.mjs";
 import { getPool } from "./db.mjs";
 import { json } from "./http.mjs";
@@ -34,13 +35,18 @@ export function decodeImage(encoded){
  }
  throw new HttpError(400,"Không tìm thấy khung JPEG hợp lệ tối đa 960 px.");
 }
+export function decodePlayerImage(encoded){
+ if(encoded==null||encoded==="")return null;
+ if(typeof encoded!=="string"||encoded.length>PLAYER_PHOTO_MAX_BASE64)throw new HttpError(400,"Ảnh cầu thủ sau khi nén không được vượt 60 KB.");
+ return decodeImage(encoded);
+}
 // Caller must hold the tournament row lock and an open transaction.
 export async function storeTournamentImage(client,tid,bytes){
  const hash=createHash("sha256").update(bytes).digest("hex");
   const {rows:[old]}=await client.query("SELECT id FROM tournament_media WHERE tournament_id=$1 AND sha256=$2",[tid,hash]);
   if(old)return {url:"/api/media?id="+old.id};
   const {rows:[count]}=await client.query("SELECT count(*)::int AS total FROM tournament_media WHERE tournament_id=$1",[tid]);
-  if(count.total>=100)throw new HttpError(409,"Đã đạt giới hạn 100 ảnh/giải.");
+  if(count.total>=TOURNAMENT_IMAGE_LIMIT)throw new HttpError(409,"Đã đạt giới hạn "+TOURNAMENT_IMAGE_LIMIT+" ảnh/giải. Liên hệ BTC.");
   const {rows:[row]}=await client.query("INSERT INTO tournament_media(tournament_id,sha256,image_bytes) VALUES($1,$2,$3) RETURNING id",[tid,hash,bytes]);
   return {url:"/api/media?id="+row.id};
 }
@@ -68,7 +74,7 @@ export function createMediaHandler(poolFactory=getPool){
    const path="/api/media?id="+id;
    let {rows:[image]}=await pool.query("SELECT m.image_bytes FROM tournament_media m JOIN tournaments t ON t.id=m.tournament_id WHERE m.id=$1::uuid AND (($3::text='admin' OR ($3::text='btc' AND EXISTS(SELECT 1 FROM tournament_memberships a WHERE a.tournament_id=t.id AND a.user_id=$4::uuid))) OR (t.is_published AND (EXISTS(SELECT 1 FROM teams x WHERE x.tournament_id=t.id AND x.logo=$2 AND x.status IN ('approved','withdrawn')) OR EXISTS(SELECT 1 FROM players p JOIN teams x ON x.tournament_id=p.tournament_id AND x.id=p.team_id WHERE p.tournament_id=t.id AND to_jsonb(p)->>'avatar_url'=$2 AND x.status IN ('approved','withdrawn')) OR EXISTS(SELECT 1 FROM news n WHERE n.tournament_id=t.id AND n.image_url=$2 AND n.is_published))))",[id,path,user?.mustChangePassword?"":user?.role||"",user?.mustChangePassword?null:user?.id||null]);
    if(!image&&user?.role==="coach"&&!user.mustChangePassword){
-    ({rows:[image]}=await pool.query("SELECT m.image_bytes FROM tournament_media m JOIN teams x ON x.tournament_id=m.tournament_id AND x.logo=$2 JOIN coach_assignments ca ON ca.tournament_id=x.tournament_id AND ca.team_id=x.id WHERE m.id=$1::uuid AND ca.user_id=$3::uuid",[id,path,user.id]));
+    ({rows:[image]}=await pool.query("SELECT m.image_bytes FROM tournament_media m WHERE m.id=$1::uuid AND EXISTS(SELECT 1 FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id WHERE ca.tournament_id=m.tournament_id AND ca.user_id=$3::uuid AND (x.logo=$2 OR EXISTS(SELECT 1 FROM players p WHERE p.tournament_id=x.tournament_id AND p.team_id=x.id AND p.avatar_url=$2)))",[id,path,user.id]));
    }
    if(!image)throw new HttpError(404,"Không tìm thấy ảnh.");
    res.statusCode=200;res.setHeader("Content-Type","image/jpeg");res.setHeader("Content-Length",String(image.image_bytes.length));res.setHeader("Cache-Control","private, no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; sandbox");res.end(image.image_bytes);

@@ -2,8 +2,8 @@
 import {HttpError,requireAdmin,requireManager,normalizeUsername,validUsername,validPassword,hashPassword} from "./auth.mjs";
 import {withActorTransaction,lockTournament} from "./tournament-admin.mjs";
 import {parsePlayer,assertRosterEditable,requiredText,ensureUniqueTeam} from "./roster.mjs";
-import {parsePublicRegistration} from "./registration.mjs";
-import {storeTournamentImage} from "./media.mjs";
+import {parsePublicRegistration,insertRegisteredPlayer} from "./registration.mjs";
+import {storeTournamentImage,decodePlayerImage} from "./media.mjs";
 import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 import {parseResult,validateEvents} from "./competition-rules.mjs";
 import {checkNotLaterRound,writeMatchResult} from "./competition.mjs";
@@ -177,7 +177,7 @@ async function registerCoachTeam(c,actor,t,b){
   await ensureUniqueTeam(c,tid,null,f);
   const logo=f.image?(await storeTournamentImage(c,tid,f.image)).url:"/logodoi/BTT.jpg";
   const {rows:[row]}=await c.query("INSERT INTO teams(tournament_id,name,short_name,logo,color,representative_name,contact_phone,contact_email,affiliation,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending') RETURNING id",[tid,f.name,f.shortName,logo,f.color,f.representative,f.phone,f.email,f.affiliation]);
-  for(const player of f.players)await c.query("INSERT INTO players(tournament_id,team_id,name,jersey_number,position) VALUES($1,$2,$3,$4,$5)",[tid,row.id,player.name,player.number,player.position]);
+  for(const player of f.players)await insertRegisteredPlayer(c,tid,row.id,player);
   await c.query("INSERT INTO coach_assignments(tournament_id,team_id,user_id) VALUES($1,$2,$3)",[tid,row.id,actor.id]);
   await audit(c,actor,tid,"team_register",row.id,{players:f.players.length,status:"pending"});
   return {id:row.id,status:"pending"};
@@ -189,7 +189,7 @@ export async function getWorkspace(pool,actor){
     if(actor.role==="coach"){
       const tournaments=(await c.query("SELECT t.id,t.name,t.season,t.status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.tournament_id=t.id AND ca.user_id=$1) AS has_team,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM tournament_memberships tm JOIN tournaments t ON t.id=tm.tournament_id WHERE tm.user_id=$1 ORDER BY t.created_at DESC,t.id",[actor.id])).rows;
       const teams=(await c.query("SELECT x.tournament_id,x.id,x.name,x.short_name,x.logo,x.color,x.status,x.representative_name,x.contact_phone,x.contact_email,x.affiliation,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id JOIN tournaments t ON t.id=x.tournament_id WHERE ca.user_id=$1 ORDER BY t.name,x.name",[actor.id])).rows;
-      const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position FROM players p WHERE EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id) ORDER BY p.jersey_number",[actor.id])).rows;
+      const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position,p.avatar_url FROM players p WHERE EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id) ORDER BY p.jersey_number",[actor.id])).rows;
       return {role:actor.role,tournaments,teams,players,matches:[],lineups:[],reports:[]};
     }
     const matches=(await c.query("SELECT m.tournament_id,m.id,m.round_name,m.kickoff,m.status,m.stage,m.home_team_id,m.away_team_id,m.home_score,m.away_score,m.venue,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,h.name AS home_name,a.name AS away_name FROM matches m JOIN tournaments t ON t.id=m.tournament_id JOIN teams h ON h.tournament_id=m.tournament_id AND h.id=m.home_team_id JOIN teams a ON a.tournament_id=m.tournament_id AND a.id=m.away_team_id WHERE EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.tournament_id=m.tournament_id AND ra.match_id=m.id AND ra.user_id=$1) ORDER BY m.kickoff,m.id",[actor.id])).rows;
@@ -232,7 +232,9 @@ export async function mutateWorkspace(pool,actor,b){
     if(b.action==="player_create"){
       if(players.length>=(profile?.rosterLimit||32))throw new HttpError(409,"Đã đạt giới hạn cầu thủ.");
       const p=parsePlayer(b);
-      ({rows:[{id:pid}]}=await c.query("INSERT INTO players(tournament_id,team_id,name,jersey_number,position) VALUES($1,$2,$3,$4,$5) RETURNING id",[tid,teamId,p.name,p.number,p.position]));
+      const avatarImage=decodePlayerImage(b.avatarImage);
+      if(avatarImage&&b.playerConsent!==true)throw new HttpError(400,"Xác nhận quyền cung cấp và công bố ảnh cầu thủ.");
+      ({rows:[{id:pid}]}=await insertRegisteredPlayer(c,tid,teamId,{...p,avatarImage}));
     }else{
       if(!players.some(p=>p.id===pid))throw new HttpError(404,"Cầu thủ không thuộc đội.");
       if(b.action==="player_remove"){
@@ -243,7 +245,13 @@ export async function mutateWorkspace(pool,actor,b){
         await c.query("DELETE FROM players WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid]);
       }else{
         const p=parsePlayer(b);
-        await c.query("UPDATE players SET name=$4,jersey_number=$5,position=$6 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid,p.name,p.number,p.position]);
+        const avatarImage=decodePlayerImage(b.avatarImage);
+        if(avatarImage&&b.playerConsent!==true)throw new HttpError(400,"Xác nhận quyền cung cấp và công bố ảnh cầu thủ.");
+        if(avatarImage&&b.removeAvatar===true)throw new HttpError(400,"Không thể vừa thay vừa gỡ ảnh.");
+        if(avatarImage||b.removeAvatar===true){
+          const avatar=avatarImage?(await storeTournamentImage(c,tid,avatarImage)).url:null;
+          await c.query("UPDATE players SET name=$4,jersey_number=$5,position=$6,avatar_url=$7 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid,p.name,p.number,p.position,avatar]);
+        }else await c.query("UPDATE players SET name=$4,jersey_number=$5,position=$6 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid,p.name,p.number,p.position]);
       }
     }
     await c.query("UPDATE teams SET status='pending' WHERE tournament_id=$1 AND id=$2",[tid,teamId]);

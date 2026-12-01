@@ -188,3 +188,7 @@ Dùng cho dữ liệu mô phỏng, không chạy trên giải thi đấu thật.
 5. BTC tải lại website, kiểm tra BXH, thống kê; duyệt biên bản chung kết hòa 1–1, luân lưu HS thắng DK 3–2, rồi kết thúc giải và thiết lập vinh danh.
 
 Không chạy lại seed toàn DB. Đây là fixture tiện ích chạy cục bộ, không thay cho kiểm thử API phân quyền thực tế. Kiểm thử mã nguồn: `npm test` và `npm run build`.
+
+### Ảnh cầu thủ khi đăng ký đội
+
+HLV và biểu mẫu đăng ký công khai có thể tải ảnh riêng cho từng thành viên (không bắt buộc), xem trước, đổi hoặc gỡ ảnh. Ảnh JPG/PNG/WebP đầu vào tối đa 8 MB được nén JPEG tối đa 480 px / 60 KiB; logo vẫn dùng giới hạn cũ. Giới hạn request 3 MiB đủ cho tối đa 32 ảnh cầu thủ và một logo; tối đa 1.200 ảnh mỗi giải. Backend lưu ảnh vào `tournament_media` cùng giao dịch đăng ký, lưu `players.avatar_url` và không nhận URL ảnh tùy ý từ client. HLV chỉ đọc ảnh của đội được phân công; hồ sơ chưa duyệt không công khai ảnh. Các quy tắc khóa hồ sơ khi đã lập lịch/kết thúc giải vẫn giữ nguyên. Gỡ ảnh bỏ liên kết công khai (không tự xóa blob dùng chung). Cần đồng ý cung cấp/công bố ảnh của cầu thủ trước khi gửi.
