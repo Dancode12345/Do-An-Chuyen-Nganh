@@ -1,6 +1,6 @@
 import { useEffect,useMemo,useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GitBranch, ListFilter, Search, Target, Trophy, Users, X } from "lucide-react";
-import HomeMatch,{TeamMark} from "../components/HomeMatch";
+import MatchFixtureCard from "../components/MatchFixtureCard";
 import StandingsGroups from "../components/StandingsGroups";
 import KnockoutBracket from "../components/KnockoutBracket";
 import ChampionHero from "../components/ChampionHero";
@@ -34,10 +34,10 @@ function Fixtures({data,teams,now,initialKind}){
  const active=filters.kind!=="all"||filters.search||filters.date!=="all"||filters.round!=="all"||filters.team!=="all";
  function set(key,value){setFilters(f=>({...f,[key]:value}));setLimit(12);}
  function reset(){setFilters(initialFilters("all",defaultOrder));setLimit(12);}
- return <section className="site-surface min-w-0 p-4 sm:p-6">
+ return <section className="fixture-panel site-surface min-w-0 p-4 sm:p-6">
    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold text-navypro">Lịch thi đấu & kết quả</h2><p className="mt-1 text-sm text-slate-500">Tất cả thời gian theo giờ Việt Nam (GMT+7).</p></div>{active&&<button className="site-button site-button-secondary" type="button" onClick={reset}><X size={15}/> Xóa bộ lọc</button>}</div>
-   <div className="mt-4 flex flex-wrap gap-2" aria-label="Lọc trạng thái">{statuses.map(([id,label])=><button key={id} type="button" aria-pressed={filters.kind===id} onClick={()=>set("kind",id)} className={"home-filter "+(filters.kind===id?"home-filter-active":"")}>{label}<span className="ml-1 tabular-nums opacity-75">{counts[id]}</span></button>)}</div>
-   <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+   <div className="fixture-filters mt-4 flex flex-wrap gap-2" aria-label="Lọc trạng thái">{statuses.map(([id,label])=><button key={id} type="button" aria-pressed={filters.kind===id} onClick={()=>set("kind",id)} className={"home-filter "+(filters.kind===id?"home-filter-active":"")}>{label}<span className="ml-1 tabular-nums opacity-75">{counts[id]}</span></button>)}</div>
+   <div className="fixture-search-panel mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
      <label className="min-w-0 text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-2">Tìm đội, sân hoặc vòng đấu<span className="relative mt-1.5 block"><Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-slate-400" aria-hidden="true"/><input value={filters.search} onChange={e=>set("search",e.target.value)} className={inputClass+" pl-9"} placeholder="Ví dụ: 24CNTT1, bán kết..."/></span></label>
      <label className="min-w-0 text-xs font-bold text-slate-600">Ngày thi đấu<select value={filters.date} onChange={e=>set("date",e.target.value)} className={inputClass+" mt-1.5"}><option value="all">Tất cả ngày</option>{options.dates.map(d=><option key={d} value={d}>{d==="unknown"?"Chưa xác định":homeDateLabel(d)}</option>)}</select></label>
      <label className="min-w-0 text-xs font-bold text-slate-600">Vòng đấu<select value={filters.round} onChange={e=>set("round",e.target.value)} className={inputClass+" mt-1.5"}><option value="all">Tất cả vòng</option>{options.rounds.map(r=><option value={r} key={r}>{r}</option>)}</select></label>
@@ -46,7 +46,7 @@ function Fixtures({data,teams,now,initialKind}){
    </div>
    <p role="status" className="my-4 text-xs font-semibold text-slate-500">Hiển thị {Math.min(limit,visible.length)}/{visible.length} trận phù hợp</p>
    {!visible.length?<Empty title={data.matches.length?"Không tìm thấy trận phù hợp":"Chưa có lịch thi đấu"} detail={data.matches.length?"Thử đổi ngày, tên đội hoặc trạng thái.":"Ban tổ chức chưa công bố lịch cho giải này."} onReset={active?reset:undefined}/>:<div className="space-y-6">
-     {groups.map(g=><section key={g.date}><h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-navypro"><CalendarDays size={17} className="text-pitch" aria-hidden="true"/>{g.date==="unknown"?"Chưa xác định ngày":homeDateLabel(g.date)}</h3><div className="grid min-w-0 gap-3 md:grid-cols-2 2xl:grid-cols-3">{g.matches.map(m=><HomeMatch key={m.id} match={m} teams={teams} kind={fixtureKind(m,now)}/>)}</div></section>)}
+     {groups.map(g=><section key={g.date} className="fixture-date-group"><div className="fixture-date-heading"><h3><CalendarDays size={17} aria-hidden="true"/>{g.date==="unknown"?"Chưa xác định ngày":homeDateLabel(g.date)}</h3><span>{g.matches.length} trận đang hiển thị</span></div><div className="fixture-date-grid" data-single={g.matches.length===1?"true":undefined}>{g.matches.map(m=><MatchFixtureCard key={m.id} match={m} teams={teams} kind={fixtureKind(m,now)}/>)}</div></section>)}
    </div>}
    {visible.length>limit&&<div className="mt-6 text-center"><button type="button" className="site-button site-button-secondary" onClick={()=>setLimit(n=>n+12)}>Xem thêm {Math.min(12,visible.length-limit)} trận <ArrowRight size={16}/></button></div>}
    {filters.kind==="pending"&&counts.pending>0&&<p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Các trận quá giờ dự kiến hoặc chưa rõ giờ, nhưng chưa có kết quả được công bố. Đây không phải xác nhận rằng trận đã bị hủy.</p>}
