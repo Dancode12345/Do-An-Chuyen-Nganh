@@ -106,3 +106,7 @@ Khôi phục import trực tiếp các trang React để ưu tiên tương thíc
 ## V3.1 — Dashboard điều hành chuyên sâu
 
 Tổng quan quản trị sử dụng GET /api/manage?resource=dashboard&tournamentId=... (Admin/BTC có quyền giải và tài khoản còn hoạt động). Một truy vấn PostgreSQL chỉ đọc trả thống kê, 6 trận đang diễn ra/sắp tới, 8 thao tác audit gần nhất, không trả details hoặc thông tin xác thực. Tỷ lệ hoàn thành chỉ tính lịch đã lập. Việc cần xử lý là gợi ý dựa trên trạng thái hiện tại, không tự thay đổi dữ liệu; giải kết thúc chỉ xem hồ sơ/biên bản. Nút cập nhật số liệu đọc lại snapshot hiện tại, chưa tự đồng bộ liên tục. Giữ lựa chọn phân hệ quản trị khi tải lại dữ liệu công khai. Không thay đổi schema, không cài thêm dependency. Chạy npm run check và kiểm thử API trên DB thật, tài khoản BTC đúng/sai phạm vi, dashboard các trạng thái và giao diện nhỏ.
+
+## Sports Portal — Trang chủ
+
+Trang chủ bố trí theo phong cách cổng tin bóng đá: dải tỷ số cuộn ngang, banner sân vận động SVG tự thiết kế, logo cúp vàng, lối tắt, bản tin lớn và tin mới, bảng xếp hạng đồng hạng, đội bóng và highlights từ video đã lưu. Không chèn kết quả, tin hoặc video giả; không lấy ảnh tin của giải khác. Hiệu ứng CSS nhẹ, hỗ trợ prefers-reduced-motion; không autoplay video hoặc carousel. Không sửa API, schema, quản trị hay lệnh npm run dev. Dải tỷ số hiển thị dữ liệu lần tải hiện tại, chưa phải tự cập nhật Live Score. Kiểm tra npm run check và kích thước 360/768/1440px.

@@ -1,7 +1,9 @@
 import { useEffect,useMemo,useState } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Newspaper, Shield, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Shield, Target, Trophy, Users } from "lucide-react";
 import Countdown from "../components/Countdown";
 import HomeMatch,{TeamMark} from "../components/HomeMatch";
+import {ScoreRail,PortalShortcuts,PortalEditorial,PortalClubs,PortalVideos} from "../components/HomePortal";
+import {rankStandings} from "../utils/match-center";
 import { useTournament } from "../context/TournamentContext";
 import { calculateScorers } from "../utils/standings";
 import { statusText } from "../utils/navigation";
@@ -46,8 +48,8 @@ function StandingsPreview({data,standings,teams}){
       {!selected.rows.length?<Empty Icon={Users}>Chưa có đội bóng trong bảng.</Empty>:<div className="overflow-x-auto">
         <table className="w-full min-w-[260px] text-sm" aria-label={selected.name}>
           <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500"><tr><th scope="col" className="w-7 py-2 text-left">#</th><th scope="col" className="py-2 text-left">Đội</th><th scope="col" className="px-1 py-2 text-center">ST</th><th scope="col" className="px-1 py-2 text-center">HS</th><th scope="col" className="pl-2 py-2 text-right">Điểm</th></tr></thead>
-          <tbody>{selected.rows.slice(0,6).map((r,i)=><tr key={r.id} className="border-b border-slate-100 last:border-0">
-            <td className="py-2.5 font-bold tabular-nums text-slate-500">{i+1}</td>
+          <tbody>{rankStandings(selected.rows).slice(0,6).map(r=><tr key={r.id} className="border-b border-slate-100 last:border-0">
+            <td className="py-2.5 font-bold tabular-nums text-slate-500">{r.rank}{r.joint?"*":""}</td>
             <td className="py-2.5 pr-1"><a href={"#/teams/"+encodeURIComponent(r.id)} className="flex min-w-0 items-center gap-2 font-bold leading-tight text-navypro hover:text-pitch"><TeamMark team={teams.get(r.id)} size="small"/><span className="break-words">{r.shortName||r.name}</span></a></td>
             <td className="px-1 text-center tabular-nums text-slate-600">{r.played}</td>
             <td className="px-1 text-center tabular-nums text-slate-600">{r.goalDifference>0?"+":""}{r.goalDifference}</td>
@@ -58,23 +60,6 @@ function StandingsPreview({data,standings,teams}){
       <p className="mt-3 text-xs leading-5 text-slate-500">Thứ hạng theo điểm, hiệu số, bàn thắng và đối đầu. Các trường hợp đồng hạng cuối cùng cần BTC xác nhận.</p>
     </>}
   </section>;
-}
-function NewsPreview({article}){
-  const [failed,setFailed]=useState("");
-  const src=article.imageUrl||"";
-  return <article className="site-surface home-news overflow-hidden">
-    <a href={"#/news/"+encodeURIComponent(article.id)} className="flex h-full flex-col">
-      <div className="home-news-image relative flex aspect-[16/9] items-center justify-center overflow-hidden">
-        {src&&failed!==src?<img src={src} alt="" loading="lazy" decoding="async" onError={()=>setFailed(src)} className="absolute inset-0 h-full w-full object-cover"/>:<Newspaper size={44} strokeWidth={1.3} className="text-white/60" aria-hidden="true"/>}
-      </div>
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-bold text-pitch">{article.category||"Tin tức"}</span><span className="text-slate-500">{homeDateLabel(article.createdAt)}</span></div>
-        <h3 className="mt-2 break-words text-base font-extrabold leading-snug text-navypro line-clamp-2">{article.title}</h3>
-        <p className="mt-2 break-words text-sm leading-6 text-slate-600 line-clamp-3">{article.content}</p>
-        <span className="mt-auto pt-4 inline-flex items-center gap-1 text-xs font-bold text-pitch">Đọc bài viết <ArrowRight size={14} aria-hidden="true"/></span>
-      </div>
-    </a>
-  </article>;
 }
 export default function Home(){
   const {data,standings}=useTournament();
@@ -92,15 +77,17 @@ export default function Home(){
   const champion=t.status==="completed"&&t.championTeamId?teams.get(t.championTeamId):null;
   const dateRange=[homeDateLabel(t.startsOn),homeDateLabel(t.endsOn)].filter(Boolean).join(" – ");
   const incomplete=data.matches.some(m=>m.status==="finished"&&m.needsReview);
-  return <main className="min-w-0 pb-10 sm:pb-14">
+  return <main className="portal-home min-w-0 pb-10 sm:pb-14">
     <div className="site-container pt-5 sm:pt-7">
-      <section className="home-hero relative isolate overflow-hidden rounded-2xl text-white">
-        <div aria-hidden="true" className="home-field-lines"/>
-        <div className="relative grid items-center gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-10 lg:p-10">
+      <ScoreRail buckets={buckets} teams={teams}/>
+      <section className="portal-hero relative isolate mt-5 overflow-hidden rounded-2xl text-white">
+        <div className="portal-hero-light" aria-hidden="true"/>
+        <div className="portal-hero-stripes" aria-hidden="true"/>
+        <div className="portal-hero-inner relative grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-10 lg:p-12">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="inline-flex items-center gap-1.5 rounded-full bg-limeflash px-3 py-1.5 text-navypro"><Trophy size={15} aria-hidden="true"/>{t.season}</span><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-white">{statusText(t.status)}</span></div>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-limeflash">Trung tâm giải đấu</p>
-            <h1 className="mt-2 break-words text-[clamp(1.65rem,4vw,2.85rem)] font-extrabold leading-[1.13] tracking-tight">{t.name}</h1>
+            <div className="portal-hero-label mt-6"><img src="/brand-logo-transparent.webp" width="36" height="40" alt="" aria-hidden="true"/><span>TRUNG TÂM BÓNG ĐÁ <span aria-hidden="true">/</span> {t.season}</span></div>
+            <h1 className="portal-hero-title mt-3 break-words font-extrabold">{t.name}</h1>
             <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">{homeFormatLabel(t.format)}{t.organizer?" · "+t.organizer:""}</p>
             <div className="mt-4 space-y-2 text-sm leading-5 text-slate-200">
               {dateRange&&<p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{dateRange}</p>}
@@ -109,7 +96,7 @@ export default function Home(){
             {champion&&<a href={"#/teams/"+encodeURIComponent(champion.id)} className="mt-5 flex max-w-md items-center gap-3 rounded-xl border border-limeflash/40 bg-navypro/60 p-3"><Trophy size={25} className="shrink-0 text-limeflash" aria-hidden="true"/><div className="min-w-0 flex-1"><p className="text-xs font-bold text-limeflash">NHÀ VÔ ĐỊCH</p><p className="mt-0.5 break-words text-lg font-extrabold">{champion.name}</p></div><TeamMark team={champion}/></a>}
             <div className="mt-6 flex flex-wrap gap-2"><a href="#/match-center" className="site-button bg-limeflash text-navypro hover:bg-lime-300"><CalendarDays size={17} aria-hidden="true"/> Lịch &amp; kết quả <ArrowRight size={16} aria-hidden="true"/></a><a href="#/teams" className="site-button border-white/30 bg-white/10 text-white hover:bg-white/20"><Users size={17} aria-hidden="true"/> Đội bóng</a></div>
           </div>
-          <div className="min-w-0 rounded-2xl border border-white/15 bg-navypro/45 p-3 sm:p-4">
+          <div className="portal-featured min-w-0 p-3 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-white">{highlight?featuredTitles[highlight.kind]:"Thông tin thi đấu"}</h2><span className="text-xs font-medium text-limeflash">{highlight?.match.stage==="knockout"?"Loại trực tiếp":t.season}</span></div>
             {highlight?<HomeMatch match={highlight.match} teams={teams} kind={highlight.kind} featured/>:<div className="rounded-xl bg-white p-5 text-center"><CalendarDays size={28} className="mx-auto text-pitch" aria-hidden="true"/><p className="mt-2 text-sm font-semibold text-slate-600">Chưa có lịch được công bố.</p></div>}
             {highlight?.kind==="upcoming"&&<div className="mt-3"><p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-200"><Clock3 size={15} aria-hidden="true"/> Đếm ngược đến giờ thi đấu</p><div className="home-countdown"><Countdown key={highlight.match.id} target={highlight.match.kickoff}/></div></div>}
@@ -117,13 +104,15 @@ export default function Home(){
           </div>
         </div>
       </section>
-      <section aria-label="Tổng quan giải đấu" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <PortalShortcuts tournament={t}/>
+      <PortalEditorial news={data.news}/>
+      <section aria-label="Tổng quan giải đấu" className="portal-metrics mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric Icon={Users} value={summary.teams} label="Đội tham dự" detail={summary.withdrawn?summary.withdrawn+" đội đã rút lui":"Đội được duyệt"} href="#/teams"/>
         <Metric Icon={CalendarDays} value={summary.matches} label="Trận đã lập" detail={buckets.upcoming.length+" trận sắp tới"} href="#/match-center"/>
         <Metric Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center/recent"/>
         <Metric Icon={Target} value={summary.goals} label="Bàn thắng" detail={summary.validResults+" trận có tỷ số hợp lệ"} href="#/stats"/>
       </section>
-      <div className="mt-7 grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
+      <div className="portal-section grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
         <section className="site-surface min-w-0 p-4 sm:p-5">
           <SectionTitle eyebrow="Trung tâm trận đấu" title="Lịch thi đấu & kết quả" href="#/match-center" link="Toàn bộ lịch"/>
           <div className="mb-4 flex flex-wrap gap-1.5" aria-label="Lọc trận đấu">{tabs.map(tab=><button key={tab.id} type="button" aria-pressed={selectedTab.id===tab.id} onClick={()=>setFilter(tab.id)} className={"home-filter "+(selectedTab.id===tab.id?"home-filter-active":"")}>{tab.label}<span className="ml-1 tabular-nums opacity-75">{buckets[tab.id].length}</span></button>)}</div>
@@ -142,10 +131,8 @@ export default function Home(){
           </section>
         </div>
       </div>
-      <section className="mt-8 sm:mt-10">
-        <SectionTitle eyebrow="Thông tin từ ban tổ chức" title="Tin tức mới nhất" href="#/news" link="Tất cả tin tức"/>
-        {data.news.length?<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{data.news.slice(0,3).map(article=><NewsPreview key={article.id} article={article}/>)}</div>:<Empty Icon={Newspaper}>Chưa có bài viết được công bố cho giải này.</Empty>}
-      </section>
+      <PortalClubs teams={data.teams}/>
+      <PortalVideos matches={data.matches} teams={teams}/>
       <section className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex min-w-0 items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-pitch"><Shield size={22} aria-hidden="true"/></span><div className="min-w-0"><h2 className="font-bold text-navypro">Điều lệ giải đấu</h2><p className="mt-1 text-sm text-slate-500">Thể thức, quy định và thông tin chính thức từ ban tổ chức.</p></div></div><a href="#/regulations" className="site-button site-button-secondary">Xem điều lệ <ArrowRight size={16} aria-hidden="true"/></a></section>
     </div>
   </main>;
