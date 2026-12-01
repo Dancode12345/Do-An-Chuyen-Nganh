@@ -132,3 +132,7 @@ Trang công khai gọi một GET `/api/tournaments?include=detail&preferred=...`
 Giải đã kết thúc và có nhà vô địch: Nhà vô địch → Giới thiệu giải → Tin nổi bật (hoặc thống kê nếu chưa có tin). Giải khác: Giới thiệu giải → Trận nổi bật → Tin nổi bật/thống kê. Dữ liệu thuộc giải đang chọn; không gọi thêm API. Điều hướng qua ba dấu chấm, hai nút mũi tên, phím trái/phải và vuốt ngang trên màn hình cảm ứng. Tự chuyển mỗi 6 giây, tạm dừng khi tab ẩn, slider ngoài màn hình, rê chuột, focus nội dung, thao tác vuốt hoặc chế độ reduced motion. Nhấn lại chấm đang chọn để dừng/tiếp tục. Các slide giữ chung chiều cao, slide ẩn không nhận focus; hỗ trợ reduced motion. Chỉ thay đổi trang chủ; không thay đổi schema hoặc dữ liệu. Kiểm tra npm run check và thử trình duyệt desktop/mobile.
 
 Bản tinh chỉnh slider: chỉ còn ba dấu chấm tròn bên trong đáy khung, bỏ hai mũi tên và dòng đếm. Hiệu ứng chuyển mờ/trượt 550ms. Banner vô địch dùng ảnh cúp WebP 172×384 px nền trong suốt lấy từ ảnh gốc 1254×1254, dung lượng 12.1 KB; giữ bản cũ làm dự phòng và logo cỡ nhỏ. Không thêm API, thư viện hoặc migration.
+
+### Thu gọn banner trang chủ
+
+Giới hạn ảnh cúp trong khung vuông bằng absolute inset và object-fit: contain; ảnh dọc HD không còn quyết định chiều cao layout. Cúp trang chủ tối đa 280px (mobile 170px), giảm khoảng cách nội dung, giữ 3 dấu chấm trong khung, autoplay 6 giây và ảnh HD. Không cắt nội dung hoặc áp chiều cao cố định cho toàn banner; tên giải dài và màn hình nhỏ vẫn được phép xuống dòng.
