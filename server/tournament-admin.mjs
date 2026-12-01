@@ -1,4 +1,4 @@
-import { HttpError,requireAdmin } from "./auth.mjs";
+import { HttpError,requireAdmin,requireManager } from "./auth.mjs";
 import {normalizeCompetitionProfile,readCompetitionProfile,sameCompetitionProfile} from "../src/utils/competition-profile.js";
 
 export function parseTournamentFields(body) {
@@ -56,8 +56,9 @@ export async function withActorTransaction(pool,actor,work){
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
-    const {rows:[active]}=await client.query("SELECT id,role FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[actor.id]);
+    const {rows:[active]}=await client.query("SELECT id,role,COALESCE((to_jsonb(users)->>'must_change_password')::boolean,false) AS must_change_password FROM users WHERE id=$1 AND is_active=true FOR UPDATE",[actor.id]);
     if(!active||active.role!==actor.role)throw new HttpError(401,"Phiên đăng nhập không còn hợp lệ.");
+    if(active.must_change_password)throw new HttpError(403,"Cần đổi mật khẩu tạm.");
     const result=await work(client);
     await client.query("COMMIT");
     return result;
@@ -65,6 +66,7 @@ export async function withActorTransaction(pool,actor,work){
   finally{client.release();}
 }
 export async function lockTournament(client,actor,id){
+  requireManager(actor);
   if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,100}$/.test(id))throw new HttpError(400,"Mã giải đấu không hợp lệ.");
   const {rows:[current]}=await client.query(`SELECT ${tournamentFields},to_jsonb(t)->'competition_profile' AS competition_profile FROM tournaments t WHERE t.id=$1 AND ($2::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$3::uuid)) FOR UPDATE OF t`,[id,actor.role,actor.id]);
   if(!current)throw new HttpError(403,"Bạn không có quyền quản lý giải đấu này.");
@@ -74,6 +76,7 @@ async function recordAudit(client,actor,id,action,details={}){
   await client.query("INSERT INTO audit_logs(user_id,tournament_id,action,entity_id,details) VALUES($1,$2,$3,$2,$4::jsonb)",[actor.id,id,"tournament."+action,JSON.stringify(details)]);
 }
 export async function createTournament(pool,actor,body){
+  requireManager(actor);
   const f=parseTournamentFields(body);
   return withActorTransaction(pool,actor,async client=>{
     let row;

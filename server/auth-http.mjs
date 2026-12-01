@@ -1,6 +1,6 @@
 import { getPool } from "./db.mjs";
 import { json } from "./http.mjs";
-import { HttpError,readJson,getSessionUser,requireUser,sessionCookie,login,logout } from "./auth.mjs";
+import { HttpError,readJson,getSessionUser,requireUser,sessionCookie,login,logout,requireManager,changePassword } from "./auth.mjs";
 import { getManagementOverview,createOrganizer,updateOrganizer } from "./management.mjs";
 import { createTournament,updateTournament } from "./tournament-admin.mjs";
 import { getRoster,mutateRoster } from "./roster.mjs";
@@ -8,6 +8,7 @@ import { getCompetition,mutateCompetition } from "./competition.mjs";
 import { getContent,mutateContent } from "./content.mjs";
 import { getTournamentDashboard } from "./dashboard.mjs";
 import {getSeasonAwards,saveSeasonAwards} from "./awards.mjs";
+import {getStaffManagement,mutateStaff,getWorkspace,mutateWorkspace} from "./staff.mjs";
 
 export function createAuthHandler(endpoint,poolFactory=getPool) {
   return async(req,res)=>{
@@ -29,6 +30,11 @@ export function createAuthHandler(endpoint,poolFactory=getPool) {
           res.setHeader("Set-Cookie",sessionCookie(req,token));
           return json(res,200,{ok:true,data:user});
         }
+        if(method==="POST"&&action==="change_password"){
+          await changePassword(pool,req,body);
+          res.setHeader("Set-Cookie",sessionCookie(req,"",0));
+          return json(res,200,{ok:true,data:null});
+        }
         if(method==="POST"&&action==="logout"){
           await logout(pool,req);
           res.setHeader("Set-Cookie",sessionCookie(req,"",0));
@@ -38,6 +44,17 @@ export function createAuthHandler(endpoint,poolFactory=getPool) {
       }
       const user=await requireUser(pool,req);
       const resource=url.searchParams.get("resource")||"overview";
+      if(resource==="workspace"){
+        if(method==="GET")return json(res,200,{ok:true,data:await getWorkspace(pool,user)});
+        if(method==="POST")return json(res,200,{ok:true,data:await mutateWorkspace(pool,user,body)});
+        throw new HttpError(405,"Phương thức không hợp lệ.");
+      }
+      requireManager(user);
+      if(resource==="staff"){
+        if(method==="GET")return json(res,200,{ok:true,data:await getStaffManagement(pool,user,url.searchParams.get("tournamentId"))});
+        if(method==="POST")return json(res,200,{ok:true,data:await mutateStaff(pool,user,body)});
+        throw new HttpError(405,"Phương thức không hợp lệ.");
+      }
       if(method==="GET"&&resource==="awards")return json(res,200,{ok:true,data:await getSeasonAwards(pool,user,url.searchParams.get("tournamentId"))});
       if(method==="POST"&&resource==="awards")return json(res,200,{ok:true,data:await saveSeasonAwards(pool,user,body)});
       if(method==="GET"&&resource==="dashboard")return json(res,200,{ok:true,data:await getTournamentDashboard(pool,user,url.searchParams.get("tournamentId"))});

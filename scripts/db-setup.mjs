@@ -8,7 +8,7 @@ try {
   await client.query("BEGIN");
   await client.query(sql);
   await client.query("COMMIT");
-  console.log("Đã khởi tạo cơ sở dữ liệu PostgreSQL (14 bảng).");
+  console.log("Đã khởi tạo cơ sở dữ liệu PostgreSQL (18 bảng).");
 } catch (error) {
   if (client) await client.query("ROLLBACK").catch(() => {});
   console.error("Khởi tạo thất bại:", error.message);

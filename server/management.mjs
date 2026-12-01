@@ -1,7 +1,8 @@
-import { HttpError, requireAdmin, validUsername, normalizeUsername, validPassword, hashPassword, requireTournamentAccess } from "./auth.mjs";
+import { HttpError, requireAdmin, validUsername, normalizeUsername, validPassword, hashPassword, requireTournamentAccess, requireManager } from "./auth.mjs";
 import { mapManagedTournament,tournamentFields } from "./tournament-admin.mjs";
 
 export async function getManagementOverview(pool,user) {
+  requireManager(user);
   const {rows:tournaments}=await pool.query(
     `SELECT ${tournamentFields}, to_jsonb(t)->'competition_profile' AS competition_profile, (SELECT c.name FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_name, (SELECT c.logo FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_logo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
     [user.role,user.id]
@@ -24,7 +25,9 @@ export async function createOrganizer(pool,actor,body) {
   const client=await pool.connect();
   try {
     await client.query("BEGIN");
-    const {rows:[u]}=await client.query("INSERT INTO users(username,display_name,password_hash,role) VALUES($1,$2,$3,'btc') RETURNING id,username,display_name,role",[username,name,passwordHash]);
+    const {rows:[schema]}=await client.query("SELECT to_regclass('referee_assignments') IS NOT NULL AS ready");
+    const sql=schema.ready?"INSERT INTO users(username,display_name,password_hash,role,must_change_password) VALUES($1,$2,$3,'btc',true) RETURNING id,username,display_name,role":"INSERT INTO users(username,display_name,password_hash,role) VALUES($1,$2,$3,'btc') RETURNING id,username,display_name,role";
+    const {rows:[u]}=await client.query(sql,[username,name,passwordHash]);
     await client.query("INSERT INTO tournament_memberships(tournament_id,user_id) VALUES($1,$2)",[tournamentId,u.id]);
     await client.query("INSERT INTO audit_logs(user_id,tournament_id,action,entity_id) VALUES($1,$2,'user.create',$3)",[actor.id,tournamentId,u.id]);
     await client.query("COMMIT");
