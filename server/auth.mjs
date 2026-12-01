@@ -43,7 +43,7 @@ export function readSessionToken(req) {
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 function localRequest(req) {
-  return !process.env.VERCEL && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(String(req.headers?.host||""));
+  return !process.env.VERCEL && !process.env.RENDER && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(String(req.headers?.host||""));
 }
 export function sessionCookie(req, token, age=SESSION_SECONDS) {
   return COOKIE+"="+token+"; Path=/api; HttpOnly; SameSite=Strict; Max-Age="+age+(localRequest(req)?"":"; Secure");
