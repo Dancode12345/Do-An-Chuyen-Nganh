@@ -43,7 +43,7 @@ export default function App(){
  },[]);
  useEffect(()=>{
    window.scrollTo(0,0);
-   document.title=routeTitle(route)+" | Hệ thống quản lý giải bóng đá";
+   document.title=route==="/"? "Hệ thống quản lý giải bóng đá truyền thống TN–HS–SV":routeTitle(route)+" | Hệ thống quản lý giải bóng đá truyền thống TN–HS–SV";
  },[route]);
  let page;
  if(route==="/")page=<Home/>;
