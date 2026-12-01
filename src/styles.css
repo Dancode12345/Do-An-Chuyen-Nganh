@@ -764,3 +764,37 @@ button:disabled { cursor: not-allowed; }
 @media(prefers-reduced-motion:reduce){
  .club-directory *,.club-detail *{transition:none!important}
 }
+
+/* Roster: compact, accessible seven-column table, same green palette as the portal. */
+.club-roster-scroll{max-width:100%;overflow-x:auto;padding-bottom:3px;border-radius:10px}
+.club-roster-scroll:focus-visible{outline:2px solid #15803d;outline-offset:3px}
+.club-roster-table{width:100%;min-width:700px;border-collapse:separate;border-spacing:0 6px;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
+.club-roster-table thead th{padding:12px 10px;background:#0b5d3a;color:#fff;font-weight:700;font-size:12px;text-align:center;white-space:nowrap}
+.club-roster-table thead th:first-child{border-radius:9px 0 0 9px}
+.club-roster-table thead th:last-child{border-radius:0 9px 9px 0}
+.club-roster-table tbody :is(td,th){padding:9px 10px;background:#fafcfb;border-block:1px solid #e0e9e5;text-align:center;vertical-align:middle;transition:background-color .2s,border-color .2s}
+.club-roster-table tbody td:first-child{border-left:1px solid #e0e9e5;border-radius:9px 0 0 9px}
+.club-roster-table tbody td:last-child{border-right:1px solid #e0e9e5;border-radius:0 9px 9px 0}
+.club-roster-table .club-roster-name{text-align:left;width:30%}
+.club-roster-table tbody th{font-weight:750;color:#0b1633}
+.club-roster-identity{display:flex;align-items:center;gap:9px;overflow-wrap:anywhere}
+.club-roster-avatar{display:block;width:34px;height:34px;flex-shrink:0;overflow:hidden;border-radius:8px;border:1px solid #dce6e4;background:#fff}
+.club-roster-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.club-roster-index{color:#64748b;font-weight:600}
+.club-roster-number{display:inline-grid;place-items:center;min-width:35px;height:35px;padding-inline:5px;background:#e6efe9;color:#0b5d3a;border-radius:8px;font-size:16px;font-weight:850;transition:transform .2s,background-color .2s,color .2s}
+.club-roster-position{color:#475569;font-size:12px;white-space:nowrap}
+.club-roster-stat{color:#0b5d3a;font-size:15px;font-weight:800}
+.club-roster-stat[data-zero="true"]{color:#64748b;font-size:13px;font-weight:500}
+.club-roster-cards{display:inline-flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap}
+.club-roster-card-count{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#334155}
+.club-card-symbol{display:inline-block;vertical-align:middle;width:10px;height:14px;border-radius:2px;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.club-card-symbol.yellow{background:#eab308}
+.club-card-symbol.red{background:#dc2626}
+.club-roster-table tbody tr:hover :is(td,th){background:#e8f5ed;border-color:#a9cdb6}
+.club-roster-table tbody tr:hover .club-roster-number{background:#0b5d3a;color:white}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .club-roster-table tbody tr:hover .club-roster-number{transform:scale(1.06)}
+}
+@media(prefers-reduced-motion:reduce){
+ .club-roster-table *, .club-roster-table tbody tr:hover .club-roster-number{transition:none!important;transform:none!important}
+}

@@ -1,4 +1,13 @@
 import {readCompetitionProfile} from "../src/utils/competition-profile.js";
+function emptyPlayerTotals(){return {goals:0,assists:0,yellowCards:0,redCards:0};}
+function accumulatePlayerEvent(totalsByPlayer,event,match){
+ const field={goal:"goals",assist:"assists",yellow:"yellowCards",red:"redCards"}[event.event_kind];
+ if(!Object.hasOwn({goal:1,assist:1,yellow:1,red:1},event.event_kind)||!event.player_id||match?.status!=="finished"||![match.home_team_id,match.away_team_id].includes(event.team_id)||!Number.isSafeInteger(event.quantity)||event.quantity<=0)return;
+ const key=JSON.stringify([event.team_id,event.player_id]);
+ const totals=totalsByPlayer.get(key)||emptyPlayerTotals();
+ totals[field]+=event.quantity;
+ totalsByPlayer.set(key,totals);
+}
 export function buildTournamentPayload({tournament,groups=[],teams=[],players=[],matches=[],events=[],news=[],regulations=[]}) {
   const playerTotals = new Map();
   const matchMap = new Map(matches.map(m=>[m.id,m]));
@@ -7,16 +16,11 @@ export function buildTournamentPayload({tournament,groups=[],teams=[],players=[]
     if(!matchMap.has(e.match_id))continue;
     if(!eventMap.has(e.match_id))eventMap.set(e.match_id,[]);
     eventMap.get(e.match_id).push(e);
-    if(e.player_id && matchMap.get(e.match_id).status==="finished" && ["goal","assist"].includes(e.event_kind)){
-      const key=JSON.stringify([e.team_id,e.player_id]);
-      const totals=playerTotals.get(key)||{goals:0,assists:0};
-      totals[e.event_kind==="goal"?"goals":"assists"]+=e.quantity;
-      playerTotals.set(key,totals);
-    }
+    accumulatePlayerEvent(playerTotals,e,matchMap.get(e.match_id));
   }
   const playerMap=new Map();
   for(const p of players){
-    const totals=playerTotals.get(JSON.stringify([p.team_id,p.id]))||{goals:0,assists:0};
+    const totals=playerTotals.get(JSON.stringify([p.team_id,p.id]))||emptyPlayerTotals();
     if(!playerMap.has(p.team_id))playerMap.set(p.team_id,[]);
     playerMap.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position,avatarUrl:typeof p.avatar_url==="string"?p.avatar_url:null,...totals});
   }

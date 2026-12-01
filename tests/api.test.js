@@ -56,3 +56,20 @@ test("API không tiết lộ lỗi kết nối nội bộ",async()=>{
   assert.equal(r.body.databaseConnected,false);
   assert.ok(!JSON.stringify(r.body).includes("secret test string"));
 });
+
+
+test("Tổng thẻ cá nhân lấy từ biên bản trận đã kết thúc, đúng đội và cầu thủ, không suy diễn thẻ đỏ",()=>{
+ const event=(kind,quantity=1,extra={})=>({match_id:"m",team_id:"a",player_id:"p",event_kind:kind,quantity,...extra});
+ const input={...fixture,teams:[{id:"a",name:"A"},{id:"b",name:"B"}],players:[{id:"p",team_id:"a",name:"A",jersey_number:9},{id:"p",team_id:"b",name:"B",jersey_number:9},{id:"q",team_id:"a",name:"Q",jersey_number:2}],matches:[...fixture.matches,{id:"live",status:"live",home_team_id:"a",away_team_id:"b"},{id:"later",status:"scheduled",home_team_id:"a",away_team_id:"b"}],events:[
+  event("yellow",2),event("yellow",1),event("red",1),event("goal",2),event("assist",1),event("own_goal",2),
+  event("yellow",1,{team_id:"b"}),event("yellow",8,{match_id:"live"}),event("red",8,{match_id:"later"}),event("yellow",8,{match_id:"hidden"}),event("yellow",9,{player_id:null}),event("red",1,{team_id:"outside"}),event("yellow",0),event("red",-1),event("yellow",1.5)
+ ]};
+ const data=buildTournamentPayload(input),a=data.teams[0].players[0],other=data.teams[0].players[1],b=data.teams[1].players[0];
+ assert.deepEqual([a.goals,a.assists,a.yellowCards,a.redCards],[2,1,3,1]);
+ assert.deepEqual([b.yellowCards,b.redCards],[1,0]);
+ assert.deepEqual([other.yellowCards,other.redCards],[0,0]);
+ const twoYellows=buildTournamentPayload({...input,events:[event("yellow",2)]}).teams[0].players[0];
+ assert.equal(twoYellows.yellowCards,2);assert.equal(twoYellows.redCards,0);
+ const replaced=buildTournamentPayload({...input,events:[event("yellow",1)]}).teams[0].players[0];
+ assert.equal(replaced.yellowCards,1);assert.equal(replaced.redCards,0);
+});
