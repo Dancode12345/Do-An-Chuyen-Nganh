@@ -1,6 +1,7 @@
 import { useEffect,useMemo,useState } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Shield, Target, Trophy, Users } from "lucide-react";
 import Countdown from "../components/Countdown";
+import ChampionHero from "../components/ChampionHero";
 import HomeMatch,{TeamMark} from "../components/HomeMatch";
 import {ScoreRail,PortalShortcuts,PortalEditorial,PortalClubs,PortalVideos} from "../components/HomePortal";
 import {rankStandings} from "../utils/match-center";
@@ -80,7 +81,7 @@ export default function Home(){
   return <main className="portal-home min-w-0 pb-10 sm:pb-14">
     <div className="site-container pt-5 sm:pt-7">
       <ScoreRail buckets={buckets} teams={teams}/>
-      <section className="portal-hero relative isolate mt-5 overflow-hidden rounded-2xl text-white">
+      {champion?<div className="mt-5"><ChampionHero tournament={t} teams={data.teams} matches={data.matches} primary/></div>:<section className="portal-hero relative isolate mt-5 overflow-hidden rounded-2xl text-white">
         <div className="portal-hero-light" aria-hidden="true"/>
         <div className="portal-hero-stripes" aria-hidden="true"/>
         <div className="portal-hero-inner relative grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-10 lg:p-12">
@@ -93,7 +94,6 @@ export default function Home(){
               {dateRange&&<p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{dateRange}</p>}
               {t.venue&&<p className="flex items-start gap-2 break-words"><MapPin size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{t.venue}</p>}
             </div>
-            {champion&&<a href={"#/teams/"+encodeURIComponent(champion.id)} className="mt-5 flex max-w-md items-center gap-3 rounded-xl border border-limeflash/40 bg-navypro/60 p-3"><Trophy size={25} className="shrink-0 text-limeflash" aria-hidden="true"/><div className="min-w-0 flex-1"><p className="text-xs font-bold text-limeflash">NHÀ VÔ ĐỊCH</p><p className="mt-0.5 break-words text-lg font-extrabold">{champion.name}</p></div><TeamMark team={champion}/></a>}
             <div className="mt-6 flex flex-wrap gap-2"><a href="#/match-center" className="site-button bg-limeflash text-navypro hover:bg-lime-300"><CalendarDays size={17} aria-hidden="true"/> Lịch &amp; kết quả <ArrowRight size={16} aria-hidden="true"/></a><a href="#/teams" className="site-button border-white/30 bg-white/10 text-white hover:bg-white/20"><Users size={17} aria-hidden="true"/> Đội bóng</a></div>
           </div>
           <div className="portal-featured min-w-0 p-3 sm:p-5">
@@ -103,7 +103,7 @@ export default function Home(){
             {highlight?.kind==="pending"&&<p className="mt-3 text-xs leading-5 text-slate-200">Giờ thi đấu chưa xác định hoặc đã qua nhưng chưa có kết quả từ BTC.</p>}
           </div>
         </div>
-      </section>
+      </section>}
       <PortalShortcuts tournament={t}/>
       <PortalEditorial news={data.news}/>
       <section aria-label="Tổng quan giải đấu" className="portal-metrics mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

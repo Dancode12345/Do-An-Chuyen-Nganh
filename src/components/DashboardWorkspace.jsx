@@ -3,6 +3,7 @@ import { Activity,AlertTriangle,ArrowRight,CalendarDays,CheckCircle2,ClipboardLi
 import { authRequest,useAuth } from "../context/AuthContext";
 import { dashboardProgress,dashboardTasks,activityLabel } from "../utils/dashboard";
 import { homeKickoffLabel } from "../utils/home";
+import {ChampionBadge} from "./ChampionHero";
 import { statusText } from "../utils/navigation";
 
 function Metric({Icon,label,value,detail,onClick}){
@@ -50,7 +51,7 @@ export default function DashboardWorkspace({tournament,onGo}){
   <section className="site-surface p-4 sm:p-5">
    <Heading Icon={Activity} title="Tổng quan giải đấu" description={"Dữ liệu tại "+timeLabel(d.asOf)+" (giờ Việt Nam) · "+statusText(d.status)} action={action}/>
    {d.isDemo&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-900">Giải minh họa; không sử dụng số liệu này làm kết quả chính thức.</p>}
-   {d.status==="completed"&&d.championName&&<div className="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><Trophy size={24} className="shrink-0 text-pitch"/><div><p className="text-xs font-bold text-pitch">Nhà vô địch đã xác nhận</p><p className="break-words font-extrabold text-navypro">{d.championName}</p></div></div>}
+   {d.status==="completed"&&d.championName&&<div className="mt-4"><ChampionBadge name={d.championName} logo={d.championLogo} season={tournament.season} isDemo={d.isDemo}/></div>}
    <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
     <Metric Icon={Shield} label="Đội đã duyệt" value={c.approved} detail={c.teams+" hồ sơ · "+c.pending+" chờ duyệt"} onClick={()=>go("roster")}/>
     <Metric Icon={Users} label="Cầu thủ đăng ký" value={c.players} detail="Tất cả hồ sơ trong giải" onClick={()=>go("roster")}/>

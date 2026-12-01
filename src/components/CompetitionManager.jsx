@@ -4,6 +4,7 @@ import { useAuth,authRequest } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
 import { calculateStandings } from "../utils/standings";
 import ExportButton from "./ExportButton";
+import ChampionHero from "./ChampionHero";
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="inline-flex items-center gap-2 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro disabled:opacity-50";
 const primary="inline-flex items-center gap-2 rounded bg-navypro px-4 py-2.5 text-sm font-black text-white disabled:opacity-50";
@@ -64,7 +65,6 @@ function Workspace({tournament,onChanged}){
   const leagueTie=canFinish&&isLeague&&same(standings[0],standings[1]);
   const rankReason=groupTies.length>0||leagueTie;
   const finalWinner=matches.find(m=>m.round==="Chung kết")?.winnerTeamId;
-  const official=data?.tournament.championTeamId;
   const visible=matches.filter(m=>filter==="all"||m.status===filter);
   function setField(key,value){setForm(old=>({...old,[key]:value}));}
   function setEvent(i,key,value){setEvents(old=>old.map((e,j)=>i===j?{...e,[key]:value}:e));}
@@ -76,7 +76,7 @@ function Workspace({tournament,onChanged}){
     {loading&&<p className="text-sm text-slate-500">Đang tải...</p>}
     {data&&<>
       {tournament.isDemo&&<p className="rounded bg-amber-50 p-3 text-sm text-amber-900">Dữ liệu lịch sử minh họa được giữ ở chế độ chỉ đọc.</p>}
-      {official&&<div className="flex items-center gap-3 rounded-lg bg-green-50 p-4 text-lg font-black text-green-800"><Trophy size={24}/> Vô địch: {name(official)}</div>}
+      <ChampionHero tournament={data.tournament} teams={teams} matches={matches} admin/>
       <div className="grid grid-cols-3 gap-3">{[[teams.filter(t=>t.status==="approved").length,"Đội đã duyệt"],[matches.length,"Trận đã lập"],[done,"Đã kết thúc"]].map(([n,label])=><div key={label} className="rounded border p-3"><p className="text-xs text-slate-500">{label}</p><p className="text-2xl font-black text-navypro">{n}</p></div>)}</div>
       {!readonly&&status==="draft"&&<p className="rounded bg-amber-50 p-3 text-sm">Mở đăng ký ở mục Quản lý giải đấu trước khi sinh lịch.</p>}
       {(canGenerate||canAdvance)&&<form onSubmit={generate} className="rounded-lg border bg-slate-50 p-4">

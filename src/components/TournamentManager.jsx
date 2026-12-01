@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {ChampionBadge} from "./ChampionHero";
 import { Plus, Pencil, Eye, EyeOff, Calendar, MapPin, RefreshCw } from "lucide-react";
 
 const formatNames={round_robin:"Vòng tròn một lượt",group_knockout:"Vòng bảng + loại trực tiếp",knockout:"Loại trực tiếp",double_round_robin:"Vòng tròn lượt đi – lượt về"};
@@ -53,6 +54,7 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <p className="mt-1 text-sm text-slate-500">{t.season} · {formatNames[t.format]||t.format}</p>
         {t.venue&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15}/>{t.venue}</p>}
         {(t.startsOn||t.endsOn)&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Calendar size={15}/>{t.startsOn||"Chưa xác định"} — {t.endsOn||"Chưa xác định"}</p>}
+        {t.status==="completed"&&t.championTeamId&&t.championName&&<div className="mt-4"><ChampionBadge name={t.championName} logo={t.championLogo} season={t.season} isDemo={t.isDemo}/></div>}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           <button type="button" disabled={busy||loading} onClick={()=>onRoster(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Đội &amp; cầu thủ</button>
           <button type="button" disabled={busy||loading} onClick={()=>onCompetition(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Lịch &amp; kết quả</button>

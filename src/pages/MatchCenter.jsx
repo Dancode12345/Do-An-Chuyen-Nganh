@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GitBranch, ListFilter, 
 import HomeMatch,{TeamMark} from "../components/HomeMatch";
 import StandingsGroups from "../components/StandingsGroups";
 import KnockoutBracket from "../components/KnockoutBracket";
+import ChampionHero from "../components/ChampionHero";
 import { useTournament } from "../context/TournamentContext";
 import { calculateScorers } from "../utils/standings";
 import { homeDateLabel,homeFormatLabel,homeSummary } from "../utils/home";
@@ -75,11 +76,11 @@ export default function MatchCenter({route="/match-center"}){
  const t=data.tournament;
  const stats=[{Icon:Users,n:summary.teams,label:"Đội tham dự"},{Icon:CalendarDays,n:summary.matches,label:"Trận đã lập"},{Icon:CheckCircle2,n:summary.finished,label:"Đã kết thúc"},{Icon:Clock3,n:summary.matches-summary.finished,label:"Chưa kết thúc"}];
  return <main className="site-container min-w-0 py-5 sm:py-8">
-   <section className="home-hero relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7">
+   {t.status==="completed"&&teams.has(t.championTeamId)?<ChampionHero tournament={t} teams={data.teams} matches={data.matches} primary/>:<section className="home-hero relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7">
      <div className="home-field-lines" aria-hidden="true"/>
      <div className="relative flex flex-wrap items-end justify-between gap-4"><div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-widest text-limeflash">Trung tâm giải đấu</p><h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{t.name}</h1><p className="mt-2 text-sm text-slate-200">{t.season} · {homeFormatLabel(t.format)}</p></div><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">{statusText(t.status)}</span></div>
      <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">{stats.map(({Icon,n,label})=><div key={label} className="min-w-0 rounded-xl border border-white/15 bg-navypro/35 p-3"><Icon size={18} className="text-limeflash" aria-hidden="true"/><p className="mt-2 text-2xl font-extrabold tabular-nums">{n}</p><p className="text-xs text-slate-200">{label}</p></div>)}</div>
-   </section>
+   </section>}
    <nav aria-label="Chuyên mục giải đấu" className="center-tabs mt-5 flex min-w-0 flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5 sm:gap-2">{tabs.map(({id,label,path,Icon})=><a key={id} href={path} aria-current={tab===id?"page":undefined} className={"center-tab flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-sm font-bold "+(tab===id?"center-tab-active":"")}><Icon size={17} aria-hidden="true"/>{label}</a>)}</nav>
    <div className="mt-5 min-w-0">
      {tab==="matches"&&<Fixtures key={route} data={data} teams={teams} now={now} initialKind={kind}/>}

@@ -15,7 +15,7 @@ WITH permitted AS (
 )
 SELECT t.id AS "tournamentId",t.status,t.format,t.is_published AS "isPublished",
  t.is_demo AS "isDemo",t.registration_online AS "registrationOnline",now() AS "asOf",
- champion.name AS "championName",
+ champion.name AS "championName",champion.logo AS "championLogo",
  jsonb_build_object(
   'teams',tc.total,'approved',tc.approved,'pending',tc.pending,'withdrawn',tc.withdrawn,
   'rejected',tc.rejected,'withoutPlayers',tc.without_players,'ungrouped',tc.ungrouped,
