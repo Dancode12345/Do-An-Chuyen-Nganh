@@ -34,3 +34,36 @@ test("API chuyển sự kiện thành thống kê vua phá lưới, kiến tạo
 test("Logo, ảnh tin và minh họa cầu thủ đều có trong public",()=>{
  for(const path of [...d.teams.map(t=>t.logo),...d.news.map(n=>n.imageUrl),...d.matches.map(m=>m.starImage)])assert.ok(existsSync(new URL("../public"+path,import.meta.url)),path);
 });
+
+
+test("Số áo demo đa dạng, hợp lệ, không trùng và không làm thay đổi thành tích",()=>{
+ const before=makeDemo14({originalNumbers:true});
+ assert.deepEqual(d.matches,before.matches);
+ assert.deepEqual(d.players.map(({number,...p})=>p),before.players.map(({number,...p})=>p));
+ assert.deepEqual(d.events.map(({number,...e})=>e),before.events.map(({number,...e})=>e));
+ assert.deepEqual(d.news,before.news);
+ assert.deepEqual(d.summary,before.summary);
+ for(const team of d.teams){
+  const numbers=d.players.filter(p=>p.teamId===team.id).map(p=>p.number);
+  assert.equal(new Set(numbers).size,14);
+  assert.ok(numbers.some(n=>n>14));
+  assert.ok(numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=99));
+ }
+ assert.equal(d.players.find(p=>p.id==="lq10-11-p09").number,9);
+ assert.equal(d.players.find(p=>p.id==="lq10-11-p10").number,10);
+});
+
+test("Kế hoạch đổi số áo chỉ chấp nhận dữ liệu mẫu, chạy lại không đổi, từ chối hồ sơ đã bị sửa",async()=>{
+ const {planDemoJerseys}=await import("../scripts/demo14-jerseys.mjs");
+ const before=makeDemo14({originalNumbers:true});
+ const rows=data=>data.players.map(p=>({id:p.id,team_id:p.teamId,name:p.name,position:p.position,jersey_number:p.number}));
+ const events=data=>data.events.map(e=>({player_id:e.playerId,team_id:e.teamId,recorded_name:e.name,jersey_number:e.number,source:"legacy_demo"}));
+ const changes=planDemoJerseys(before,d,rows(before),events(before));
+ assert.ok(changes.length>100);
+ assert.equal(new Set(changes.map(c=>c.team_id+"|"+c.temp_number)).size,changes.length);
+ assert.ok(changes.every(c=>c.temp_number>=80&&c.temp_number<=93));
+ assert.deepEqual(planDemoJerseys(before,d,rows(d),events(d)),[]);
+ const altered=rows(before);altered[0]={...altered[0],name:"Đã sửa"};
+ assert.throws(()=>planDemoJerseys(before,d,altered,events(before)));
+ assert.throws(()=>planDemoJerseys(before,d,rows(before),[{...events(before)[0],source:"manual"}]));
+});

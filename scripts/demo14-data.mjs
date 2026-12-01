@@ -1,5 +1,6 @@
 // Deterministic fictional dataset; never an official tournament record.
-export function makeDemo14(){
+import {demoJerseyNumbers} from "./demo14-jerseys.mjs";
+export function makeDemo14({originalNumbers=false}={}){
  const tournament={id:"demo-palei-thuen-14-2026",name:"Giải bóng đá truyền thống TN–HS–SV Palei Thuen — Demo 14 đội",season:"Hè 2026",organizer:"Ban tổ chức (minh họa)",venue:"Sân bóng đá Hậu Sanh (minh họa)",format:"group_knockout",status:"completed",startsOn:"2026-07-01",endsOn:"2026-07-24",championTeamId:"lq10-11",isDemo:true};
  const definitions=[
  ["lq10-11","LQ10-11","LQ10-11","LQ10-11.jpg","#10B981"],
@@ -93,6 +94,13 @@ export function makeDemo14(){
  addMatch({home:"lq10-11",away:"fqd",round:"Bán kết",day:22,time:"14:00",score:[3,1]});
  addMatch({home:"ftn",away:"k24",round:"Bán kết",day:22,time:"16:00",score:[2,2],penalties:[4,3]});
  addMatch({home:"lq10-11",away:"ftn",round:"Chung kết",day:24,time:"16:00",score:[3,2]});
+ // Assign realistic numbers only after the original match/event identities and MVPs
+ // have been generated. Keep IDs, names, roles and sporting results unchanged.
+ if(!originalNumbers){
+  for(const team of teams){const numbers=demoJerseyNumbers(team.id);rosters.get(team.id).forEach((p,i)=>{p.number=numbers[i];});}
+  const numberById=new Map(players.map(p=>[p.id,p.number]));
+  for(const e of events)e.number=numberById.get(e.playerId);
+ }
  const stats=players.map(p=>({...p,team:byTeam.get(p.teamId).name,goals:0,assists:0,yellow:0,red:0}));
  const playerStats=new Map(stats.map(p=>[p.id,p]));
  for(const e of events){const p=playerStats.get(e.playerId);p[e.kind==="goal"?"goals":e.kind==="assist"?"assists":e.kind]+=e.quantity;}
@@ -128,7 +136,7 @@ export function validateDemo14(d){
  if(d.teams.length!==14||d.players.length!==196||d.matches.length!==45||d.groups.length!==2||d.news.length!==8||d.regulations.length!==8)fail("Sai số lượng");
  if(![d.teams,d.players,d.matches,d.events,d.news,d.regulations].every(unique))fail("Trùng ID");
  const teams=new Map(d.teams.map(t=>[t.id,t])),players=new Map(d.players.map(p=>[p.id,p])),matches=new Map(d.matches.map(m=>[m.id,m]));
- for(const t of d.teams){const p=d.players.filter(x=>x.teamId===t.id);if(p.length!==14||new Set(p.map(x=>x.number)).size!==14)fail("Sai danh sách "+t.id);}
+ for(const t of d.teams){const p=d.players.filter(x=>x.teamId===t.id);if(p.length!==14||new Set(p.map(x=>x.number)).size!==14||p.some(x=>!Number.isInteger(x.number)||x.number<1||x.number>99))fail("Sai danh sách "+t.id);}
  const pairs=new Set(),days=new Set(),slots=new Set(),rows=new Map(d.teams.map(t=>[t.id,{id:t.id,points:0,gf:0,ga:0,played:0}]));
  for(const m of d.matches){
   if(!teams.has(m.homeTeamId)||!teams.has(m.awayTeamId)||m.homeTeamId===m.awayTeamId||m.status!=="finished")fail("Trận sai");
