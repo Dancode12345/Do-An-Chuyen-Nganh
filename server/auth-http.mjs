@@ -21,7 +21,8 @@ export function createAuthHandler(endpoint,poolFactory=getPool) {
       return json(res,405,{ok:false,error:"Phương thức không được hỗ trợ."});
     }
     try{
-      const body=method==="GET"?null:await readJson(req);
+      const workspace=endpoint==="manage"&&method==="POST"&&url.searchParams.get("resource")==="workspace";
+      const body=method==="GET"?null:await readJson(req,workspace?320*1024:16384);
       const pool=poolFactory();
       if(endpoint==="auth"){
         if(method==="GET"&&!action)return json(res,200,{ok:true,data:await getSessionUser(pool,req)});

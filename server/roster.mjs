@@ -73,7 +73,7 @@ async function requireGroup(client,tid,group){
   const {rowCount}=await client.query("SELECT code FROM tournament_groups WHERE tournament_id=$1 AND code=$2",[tid,group]);
   if(!rowCount)throw new HttpError(400,"Bảng đấu không thuộc giải này.");
 }
-async function ensureUniqueTeam(client,tid,teamId,fields){
+export async function ensureUniqueTeam(client,tid,teamId,fields){
   const {rowCount}=await client.query("SELECT id FROM teams WHERE tournament_id=$1 AND ($2::text IS NULL OR id<>$2) AND (lower(btrim(name))=lower($3) OR lower(btrim(short_name))=lower($4))",[tid,teamId,fields.name,fields.shortName]);
   if(rowCount)throw new HttpError(409,"Tên đội hoặc tên viết tắt đã tồn tại trong giải.");
 }

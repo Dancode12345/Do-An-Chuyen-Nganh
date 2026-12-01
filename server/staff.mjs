@@ -1,7 +1,9 @@
 
 import {HttpError,requireAdmin,requireManager,normalizeUsername,validUsername,validPassword,hashPassword} from "./auth.mjs";
 import {withActorTransaction,lockTournament} from "./tournament-admin.mjs";
-import {parsePlayer,assertRosterEditable,requiredText} from "./roster.mjs";
+import {parsePlayer,assertRosterEditable,requiredText,ensureUniqueTeam} from "./roster.mjs";
+import {parsePublicRegistration} from "./registration.mjs";
+import {storeTournamentImage} from "./media.mjs";
 import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 import {parseResult,validateEvents} from "./competition-rules.mjs";
 import {checkNotLaterRound,writeMatchResult} from "./competition.mjs";
@@ -51,7 +53,8 @@ export function validateReport(m,body,players){
   if(m.status==="finished")throw new HttpError(409,"Trận đã có kết quả chính thức.");
   const result=parseResult(m,{...body,status:"finished"});
   const checked=validateEvents(m,result,body.events,players);
-  return {payload:{status:"finished",homeScore:result.homeScore,awayScore:result.awayScore,homePenalties:result.homePenalties,awayPenalties:result.awayPenalties,events:checked.rows.map(e=>({playerId:e.playerId,kind:e.kind,minute:e.minute}))},needsReview:checked.needsReview};
+  const notes=parseReportNotes(body.notes);
+  return {payload:{status:"finished",homeScore:result.homeScore,awayScore:result.awayScore,homePenalties:result.homePenalties,awayPenalties:result.awayPenalties,events:checked.rows.map(e=>({playerId:e.playerId,kind:e.kind,minute:e.minute})),notes},needsReview:checked.needsReview};
 }
 export async function getStaffManagement(pool,actor,tid){
   requireManager(actor);
@@ -144,27 +147,63 @@ export async function mutateStaff(pool,actor,b){
     throw new HttpError(400,"Thao tác nhân sự không hợp lệ.");
   });}catch(e){if(["23505","23503","23514"].includes(e.code))throw new HttpError(409,"Dữ liệu trùng hoặc vi phạm ràng buộc.");throw e;}
 }
+// Coach profiles use the same validation and teams/players tables as public registration.
+export function parseReportNotes(value){
+  if(value===undefined||value===null)return "";
+  if(typeof value!=="string"||value.trim().length>1000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))throw new HttpError(400,"Ghi chú biên bản không hợp lệ (tối đa 1000 ký tự).");
+  return value.trim();
+}
+export function requireWorkspaceAction(actor,action){
+  requireStaff(actor);
+  const allowed=actor.role==="referee"?["submit_report"]:["team_register","team_edit","player_create","player_edit","player_remove"];
+  if(!allowed.includes(action))throw new HttpError(403,actor.role==="referee"?"Trọng tài chỉ được gửi biên bản trận.":"HLV/Đội trưởng chỉ quản lý hồ sơ đội bóng của mình.");
+}
+async function assertCoachRegistrationOpen(c,t,{creating=false}={}){
+  if(creating?t.status!=="registration":!["draft","registration"].includes(t.status))throw new HttpError(409,"Chỉ đăng ký hoặc sửa hồ sơ trước khi giải bắt đầu.");
+  const {rows:[schedule]}=await c.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[t.id]);
+  if(schedule.found)throw new HttpError(409,"Giải đã lập lịch. Hồ sơ đội đã khóa, liên hệ BTC nếu cần điều chỉnh.");
+}
+async function registerCoachTeam(c,actor,t,b){
+  const tid=t.id;
+  if(!(await c.query("SELECT 1 FROM tournament_memberships WHERE tournament_id=$1 AND user_id=$2",[tid,actor.id])).rowCount)throw new HttpError(403,"Bạn chưa được BTC cấp quyền đăng ký tại giải này.");
+  await assertCoachRegistrationOpen(c,t,{creating:true});
+  if((await c.query("SELECT 1 FROM coach_assignments WHERE tournament_id=$1 AND user_id=$2 LIMIT 1",[tid,actor.id])).rowCount)throw new HttpError(409,"Bạn đã có đội trong giải này. Hãy quản lý hồ sơ đội hiện tại.");
+  const f=parsePublicRegistration(b);
+  if(!f.players.length)throw new HttpError(400,"Đăng ký ít nhất một thành viên đội bóng.");
+  const max=readCompetitionProfile(t.competition_profile)?.rosterLimit||32;
+  if(f.players.length>max)throw new HttpError(400,"Giải chỉ cho phép tối đa "+max+" cầu thủ.");
+  const {rows:[limits]}=await c.query("SELECT count(*) FILTER(WHERE status IN ('pending','approved'))::int AS active,count(*)::int AS total FROM teams WHERE tournament_id=$1",[tid]);
+  if(limits.active>=32||limits.total>=128)throw new HttpError(409,"Đã đạt giới hạn đăng ký. Liên hệ BTC.");
+  await ensureUniqueTeam(c,tid,null,f);
+  const logo=f.image?(await storeTournamentImage(c,tid,f.image)).url:"/logodoi/BTT.jpg";
+  const {rows:[row]}=await c.query("INSERT INTO teams(tournament_id,name,short_name,logo,color,representative_name,contact_phone,contact_email,affiliation,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending') RETURNING id",[tid,f.name,f.shortName,logo,f.color,f.representative,f.phone,f.email,f.affiliation]);
+  for(const player of f.players)await c.query("INSERT INTO players(tournament_id,team_id,name,jersey_number,position) VALUES($1,$2,$3,$4,$5)",[tid,row.id,player.name,player.number,player.position]);
+  await c.query("INSERT INTO coach_assignments(tournament_id,team_id,user_id) VALUES($1,$2,$3)",[tid,row.id,actor.id]);
+  await audit(c,actor,tid,"team_register",row.id,{players:f.players.length,status:"pending"});
+  return {id:row.id,status:"pending"};
+}
 export async function getWorkspace(pool,actor){
   requireStaff(actor);
   return withActorTransaction(pool,actor,async c=>{
     await ready(c);
-    const isRef=actor.role==="referee";
-    const teams=isRef?[]:(await c.query("SELECT x.tournament_id,x.id,x.name,x.status,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id JOIN tournaments t ON t.id=x.tournament_id WHERE ca.user_id=$1 ORDER BY t.name,x.name",[actor.id])).rows;
-    const predicate=isRef?"EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.tournament_id=m.tournament_id AND ra.match_id=m.id AND ra.user_id=$1)":"EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.tournament_id=m.tournament_id AND ca.team_id IN (m.home_team_id,m.away_team_id) AND ca.user_id=$1)";
-    const matches=(await c.query("SELECT m.tournament_id,m.id,m.round_name,m.kickoff,m.status,m.stage,m.home_team_id,m.away_team_id,m.home_score,m.away_score,m.venue,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile,h.name AS home_name,a.name AS away_name FROM matches m JOIN tournaments t ON t.id=m.tournament_id JOIN teams h ON h.tournament_id=m.tournament_id AND h.id=m.home_team_id JOIN teams a ON a.tournament_id=m.tournament_id AND a.id=m.away_team_id WHERE "+predicate+" ORDER BY m.kickoff,m.id",[actor.id])).rows;
-    const playerScope=isRef?"EXISTS(SELECT 1 FROM referee_assignments ra JOIN matches m ON m.tournament_id=ra.tournament_id AND m.id=ra.match_id WHERE ra.user_id=$1 AND m.tournament_id=p.tournament_id AND p.team_id IN(m.home_team_id,m.away_team_id))":"EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id)";
-    const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position FROM players p WHERE "+playerScope+" ORDER BY p.jersey_number",[actor.id])).rows;
-    const lineups=(await c.query("SELECT l.tournament_id,l.match_id,l.team_id,l.player_id,l.is_starter FROM match_lineups l WHERE "+(isRef?"EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.user_id=$1 AND ra.tournament_id=l.tournament_id AND ra.match_id=l.match_id)":"EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=l.tournament_id AND ca.team_id=l.team_id)"),[actor.id])).rows;
-    const reports=isRef?(await c.query("SELECT r.tournament_id,r.match_id,r.payload,r.status,r.revision,r.needs_review,r.review_reason FROM match_reports r JOIN referee_assignments a ON a.tournament_id=r.tournament_id AND a.match_id=r.match_id WHERE a.user_id=$1",[actor.id])).rows:[];
-    return {role:actor.role,teams,matches,players,lineups,reports};
+    if(actor.role==="coach"){
+      const tournaments=(await c.query("SELECT t.id,t.name,t.season,t.status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.tournament_id=t.id AND ca.user_id=$1) AS has_team,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM tournament_memberships tm JOIN tournaments t ON t.id=tm.tournament_id WHERE tm.user_id=$1 ORDER BY t.created_at DESC,t.id",[actor.id])).rows;
+      const teams=(await c.query("SELECT x.tournament_id,x.id,x.name,x.short_name,x.logo,x.color,x.status,x.representative_name,x.contact_phone,x.contact_email,x.affiliation,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id JOIN tournaments t ON t.id=x.tournament_id WHERE ca.user_id=$1 ORDER BY t.name,x.name",[actor.id])).rows;
+      const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position FROM players p WHERE EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id) ORDER BY p.jersey_number",[actor.id])).rows;
+      return {role:actor.role,tournaments,teams,players,matches:[],lineups:[],reports:[]};
+    }
+    const matches=(await c.query("SELECT m.tournament_id,m.id,m.round_name,m.kickoff,m.status,m.stage,m.home_team_id,m.away_team_id,m.home_score,m.away_score,m.venue,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,h.name AS home_name,a.name AS away_name FROM matches m JOIN tournaments t ON t.id=m.tournament_id JOIN teams h ON h.tournament_id=m.tournament_id AND h.id=m.home_team_id JOIN teams a ON a.tournament_id=m.tournament_id AND a.id=m.away_team_id WHERE EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.tournament_id=m.tournament_id AND ra.match_id=m.id AND ra.user_id=$1) ORDER BY m.kickoff,m.id",[actor.id])).rows;
+    const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position FROM players p WHERE EXISTS(SELECT 1 FROM referee_assignments ra JOIN matches m ON m.tournament_id=ra.tournament_id AND m.id=ra.match_id WHERE ra.user_id=$1 AND m.tournament_id=p.tournament_id AND p.team_id IN(m.home_team_id,m.away_team_id)) ORDER BY p.jersey_number",[actor.id])).rows;
+    const lineups=(await c.query("SELECT l.tournament_id,l.match_id,l.team_id,l.player_id,l.is_starter FROM match_lineups l WHERE EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.user_id=$1 AND ra.tournament_id=l.tournament_id AND ra.match_id=l.match_id)",[actor.id])).rows;
+    const reports=(await c.query("SELECT r.tournament_id,r.match_id,r.payload,r.status,r.revision,r.needs_review,r.review_reason FROM match_reports r JOIN referee_assignments a ON a.tournament_id=r.tournament_id AND a.match_id=r.match_id WHERE a.user_id=$1",[actor.id])).rows;
+    return {role:actor.role,teams:[],matches,players,lineups,reports};
   });
 }
 export async function mutateWorkspace(pool,actor,b){
-  requireStaff(actor);
+  requireWorkspaceAction(actor,b.action);
   try{return await withActorTransaction(pool,actor,async c=>{
     await ready(c);const tid=id(b.tournamentId),t=await lockStaffTournament(c,tid);editable(t);
     if(actor.role==="referee"){
-      if(b.action!=="submit_report")throw new HttpError(403,"Trọng tài chỉ được gửi biên bản trận.");
       await assignment(c,actor,tid,b.matchId);
       if(t.status!=="in_progress")throw new HttpError(409,"Giải chưa bắt đầu.");
       const m=await findMatch(c,tid,b.matchId);
@@ -174,14 +213,21 @@ export async function mutateWorkspace(pool,actor,b){
       await c.query("INSERT INTO match_reports(tournament_id,match_id,submitted_by,payload,status,needs_review) VALUES($1,$2,$3,$4::jsonb,'pending',$5) ON CONFLICT(tournament_id,match_id) DO UPDATE SET submitted_by=EXCLUDED.submitted_by,payload=EXCLUDED.payload,status='pending',needs_review=EXCLUDED.needs_review,revision=match_reports.revision+1,review_reason='',reviewed_by=NULL,reviewed_at=NULL,submitted_at=now()",[tid,m.id,actor.id,JSON.stringify(report.payload),report.needsReview]);
       await audit(c,actor,tid,"submit_report",m.id,{needsReview:report.needsReview});return {id:m.id};
     }
+    if(b.action==="team_register")return registerCoachTeam(c,actor,t,b);
     const teamId=id(b.teamId);await assignment(c,actor,tid,teamId);
-    const {rows:[team]}=await c.query("SELECT status FROM teams WHERE tournament_id=$1 AND id=$2",[tid,teamId]);
-    if(!team||!["approved","pending"].includes(team.status))throw new HttpError(409,"Đội không còn đủ điều kiện.");
+    const {rows:[team]}=await c.query("SELECT status,logo FROM teams WHERE tournament_id=$1 AND id=$2",[tid,teamId]);
+    if(!team||!["approved","pending","rejected"].includes(team.status))throw new HttpError(409,"Đội không còn đủ điều kiện.");
+    await assertCoachRegistrationOpen(c,t);
+    if(b.action==="team_edit"){
+      const f=parsePublicRegistration({...b,players:[]});
+      await ensureUniqueTeam(c,tid,teamId,f);
+      const logo=f.image?(await storeTournamentImage(c,tid,f.image)).url:b.removeLogo===true?"/logodoi/BTT.jpg":team.logo;
+      await c.query("UPDATE teams SET name=$3,short_name=$4,logo=$5,color=$6,representative_name=$7,contact_phone=$8,contact_email=$9,affiliation=$10,status='pending' WHERE tournament_id=$1 AND id=$2",[tid,teamId,f.name,f.shortName,logo,f.color,f.representative,f.phone,f.email,f.affiliation]);
+      await audit(c,actor,tid,"team_edit",teamId,{status:"pending"});return {id:teamId,status:"pending"};
+    }
     const players=(await c.query("SELECT id FROM players WHERE tournament_id=$1 AND team_id=$2",[tid,teamId])).rows;
     const profile=readCompetitionProfile(t.competition_profile);
-    if(b.action==="save_lineup")return saveLineup(c,actor,t,b);
     assertRosterEditable(t.status);
-    if(!["player_create","player_edit","player_remove"].includes(b.action))throw new HttpError(403,"HLV chỉ quản lý cầu thủ và đội hình đội mình.");
     let pid=b.playerId;
     if(b.action==="player_create"){
       if(players.length>=(profile?.rosterLimit||32))throw new HttpError(409,"Đã đạt giới hạn cầu thủ.");
@@ -190,6 +236,7 @@ export async function mutateWorkspace(pool,actor,b){
     }else{
       if(!players.some(p=>p.id===pid))throw new HttpError(404,"Cầu thủ không thuộc đội.");
       if(b.action==="player_remove"){
+        if(players.length<=1)throw new HttpError(409,"Hồ sơ đội cần ít nhất một thành viên.");
         const {rows:[used]}=await c.query("SELECT EXISTS(SELECT 1 FROM match_events WHERE tournament_id=$1 AND player_id=$2) AS found",[tid,pid]);
         if(used.found)throw new HttpError(409,"Cầu thủ đã có sự kiện.");
         if((await c.query("SELECT 1 FROM match_lineups WHERE tournament_id=$1 AND team_id=$2 AND player_id=$3 LIMIT 1",[tid,teamId,pid])).rowCount)throw new HttpError(409,"Cầu thủ đang có trong đội hình trận. Hãy thay thế hoặc bỏ cầu thủ khỏi đội hình trước.");
@@ -199,7 +246,8 @@ export async function mutateWorkspace(pool,actor,b){
         await c.query("UPDATE players SET name=$4,jersey_number=$5,position=$6 WHERE tournament_id=$1 AND team_id=$2 AND id=$3",[tid,teamId,pid,p.name,p.number,p.position]);
       }
     }
-    await audit(c,actor,tid,b.action,pid,{teamId});return {id:pid};
+    await c.query("UPDATE teams SET status='pending' WHERE tournament_id=$1 AND id=$2",[tid,teamId]);
+    await audit(c,actor,tid,b.action,pid,{teamId,status:"pending"});return {id:pid,status:"pending"};
   });}catch(e){if(["23505","23503","23514"].includes(e.code))throw new HttpError(409,"Dữ liệu trùng hoặc vi phạm ràng buộc.");throw e;}
 }
 

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {requireManager,requireTournamentAccess,requireUser} from "../server/auth.mjs";
-import {requireStaff,staffRole,validateLineup,validateReport,mutateWorkspace} from "../server/staff.mjs";
+import {requireStaff,staffRole,validateLineup,validateReport,mutateWorkspace,requireWorkspaceAction,parseReportNotes} from "../server/staff.mjs";
 import {createAuthHandler} from "../server/auth-http.mjs";
 const users=["coach","referee"].map(role=>({id:"11111111-1111-4111-8111-111111111111",role}));
 test("Staff cannot enter manager scope; managers cannot enter staff scope",async()=>{
@@ -63,4 +63,33 @@ test("A coach cannot edit another team",async()=>{
   throw new Error("Unexpected query "+sql);
  }};
  await assert.rejects(mutateWorkspace({connect:async()=>client},actor,{action:"player_create",tournamentId:"t",teamId:"other"}),{status:403});
+});
+
+test("Role actions are narrowly scoped before any DB write",async()=>{
+ const [coach,referee]=users;
+ for(const action of ["save_lineup","submit_report","team_status","generate","assign"])await assert.rejects(mutateWorkspace({},coach,{action}),{status:403});
+ for(const action of ["team_register","team_edit","player_create","approve_report","save_lineup"])await assert.rejects(mutateWorkspace({},referee,{action}),{status:403});
+ for(const action of ["team_register","team_edit","player_create","player_edit","player_remove"])assert.doesNotThrow(()=>requireWorkspaceAction(coach,action));
+ assert.doesNotThrow(()=>requireWorkspaceAction(referee,"submit_report"));
+});
+test("Coach may not register a team outside granted tournament membership",async()=>{
+ const actor=users[0],calls=[];
+ const client={release(){},async query(sql){
+  calls.push(sql);
+  if(sql.includes("FROM users WHERE id="))return {rows:[{role:actor.role}]};
+  if(sql.includes("to_regclass"))return {rows:[{ready:true}]};
+  if(sql.includes("FROM tournaments WHERE id="))return {rows:[{id:"t",status:"registration",is_demo:false}]};
+  if(sql.includes("FROM tournament_memberships"))return {rowCount:0,rows:[]};
+  if(["BEGIN","ROLLBACK"].includes(sql))return {};
+  throw new Error("Unexpected query "+sql);
+ }};
+ await assert.rejects(mutateWorkspace({connect:async()=>client},actor,{action:"team_register",tournamentId:"t"}),{status:403});
+ assert.ok(calls.includes("ROLLBACK"));assert.ok(!calls.some(sql=>sql.includes("INSERT INTO teams")));
+});
+test("Referee notes are validated and retained in review payload",()=>{
+ assert.equal(parseReportNotes("  Ghi chu  "),"Ghi chu");assert.equal(parseReportNotes(undefined),"");
+ assert.throws(()=>parseReportNotes("x".repeat(1001)),{status:400});assert.throws(()=>parseReportNotes({}),{status:400});
+ const m={status:"scheduled",stage:"league",home_team_id:"a",away_team_id:"b"};
+ const r=validateReport(m,{homeScore:0,awayScore:0,events:[],notes:"Violation observed"},[]);
+ assert.equal(r.payload.notes,"Violation observed");
 });
