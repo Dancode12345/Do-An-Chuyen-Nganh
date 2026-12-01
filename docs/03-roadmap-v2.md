@@ -5,7 +5,7 @@ Mã nguồn có bộ kiểm tra chỉ đọc từng giải: tỷ số từng đ�
 
 ## 02–09
 02. Thống kê và hồ sơ cầu thủ: đã bổ sung route #/players/:id, liên kết từ đội hình/bảng thống kê/diễn biến, bộ lọc 4 chỉ số, xuất CSV, lịch sử sự kiện, danh hiệu đã công bố. Không suy đoán số lần ra sân. Hạng theo toàn giải giữ nguyên khi lọc đội. Cần chạy npm run check và nghiệm thu trình duyệt.
-03. Điều lệ và vinh danh.
+03. Điều lệ và vinh danh: đã nâng cấp trang điều lệ công khai thành tài liệu đọc toàn văn với mục lục, tìm kiếm, điều hướng không đổi hash, mở/thu gọn, thông tin áp dụng, in A4 toàn văn. Nội dung gốc, quyền sửa và vòng đời giải giữ nguyên; chưa bổ sung quản lý phiên bản/ngày công bố hoặc đại sảnh vinh danh. Cần nghiệm thu trên trình duyệt và bản in.
 04. Dashboard quản trị.
 05. Đăng ký và duyệt hồ sơ.
 06. Thuật toán nhiều bảng, suất miễn đấu, nhiều sân.

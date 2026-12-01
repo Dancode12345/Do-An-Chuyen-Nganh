@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {regulationSections,splitRuleContent,ruleDocumentState} from "../src/utils/regulation-document.js";
+test("Giữ số điều thật, chỉ thêm chỉ số điều hướng",()=>assert.ok((()=>{const s=regulationSections([{id:"b",title:"Điều 5. Luật thi đấu",content:"Văn bản"}]);return s[0].index===1&&s[0].prefix==="Điều 5"&&s[0].heading==="Luật thi đấu"&&s[0].title==="Điều 5. Luật thi đấu";})()));
+test("Không tự tạo số điều cho tiêu đề tự do",()=>assert.ok((()=>{const s=regulationSections([{id:"a",title:"Đăng ký",content:"A"}]);return s[0].prefix===null&&s[0].heading==="Đăng ký";})()));
+test("Tiêu đề chương La Mã và dấu gạch",()=>assert.ok((()=>{const r=regulationSections([{id:"a",title:"Chương II – Thể thức thi đấu"}])[0];return r.prefix==="Chương II"&&r.heading==="Thể thức thi đấu";})()));
+test("Giữ thứ tự và nội dung, không sửa đối tượng nguồn",()=>assert.ok((()=>{const a=[{id:"a",title:"Điều 8. Tổng kết",content:"A"},{id:"b",title:"Điều 2. Đăng ký",content:"B"}],before=JSON.stringify(a),r=regulationSections(a);return r.map(x=>x.id).join(",")==="a,b"&&r[1].content==="B"&&JSON.stringify(a)===before&&r[0].anchor!==r[1].anchor;})()));
+test("Giữ dòng và đoạn trong văn bản",()=>assert.ok((()=>JSON.stringify(splitRuleContent("1. Mục A\r\n- Ý một\r\n\r\n2. Mục B"))===JSON.stringify(["1. Mục A\n- Ý một","2. Mục B"]))()));
+test("Nội dung HTML chỉ là chữ",()=>assert.ok((()=>splitRuleContent("<script>alert(1)</script>")[0]==="<script>alert(1)</script>")()));
+test("Giải demo đã kết thúc ghi rõ minh họa và khóa",()=>assert.ok((()=>{const s=ruleDocumentState({isDemo:true,status:"completed"},8);return s.demo&&s.locked&&s.label==="Điều lệ minh họa";})()));
+test("Không suy đoán ngày hoặc phiên bản",()=>assert.ok((()=>{const s=ruleDocumentState({status:"registration"},2);return !s.locked&&!s.demo&&s.label==="Điều lệ giải đấu";})()));
+test("Giải chưa có văn bản hiển thị trạng thái trống",()=>assert.ok((()=>ruleDocumentState({status:"draft"},0).label==="Chưa có văn bản")()));
+test("Giữ số điều nhiều chữ số",()=>assert.ok((()=>{const r=regulationSections([{id:"a",title:"Điều 12: Khiếu nại"}])[0];return r.prefix==="Điều 12"&&r.heading==="Khiếu nại";})()));
