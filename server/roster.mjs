@@ -1,4 +1,5 @@
 import { HttpError } from "./auth.mjs";
+import {randomInt} from "node:crypto";
 import {parseContact} from "./team-contact.mjs";
 import {readCompetitionProfile} from "../src/utils/competition-profile.js";
 import { mediaId,assertMediaAccess } from "./media.mjs";
@@ -92,6 +93,14 @@ export async function getRoster(pool,actor,tid){
     return {hasSchedule:!!schedule?.found,tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,representative:t.representative_name||"",phone:t.contact_phone||"",email:t.contact_email||"",affiliation:t.affiliation||"",players:grouped.get(t.id)||[]}))};
   });
 }
+export function balancedGroupDraw(teams,groups,pick=randomInt){
+ const approved=teams.filter(t=>t.status==="approved");
+ if(groups.length!==2||new Set(groups.map(g=>g.code)).size!==2||approved.length<4||approved.length>32||teams.some(t=>t.status==="pending")||approved.some(t=>t.group_code))throw new HttpError(409,"Cần đúng hai bảng, 4–32 đội đã duyệt chưa phân bảng và không còn hồ sơ chờ duyệt.");
+ const ids=approved.map(t=>t.id);
+ if(new Set(ids).size!==ids.length)throw new HttpError(400,"Đội bóng bị trùng.");
+ for(let i=ids.length-1;i>0;i--){const j=pick(i+1);[ids[i],ids[j]]=[ids[j],ids[i]];}
+ return ids.map((id,i)=>({id,group:groups[i%2].code}));
+}
 export async function mutateRoster(pool,actor,body){
   const tid=body.tournamentId;
   try{
@@ -99,16 +108,25 @@ export async function mutateRoster(pool,actor,body){
       const tournament=await lockTournament(client,actor,tid);
       assertRosterEditable(tournament.status);
       const action=body.action;
-      if(["group_create","group_remove","team_create","team_status"].includes(action)){
+      if(["group_create","group_remove","group_draw","team_create","team_status"].includes(action)){
         const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
         if(schedule?.found)throw new HttpError(409,"Đã lập lịch. Hãy xóa lịch chưa thi đấu trước khi đổi danh sách đội hoặc bảng.");
       }
       let entity,details={};
       if(action==="group_create"){
         if(tournament.format!=="group_knockout")throw new HttpError(409,"Thể thức này không chia bảng.");
+        const {rows:existingGroups}=await client.query("SELECT code FROM tournament_groups WHERE tournament_id=$1",[tid]);
+        if(existingGroups.length>=2)throw new HttpError(409,"Thể thức hiện tại hỗ trợ đúng hai bảng.");
         const f=parseGroup(body);
         await client.query("INSERT INTO tournament_groups(tournament_id,code,name) VALUES($1,$2,$3)",[tid,f.code,f.name]);
         entity=f.code;
+      }else if(action==="group_draw"){
+        if(tournament.format!=="group_knockout"||tournament.is_demo)throw new HttpError(409,"Giải không hỗ trợ bốc thăm.");
+        const {rows:groups}=await client.query("SELECT code FROM tournament_groups WHERE tournament_id=$1 ORDER BY code",[tid]);
+        const {rows:teams}=await client.query("SELECT id,status,group_code FROM teams WHERE tournament_id=$1 ORDER BY id",[tid]);
+        const draw=balancedGroupDraw(teams,groups);
+        for(const row of draw)await client.query("UPDATE teams SET group_code=$3 WHERE tournament_id=$1 AND id=$2",[tid,row.id,row.group]);
+        entity=tid;details={draw};
       }else if(action==="group_remove"){
         if(tournament.format!=="group_knockout")throw new HttpError(409,"Thể thức này không chia bảng.");
         const code=parseGroup({code:body.code,name:"Bảng"}).code;

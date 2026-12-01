@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseGroup,parseTeam,parsePlayer,assertRosterEditable,nextTeamStatus,mutateRoster,getRoster } from "../server/roster.mjs";
+import { parseGroup,parseTeam,parsePlayer,assertRosterEditable,nextTeamStatus,mutateRoster,getRoster,balancedGroupDraw } from "../server/roster.mjs";
 
 const actor={id:"11111111-1111-4111-8111-111111111111",role:"btc"};
 const tour={id:"demo",status:"registration",format:"group_knockout"};
@@ -60,4 +60,15 @@ test("Không sửa danh sách giải đang thi đấu",async()=>{
  const {pool,calls}=fakePool(()=>({rows:[]}),{...tour,status:"in_progress"});
  await assert.rejects(mutateRoster(pool,actor,{...team,tournamentId:"demo",action:"team_create"}),{status:409});
  assert.ok(!calls.some(c=>c.sql.startsWith("INSERT INTO teams")));
+});
+
+test("Bốc thăm cân bằng và không ghi đè bảng đã lập",()=>{
+ const teams=Array.from({length:7},(_,i)=>({id:String(i),status:"approved",group_code:null}));
+ const groups=[{code:"A"},{code:"B"}],draw=balancedGroupDraw(teams,groups,n=>n-1);
+ assert.equal(draw.filter(t=>t.group==="A").length,4);
+ assert.equal(draw.filter(t=>t.group==="B").length,3);
+ assert.equal(new Set(draw.map(t=>t.id)).size,7);
+ assert.throws(()=>balancedGroupDraw([{...teams[0],group_code:"A"},...teams.slice(1)],groups),{status:409});
+ assert.throws(()=>balancedGroupDraw([...teams,{id:"pending",status:"pending"}],groups),{status:409});
+ assert.throws(()=>balancedGroupDraw(teams.slice(0,3),groups),{status:409});
 });
