@@ -85,6 +85,8 @@ export async function mutateCompetition(pool,actor,body){
         if(schema.ready){
           const {rows:[report]}=await client.query("SELECT status FROM match_reports WHERE tournament_id=$1 AND match_id=$2",[tid,m.id]);
           if(report&&report.status!=="rejected")throw new HttpError(409,"Trận có biên bản trọng tài. Hãy xử lý ở Nhân sự & phân công.");
+          const assigned=(await client.query("SELECT 1 FROM referee_assignments WHERE tournament_id=$1 AND match_id=$2",[tid,m.id])).rowCount;
+          if(assigned&&body.status==="finished")throw new HttpError(409,"Trận đã phân công trọng tài. Cần trọng tài gửi biên bản hoặc thu hồi phân công trước khi nhập kết quả trực tiếp.");
         }
         details=await writeMatchResult(client,tid,m,body,players);
         entity=m.id;

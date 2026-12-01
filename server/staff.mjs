@@ -123,6 +123,9 @@ export async function mutateStaff(pool,actor,b){
       }else await c.query("DELETE FROM "+table+" WHERE tournament_id=$1 AND "+key+"=$2 AND user_id=$3",[tid,target,uid]);
       await audit(c,actor,tid,b.action,target,{role,userId:uid});return {id:target};
     }
+    if(b.action==="save_lineup"){
+      editable(t);return saveLineup(c,actor,t,b);
+    }
     if(b.action==="approve_report"||b.action==="reject_report"){
       editable(t);if(t.status!=="in_progress")throw new HttpError(409,"Giải chưa bắt đầu.");
       const m=await findMatch(c,tid,b.matchId);
@@ -176,14 +179,7 @@ export async function mutateWorkspace(pool,actor,b){
     if(!team||!["approved","pending"].includes(team.status))throw new HttpError(409,"Đội không còn đủ điều kiện.");
     const players=(await c.query("SELECT id FROM players WHERE tournament_id=$1 AND team_id=$2",[tid,teamId])).rows;
     const profile=readCompetitionProfile(t.competition_profile);
-    if(b.action==="save_lineup"){
-      const m=await findMatch(c,tid,b.matchId);
-      if(!["registration","in_progress"].includes(t.status)||team.status!=="approved"||m.status!=="scheduled"||!m.kickoff||new Date(m.kickoff)<=new Date()||![m.home_team_id,m.away_team_id].includes(teamId))throw new HttpError(409,"Chỉ đăng ký đội hình đội mình trước giờ trận chưa thi đấu.");
-      const rows=validateLineup(b.starters,b.substitutes,players,profile?.playersPerSide);
-      await c.query("DELETE FROM match_lineups WHERE tournament_id=$1 AND match_id=$2 AND team_id=$3",[tid,m.id,teamId]);
-      for(const r of rows)await c.query("INSERT INTO match_lineups(tournament_id,match_id,team_id,player_id,is_starter,submitted_by) VALUES($1,$2,$3,$4,$5,$6)",[tid,m.id,teamId,r.playerId,r.isStarter,actor.id]);
-      await audit(c,actor,tid,"save_lineup",m.id,{teamId,starters:b.starters.length,substitutes:b.substitutes.length});return {id:m.id};
-    }
+    if(b.action==="save_lineup")return saveLineup(c,actor,t,b);
     assertRosterEditable(t.status);
     if(!["player_create","player_edit","player_remove"].includes(b.action))throw new HttpError(403,"HLV chỉ quản lý cầu thủ và đội hình đội mình.");
     let pid=b.playerId;
@@ -204,4 +200,16 @@ export async function mutateWorkspace(pool,actor,b){
     }
     await audit(c,actor,tid,b.action,pid,{teamId});return {id:pid};
   });}catch(e){if(["23505","23503","23514"].includes(e.code))throw new HttpError(409,"Dữ liệu trùng hoặc vi phạm ràng buộc.");throw e;}
+}
+
+async function saveLineup(c,actor,t,b){
+  const tid=t.id,teamId=id(b.teamId);
+  const {rows:[team]}=await c.query("SELECT status FROM teams WHERE tournament_id=$1 AND id=$2",[tid,teamId]);
+  const m=await findMatch(c,tid,b.matchId);
+  if(!team||!["registration","in_progress"].includes(t.status)||team.status!=="approved"||m.status!=="scheduled"||!m.kickoff||new Date(m.kickoff)<=new Date()||![m.home_team_id,m.away_team_id].includes(teamId))throw new HttpError(409,"Chỉ đăng ký đội hình trước giờ trận chưa thi đấu.");
+  const players=(await c.query("SELECT id FROM players WHERE tournament_id=$1 AND team_id=$2",[tid,teamId])).rows;
+  const rows=validateLineup(b.starters,b.substitutes,players,readCompetitionProfile(t.competition_profile)?.playersPerSide);
+  await c.query("DELETE FROM match_lineups WHERE tournament_id=$1 AND match_id=$2 AND team_id=$3",[tid,m.id,teamId]);
+  for(const r of rows)await c.query("INSERT INTO match_lineups(tournament_id,match_id,team_id,player_id,is_starter,submitted_by) VALUES($1,$2,$3,$4,$5,$6)",[tid,m.id,teamId,r.playerId,r.isStarter,actor.id]);
+  await audit(c,actor,tid,"save_lineup",m.id,{teamId,starters:b.starters.length,substitutes:b.substitutes.length});return {id:m.id};
 }

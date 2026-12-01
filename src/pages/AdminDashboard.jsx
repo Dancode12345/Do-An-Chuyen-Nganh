@@ -8,6 +8,9 @@ import CompetitionManager from "../components/CompetitionManager";
 import ContentManager from "../components/ContentManager";
 import ExportButton from "../components/ExportButton";
 import DashboardWorkspace from "../components/DashboardWorkspace";
+import StaffManager from "../components/StaffManager";
+import PasswordChange from "../components/PasswordChange";
+import {roleLabel} from "../utils/roles";
 import { CalendarDays,Newspaper,LayoutDashboard,RefreshCw,ArrowRight } from "lucide-react";
 import { managedTournamentId } from "../utils/professional";
 import { statusText } from "../utils/navigation";
@@ -66,7 +69,7 @@ export default function AdminDashboard(){
   const users=overview?.users||[];
   const managedId=managedTournamentId(tournaments,requestedManagedId,publicId);
   const managed=tournaments.find(t=>t.id===managedId);
-  const items=[["overview","Tổng quan",LayoutDashboard],["tournaments","Giải đấu",Trophy],["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper],...(admin?[["users","Tài khoản",ShieldCheck]]:[])];
+  const items=[["overview","Tổng quan",LayoutDashboard],["tournaments","Giải đấu",Trophy],["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper],["staff","Nhân sự & phân công",Users],["password","Đổi mật khẩu",ShieldCheck],...(admin?[["users","Tài khoản",ShieldCheck]]:[])];
   function go(p,id){if(id)setManagedId(id);setPanel(p);}
   return <main className="site-container py-6"><div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]"><aside className="site-surface p-3 lg:sticky lg:top-24"><p className="px-2 py-2 text-xs font-bold uppercase text-slate-500">Điều hành hệ thống</p><nav aria-label="Quản trị" className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">{items.map(([key,label,Icon])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>go(key)} className={"admin-nav "+(panel===key?"admin-nav-active":"")}><Icon size={17}/>{label}</button>)}</nav><a href="#/" className="mt-3 block px-2 text-xs font-bold text-pitch">← Trang công khai</a></aside><div className="min-w-0">
     <header className="home-hero rounded-xl p-6 text-white md:p-8">
@@ -83,6 +86,8 @@ export default function AdminDashboard(){
     </div>
     <section className="site-surface mt-4 p-5"><h2 className="font-extrabold">Trạng thái giải đấu</h2>{[["draft","Nháp"],["registration","Mở đăng ký"],["in_progress","Đang thi đấu"],["completed","Đã kết thúc"]].map(([k,l])=>{const n=tournaments.filter(t=>t.status===k).length;return <div key={k} className="mt-3"><div className="flex justify-between text-sm"><span>{l}</span><b>{n}</b></div><div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-pitch" style={{width:100*n/Math.max(1,tournaments.length)+"%"}}/></div></div>})}<div className="mt-4 flex flex-wrap gap-2"><button className="site-button site-button-primary" onClick={()=>go("tournaments")}>Quản lý giải đấu</button><ExportButton name="giai-dau" rows={[["Tên giải","Mùa giải","Trạng thái","Địa điểm"],...tournaments.map(t=>[t.name,t.season,t.status,t.venue])]} /></div></section></>}
     {panel==="tournaments"&&<TournamentManager canMarkDemo={admin} onContent={id=>go("content",id)} tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} onRoster={id=>go("roster",id)} onCompetition={id=>go("competition",id)} /> }
+    {panel==="staff"&&<section className="site-surface mt-5 p-4"><label className="block text-sm font-bold">Giải đang quản lý<select className={inputClass} value={managedId||""} onChange={e=>setManagedId(e.target.value)}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>{managed&&<StaffManager key={managed.id} tournament={managed} onChanged={load}/>}</section>}
+    {panel==="password"&&<PasswordChange/>}
     {panel==="roster"&&<RosterManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
     {panel==="competition"&&<CompetitionManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId} onChanged={()=>load()}/>}
     {panel==="content"&&<ContentManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
@@ -101,7 +106,7 @@ export default function AdminDashboard(){
         <h2 className="text-xl font-black text-navypro">Quản lý tài khoản</h2>
         <div className="mt-4 space-y-3">
           {users.map(u=><article key={u.id} className="rounded border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-black text-navypro">{u.displayName} <span className="font-normal text-slate-500">(@{u.username})</span></p><p className="mt-1 text-xs font-bold text-slate-600">{u.role==="admin"?"Admin":"Ban tổ chức"} · {u.isActive?"Đang hoạt động":"Đã khóa"}</p></div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-black text-navypro">{u.displayName} <span className="font-normal text-slate-500">(@{u.username})</span></p><p className="mt-1 text-xs font-bold text-slate-600">{roleLabel(u.role)} · {u.isActive?"Đang hoạt động":"Đã khóa"}</p></div>
               {u.role==="btc"&&<button disabled={busy} className="rounded border border-slate-300 px-3 py-2 text-sm font-bold text-navypro" onClick={()=>{if(u.isActive&&!window.confirm("Khóa tài khoản này và thu hồi các phiên đăng nhập?"))return;mutate("PATCH",{userId:u.id,action:"set_active",isActive:!u.isActive},u.isActive?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.");}}>{u.isActive?"Khóa":"Mở khóa"}</button>}
             </div>
             {u.role==="btc"&&<div className="mt-3 border-t pt-3">

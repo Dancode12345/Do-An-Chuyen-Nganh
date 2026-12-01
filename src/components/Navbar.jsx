@@ -2,6 +2,7 @@ import { BarChart3, BookOpen, CalendarDays, ChevronRight, House, LogIn, Menu, Ne
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { activeSection } from "../utils/navigation";
+import {roleLabel} from "../utils/roles";
 
 const navItems=[
   {label:"Trang chủ",path:"/",Icon:House},
@@ -31,7 +32,7 @@ export default function Navbar({route}){
   },[open]);
   function accountLink(mobile=false){
     return <a href={"#"+accountPath} aria-current={current===accountPath?"page":undefined} onClick={()=>setOpen(false)} className={"site-button site-button-primary "+(mobile?"w-full justify-center":"shrink-0")}>
-      <AccountIcon size={17} aria-hidden="true"/>{user?"Quản trị":"Đăng nhập"}
+      <AccountIcon size={17} aria-hidden="true"/>{user?["coach","referee"].includes(user.role)?roleLabel(user.role):"Quản trị":"Đăng nhập"}
     </a>;
   }
   return <header className="site-header">
