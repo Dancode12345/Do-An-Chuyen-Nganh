@@ -5,6 +5,8 @@ import StandingsGroups from "../components/StandingsGroups";
 import KnockoutBracket from "../components/KnockoutBracket";
 import ChampionHero from "../components/ChampionHero";
 import { useTournament } from "../context/TournamentContext";
+import ScorerTable from "../components/ScorerTable";
+import {rankMetric,matchesText} from "../utils/professional";
 import { calculateScorers } from "../utils/standings";
 import { homeDateLabel,homeFormatLabel,homeSummary } from "../utils/home";
 import { statusText,matchCenterView } from "../utils/navigation";
@@ -53,18 +55,16 @@ function Fixtures({data,teams,now,initialKind}){
  </section>;
 }
 function Scorers({data}){
- const rows=calculateScorers(data.teams,data.matches).slice(0,10);
+ const ranked=rankMetric(calculateScorers(data.teams,data.matches),"goals");
+ const rows=ranked.filter(p=>p.rank<=10);
  const [search,setSearch]=useState("");
- let rank=0;
- const ranked=rows.map((p,i)=>{if(i===0||p.goals!==rows[i-1].goals)rank=i+1;return {...p,rank};});
- const q=search.trim().toLocaleLowerCase("vi");
- const visible=ranked.filter(p=>(p.name+" "+p.team).toLocaleLowerCase("vi").includes(q));
+ const visible=rows.filter(p=>matchesText(search,p.name,p.team,p.number));
  const incomplete=data.matches.some(m=>m.status==="finished"&&m.needsReview);
  return <section className="site-surface p-4 sm:p-6">
-   <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold text-navypro">Cầu thủ ghi bàn nổi bật</h2><p className="mt-1 text-sm text-slate-500">Top 10 theo dữ liệu sự kiện đã ghi nhận.</p></div><label className="w-full max-w-xs text-xs font-bold text-slate-600">Tìm trong top 10<input value={search} onChange={e=>setSearch(e.target.value)} className={inputClass+" mt-1.5"} placeholder="Tên cầu thủ hoặc đội"/></label></div>
-   {visible.length?<div className="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200">{visible.map(p=><div key={p.id} className="flex min-w-0 items-center gap-3 p-3 sm:p-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-sm font-extrabold text-navypro">{p.rank}</span><div className="min-w-0 flex-1"><p className="break-words font-bold text-navypro">{p.name}{p.number!=null?" · #"+p.number:""}</p><p className="break-words text-xs text-slate-500">{p.team}</p><div className="mt-2 max-w-[360px] overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="h-1.5 rounded-full bg-turf" style={{width:100*p.goals/Math.max(1,rows[0].goals)+"%"}}/></div></div><span className="shrink-0 font-extrabold tabular-nums text-pitch">{p.goals} bàn</span></div>)}</div>:<div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{rows.length?"Không tìm thấy cầu thủ phù hợp.":"Chưa có sự kiện ghi bàn được ghi nhận."}</div>}
-   <p className="mt-4 text-xs leading-5 text-slate-500">Chỉ tính bàn thắng của trận đã kết thúc, không tính phản lưới nhà hoặc luân lưu. Đồng hạng nếu bằng số bàn; đây chưa phải quyết định trao giải cá nhân.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
-   <a href="#/stats" className="site-button site-button-secondary mt-4">Thống kê cá nhân <ArrowRight size={16}/></a>
+ <div className="scorer-heading"><div><p className="scorer-kicker">THÀNH TÍCH CÁ NHÂN</p><h2>Cầu thủ ghi bàn nổi bật</h2><p>Top 10 hạng, bao gồm cầu thủ đồng hạng.</p></div><label className="w-full max-w-xs text-xs font-bold text-slate-600">Tìm cầu thủ<input value={search} onChange={e=>setSearch(e.target.value)} className={inputClass+" mt-1.5"} placeholder="Tên, đội hoặc số áo"/></label></div>
+ {visible.length?<ScorerTable rows={visible} maximum={ranked[0]?.goals}/>:<div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{rows.length?"Không tìm thấy cầu thủ phù hợp.":"Chưa có sự kiện ghi bàn được ghi nhận."}</div>}
+ <p className="mt-4 text-xs leading-5 text-slate-500">Chỉ tính bàn thắng của trận đã kết thúc, không tính phản lưới nhà hoặc luân lưu. Đồng hạng nếu bằng số bàn; đây chưa phải quyết định trao giải cá nhân.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
+ <a href="#/stats" className="site-button site-button-secondary mt-4">Thống kê cá nhân <ArrowRight size={16}/></a>
  </section>;
 }
 export default function MatchCenter({route="/match-center"}){

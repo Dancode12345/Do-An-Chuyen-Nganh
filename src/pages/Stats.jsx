@@ -1,3 +1,4 @@
+import ScorerTable from "../components/ScorerTable";
 import { useMemo,useState } from "react";
 import { Activity,CalendarDays,Target,Users,Trophy,Flag } from "lucide-react";
 import { useTournament } from "../context/TournamentContext";
@@ -14,7 +15,7 @@ function Leaders({title,rows,field,suffix,query}){
  return <section className="site-surface min-w-0 p-4 sm:p-5">
  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-extrabold text-navypro">{title}</h2><ExportButton name={"thong-ke-"+field} label="Xuất CSV" rows={[["Hạng","Cầu thủ","Đội","Số áo",title],...visible.map(p=>[p.rank,p.name,p.team,p.number,p[field]])]}/></div>
  <p className="mt-2 text-xs text-slate-500">Hiển thị tối đa 20 kết quả phù hợp; bằng chỉ số được xếp đồng hạng.</p>
- {visible.length?<div className="mt-3 divide-y divide-slate-100">{visible.map(p=><div key={p.id} className="flex min-w-0 items-center gap-3 py-3"><span className={"grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-extrabold "+(p.rank===1?"bg-emerald-50 text-pitch":"bg-slate-100 text-slate-600")}>{p.rank}</span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro">{p.name}</p><p className="break-words text-xs text-slate-500">{p.team}{p.number!=null?" · #"+p.number:""}</p><div className="mt-2 h-1.5 max-w-[260px] overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{width:100*p[field]/rows[0][field]+"%"}}/></div></div><b className="shrink-0 text-sm tabular-nums text-pitch">{p[field]} {suffix}</b></div>)}</div>:<div className="mt-3"><PortalEmpty Icon={Target} title="Chưa có kết quả phù hợp">Chỉ thống kê sự kiện hợp lệ trong các trận đã kết thúc.</PortalEmpty></div>}
+ {visible.length?<ScorerTable rows={visible} field={field} maximum={rows[0]?.[field]}/>:<div className="mt-3"><PortalEmpty Icon={Target} title="Chưa có kết quả phù hợp">Chỉ thống kê sự kiện hợp lệ trong các trận đã kết thúc.</PortalEmpty></div>}
  </section>;
 }
 export default function Stats(){

@@ -36,7 +36,8 @@ export function calculateScorers(teams,matches){
    const goals=Number(s.goals??1),team=byTeam.get(s.teamId);
    if(!team||![match.homeTeamId,match.awayTeamId].includes(s.teamId)||!Number.isSafeInteger(goals)||goals<=0)continue;
    const id=JSON.stringify([s.teamId,s.playerId||name.normalize("NFC").toLocaleLowerCase("vi")]);
-   const row=records.get(id)||{id,name,number:s.number??null,team:team.name,goals:0,avatar:"⚽"};
+   const player=s.playerId?(team.players||[]).find(p=>p.id===s.playerId):null;
+   const row=records.get(id)||{id,playerId:s.playerId??null,teamId:team.id,name:player?.name||name,number:player?.number??s.number??null,team:team.name,logo:team.logo,avatarUrl:player?.avatarUrl??null,goals:0,avatar:"⚽"};
    row.goals+=goals;records.set(id,row);
   }
  }

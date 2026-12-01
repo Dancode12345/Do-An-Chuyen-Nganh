@@ -28,7 +28,8 @@ export function assistRows(teams,matches){
  if(!team||![m.homeTeamId,m.awayTeamId].includes(e.teamId)||!name||!Number.isSafeInteger(quantity)||quantity<=0)continue;
  if(!e.playerId&&name.includes("Cầu thủ"))continue;
  const id=JSON.stringify([e.teamId,e.playerId||name.normalize("NFC").toLocaleLowerCase("vi")]);
- const row=rows.get(id)||{id,name,team:team.name,number:e.number??null,assists:0};
+ const player=e.playerId?(team.players||[]).find(p=>p.id===e.playerId):null;
+ const row=rows.get(id)||{id,playerId:e.playerId??null,teamId:team.id,name:player?.name||name,team:team.name,logo:team.logo,avatarUrl:player?.avatarUrl??null,number:player?.number??e.number??null,assists:0};
  row.assists+=quantity;rows.set(id,row);
  }}
  return [...rows.values()];
