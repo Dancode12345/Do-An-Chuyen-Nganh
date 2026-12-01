@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {parsePublicRegistration,registerTeam,createRegistrationHandler} from "../server/registration.mjs";
-const body={tournamentId:"demo",name:" Đội A ",shortName:" A ",confirm:true};
+const body={tournamentId:"demo",name:" Đội A ",shortName:" A ",representative:" Đại diện A ",phone:"090 123 4567",confirm:true};
 function pool(overrides={}){
  const calls=[];
  const client={async query(sql,args=[]){
@@ -10,13 +10,17 @@ function pool(overrides={}){
   if(sql.startsWith("SELECT EXISTS"))return {rows:[{found:!!overrides.schedule}]};
   if(sql.startsWith("SELECT (SELECT"))return {rows:[{active:2,total:3,recent:0,...overrides.limits}]};
   if(sql.startsWith("SELECT id FROM teams"))return {rowCount:overrides.duplicate?1:0,rows:[]};
+  if(sql.startsWith("SELECT id FROM tournament_media"))return {rows:overrides.oldImage?[{id:overrides.oldImage}]:[]};
+  if(sql.startsWith("SELECT count(*)::int AS total FROM tournament_media"))return {rows:[{total:overrides.imageCount??0}]};
+  if(sql.startsWith("INSERT INTO tournament_media"))return {rows:[{id:"11111111-1111-4111-8111-111111111111"}]};
+  if(sql.startsWith("INSERT INTO players")&&overrides.failPlayer)throw Error("player insert failed");
   if(sql.startsWith("INSERT INTO teams"))return {rows:[{id:"new-team"}]};
   return {rows:[]};
  },release(){}};
  return {calls,connect:async()=>client};
 }
-test("Đăng ký online chỉ nhận tên đội, không nhận quyền hoặc nhóm từ khách",()=>{
- assert.deepEqual(parsePublicRegistration({...body,status:"approved",group:"A",logo:"https://bad.test"}),{tournamentId:"demo",name:"Đội A",shortName:"A"});
+test("Đăng ký nhận hồ sơ nhưng không nhận quyền, nhóm hoặc URL logo tùy ý",()=>{
+ assert.deepEqual(parsePublicRegistration({...body,status:"approved",group:"A",logo:"https://bad.test"}),{tournamentId:"demo",name:"Đội A",shortName:"A",color:"#17A964",representative:"Đại diện A",phone:"0901234567",email:"",affiliation:"",players:[],image:null});
  assert.throws(()=>parsePublicRegistration({...body,confirm:false}),{status:400});
  assert.throws(()=>parsePublicRegistration({...body,name:" "}),{status:400});
 });
@@ -44,4 +48,27 @@ test("API đăng ký từ chối GET mà không truy cập DB",async()=>{
  const res={setHeader(){},end(s){this.body=JSON.parse(s)}};
  await createRegistrationHandler(()=>{throw Error("must not connect")})({method:"GET"},res);
  assert.equal(res.statusCode,405);
+});
+
+test("Chặn liên hệ không hợp lệ, trùng số áo, thiếu xác nhận hoặc ảnh sai định dạng",()=>{
+ for(const extra of [{phone:"abc"},{representative:""},{email:"x@"},{logoImage:"PHN2Zz4="},{players:[{name:"An",number:1}],playerConsent:false},{players:[{name:"An",number:1},{name:"B",number:"01"}],playerConsent:true},{players:new Array(33).fill({name:"A",number:1}),playerConsent:true}]){
+  assert.throws(()=>parsePublicRegistration({...body,...extra}),{status:400});
+ }
+});
+const jpeg=Buffer.from([255,216,255,192,0,8,8,0,1,0,1,1,255,217]).toString("base64");
+const complete={...body,color:"#123456",logoImage:jpeg,players:[{name:"An",number:9,position:"Tiền đạo"}],playerConsent:true};
+test("Logo, liên hệ và cầu thủ cùng giao dịch với đội pending, không ghi PII vào audit",async()=>{
+ const p=pool();
+ await registerTeam(p,complete);
+ const team=p.calls.find(c=>c.sql.startsWith("INSERT INTO teams"));
+ assert.equal(team.args[3],"/api/media?id=11111111-1111-4111-8111-111111111111");
+ assert.equal(team.args[4],"#123456");assert.equal(team.args[6],"0901234567");
+ assert.deepEqual(p.calls.find(c=>c.sql.startsWith("INSERT INTO players")).args,["demo","new-team","An",9,"Tiền đạo"]);
+ assert.deepEqual(p.calls.find(c=>c.sql.startsWith("INSERT INTO audit_logs")).args,["demo","new-team"]);
+ assert.ok(p.calls.some(c=>c.sql==="COMMIT"));
+});
+test("Ảnh chỉ được ghi sau kiểm tra giới hạn; lỗi cầu thủ rollback toàn bộ",async()=>{
+ const denied=pool({duplicate:true});await assert.rejects(registerTeam(denied,complete),{status:409});assert.ok(!denied.calls.some(c=>c.sql.startsWith("INSERT INTO tournament_media")));
+ const full=pool({imageCount:100});await assert.rejects(registerTeam(full,complete),{status:409});assert.ok(!full.calls.some(c=>c.sql.startsWith("INSERT INTO teams")));
+ const failed=pool({failPlayer:true});await assert.rejects(registerTeam(failed,complete),/player insert failed/);assert.ok(failed.calls.some(c=>c.sql==="ROLLBACK"));assert.ok(!failed.calls.some(c=>c.sql==="COMMIT"));
 });

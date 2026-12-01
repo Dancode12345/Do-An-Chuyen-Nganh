@@ -110,3 +110,7 @@ Tổng quan quản trị sử dụng GET /api/manage?resource=dashboard&tourname
 ## Sports Portal — Trang chủ
 
 Trang chủ bố trí theo phong cách cổng tin bóng đá: dải tỷ số cuộn ngang, banner sân vận động SVG tự thiết kế, logo cúp vàng, lối tắt, bản tin lớn và tin mới, bảng xếp hạng đồng hạng, đội bóng và highlights từ video đã lưu. Không chèn kết quả, tin hoặc video giả; không lấy ảnh tin của giải khác. Hiệu ứng CSS nhẹ, hỗ trợ prefers-reduced-motion; không autoplay video hoặc carousel. Không sửa API, schema, quản trị hay lệnh npm run dev. Dải tỷ số hiển thị dữ liệu lần tải hiện tại, chưa phải tự cập nhật Live Score. Kiểm tra npm run check và kích thước 360/768/1440px.
+
+## Hồ sơ đăng ký trực tuyến mở rộng
+
+Sau khi pull, dừng server và chạy npm run db:setup một lần. Migration bổ sung bốn cột liên hệ trong teams (vẫn 14 bảng, dữ liệu cũ giữ nguyên). Khách gửi tên đội, tên viết tắt, màu, logo tùy chọn, đơn vị tùy chọn, tên người đại diện và điện thoại bắt buộc, email tùy chọn, tối đa 32 cầu thủ tùy chọn. Logo được xử lý ngay trong trình duyệt (JPG/PNG/WebP thành JPEG, 960px/180KB); lưu ảnh + đội pending + cầu thủ trong một giao dịch sau kiểm tra giải mở, trùng tên, hạn mức; không mở POST /api/media công khai. Liên hệ chỉ trả trong API roster có quyền, không xuất CSV mặc định hoặc audit. Tên/số áo/vị trí cầu thủ có thể công khai sau duyệt, cần xác nhận quyền cung cấp. Giữ giới hạn đăng ký và ảnh hiện có, chưa có CAPTCHA/xác thực đại diện. Kiểm thử bằng npm run check, npm run dev; không seed lại DB.

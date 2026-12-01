@@ -1,4 +1,5 @@
 import { HttpError } from "./auth.mjs";
+import {parseContact} from "./team-contact.mjs";
 import { mediaId,assertMediaAccess } from "./media.mjs";
 import { withActorTransaction,lockTournament,mapManagedTournament } from "./tournament-admin.mjs";
 
@@ -74,7 +75,7 @@ export async function getRoster(pool,actor,tid){
   return withActorTransaction(pool,actor,async client=>{
     const tournament=await lockTournament(client,actor,tid);
     const {rows:groups}=await client.query("SELECT code,name FROM tournament_groups WHERE tournament_id=$1 ORDER BY code",[tid]);
-    const {rows:teams}=await client.query("SELECT t.id,t.name,t.short_name,t.logo,t.color,t.group_code,t.status,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.tournament_id AND (m.home_team_id=t.id OR m.away_team_id=t.id)) AS has_matches FROM teams t WHERE t.tournament_id=$1 ORDER BY t.created_at,t.id",[tid]);
+    const {rows:teams}=await client.query("SELECT t.id,t.name,t.short_name,t.logo,t.color,t.group_code,t.status,t.representative_name,t.contact_phone,t.contact_email,t.affiliation,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.tournament_id AND (m.home_team_id=t.id OR m.away_team_id=t.id)) AS has_matches FROM teams t WHERE t.tournament_id=$1 ORDER BY t.created_at,t.id",[tid]);
     const {rows:players}=await client.query("SELECT id,team_id,name,jersey_number,position FROM players WHERE tournament_id=$1 ORDER BY team_id,jersey_number",[tid]);
     const grouped=new Map();
     for(const p of players){
@@ -82,7 +83,7 @@ export async function getRoster(pool,actor,tid){
       grouped.get(p.team_id).push({id:p.id,name:p.name,number:p.jersey_number,position:p.position});
     }
     const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
-    return {hasSchedule:!!schedule?.found,tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,players:grouped.get(t.id)||[]}))};
+    return {hasSchedule:!!schedule?.found,tournament:mapManagedTournament(tournament),groups,teams:teams.map(t=>({id:t.id,name:t.name,shortName:t.short_name,logo:t.logo,color:t.color,group:t.group_code,status:t.status,hasMatches:t.has_matches,representative:t.representative_name||"",phone:t.contact_phone||"",email:t.contact_email||"",affiliation:t.affiliation||"",players:grouped.get(t.id)||[]}))};
   });
 }
 export async function mutateRoster(pool,actor,body){
@@ -112,6 +113,7 @@ export async function mutateRoster(pool,actor,body){
         entity=code;
       }else if(action==="team_create"||action==="team_edit"){
         const f=parseTeam(body,tournament.format);
+        const contact=Object.hasOwn(body,"representative")||Object.hasOwn(body,"phone")||Object.hasOwn(body,"email")||Object.hasOwn(body,"affiliation")?parseContact(body):null;
         await assertMediaAccess(client,tid,f.logo);
         const team=action==="team_edit"?await requireTeam(client,tid,body.teamId):null;
         await requireGroup(client,tid,f.group);
@@ -124,6 +126,7 @@ export async function mutateRoster(pool,actor,body){
           const {rows:[row]}=await client.query("INSERT INTO teams(tournament_id,name,short_name,logo,color,group_code,status) VALUES($1,$2,$3,$4,$5,$6,'pending') RETURNING id",[tid,f.name,f.shortName,f.logo,f.color,f.group]);
           entity=row.id;
         }
+        if(contact)await client.query("UPDATE teams SET representative_name=$3,contact_phone=$4,contact_email=$5,affiliation=$6 WHERE tournament_id=$1 AND id=$2",[tid,entity,contact.representative,contact.phone,contact.email,contact.affiliation]);
       }else if(action==="team_status"){
         const team=await requireTeam(client,tid,body.teamId);
         const status=nextTeamStatus(team.status,body.status,await teamHasMatches(client,tid,team.id));

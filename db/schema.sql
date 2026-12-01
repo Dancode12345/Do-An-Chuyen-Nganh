@@ -225,3 +225,9 @@ CREATE TABLE IF NOT EXISTS tournament_media (
  sha256 text NOT NULL CHECK(length(sha256)=64), image_bytes bytea NOT NULL CHECK(octet_length(image_bytes) BETWEEN 12 AND 184320),
  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(tournament_id,sha256)
 );
+
+-- Private registration contact data. Existing teams retain empty optional fields.
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS representative_name text NOT NULL DEFAULT '';
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS contact_phone text NOT NULL DEFAULT '';
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS contact_email text NOT NULL DEFAULT '';
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS affiliation text NOT NULL DEFAULT '';

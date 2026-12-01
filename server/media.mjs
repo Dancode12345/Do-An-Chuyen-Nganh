@@ -34,17 +34,23 @@ export function decodeImage(encoded){
  }
  throw new HttpError(400,"Không tìm thấy khung JPEG hợp lệ tối đa 960 px.");
 }
-export async function uploadImage(pool,user,body){
- const bytes=decodeImage(body.image),hash=createHash("sha256").update(bytes).digest("hex"),tid=body.tournamentId;
- return withActorTransaction(pool,user,async client=>{
-  await lockTournament(client,user,tid);
+// Caller must hold the tournament row lock and an open transaction.
+export async function storeTournamentImage(client,tid,bytes){
+ const hash=createHash("sha256").update(bytes).digest("hex");
   const {rows:[old]}=await client.query("SELECT id FROM tournament_media WHERE tournament_id=$1 AND sha256=$2",[tid,hash]);
   if(old)return {url:"/api/media?id="+old.id};
   const {rows:[count]}=await client.query("SELECT count(*)::int AS total FROM tournament_media WHERE tournament_id=$1",[tid]);
   if(count.total>=100)throw new HttpError(409,"Đã đạt giới hạn 100 ảnh/giải.");
   const {rows:[row]}=await client.query("INSERT INTO tournament_media(tournament_id,sha256,image_bytes) VALUES($1,$2,$3) RETURNING id",[tid,hash,bytes]);
-  await client.query("INSERT INTO audit_logs(user_id,tournament_id,action,entity_id) VALUES($1,$2,'media.upload',$3)",[user.id,tid,row.id]);
   return {url:"/api/media?id="+row.id};
+}
+export async function uploadImage(pool,user,body){
+ const bytes=decodeImage(body.image),tid=body.tournamentId;
+ return withActorTransaction(pool,user,async client=>{
+  await lockTournament(client,user,tid);
+  const result=await storeTournamentImage(client,tid,bytes);
+  await client.query("INSERT INTO audit_logs(user_id,tournament_id,action,entity_id) VALUES($1,$2,'media.upload',$3)",[user.id,tid,mediaId(result.url)]);
+  return result;
  });
 }
 export function createMediaHandler(poolFactory=getPool){
