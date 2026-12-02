@@ -1,5 +1,9 @@
 # HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ
 
+Nền tảng quản lý giải bóng đá trực tuyến, hỗ trợ đăng ký đội bóng, quản lý lịch thi đấu, cập nhật kết quả, bảng xếp hạng và thống kê.
+
+Website: https://do-an-chuyen-nganh-duydan.vercel.app/
+
 Ứng dụng React + Vite + Tailwind CSS. Dữ liệu mẫu giải truyền thống TN–HS–SV mùa hè 2026 dùng để kiểm tra giao diện và nghiệp vụ.
 
 ## Chạy dự án

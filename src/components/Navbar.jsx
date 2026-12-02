@@ -37,7 +37,7 @@ export default function Navbar({route}){
   }
   return <header className="site-header">
     <nav aria-label="Điều hướng chính" className="site-container flex min-h-[76px] items-center justify-between gap-3 py-3">
-      <a href="#/" onClick={()=>setOpen(false)} className="flex min-w-0 items-center gap-3" aria-label="Hệ thống quản lý giải bóng đá - Trang chủ">
+      <a href="#/" onClick={()=>setOpen(false)} className="flex min-w-0 items-center gap-3" aria-label="Hệ Thống Quản Lý Giải Bóng Đá - Trang chủ">
         <span className="site-brand-mark" aria-hidden="true"><img src="/brand-logo-transparent.webp" alt="" width={44} height={44}/></span>
         <span className="min-w-0">
           <span className="block text-sm font-extrabold leading-tight tracking-tight text-navypro sm:text-base">HỆ THỐNG QUẢN LÝ<br className="sm:hidden"/> GIẢI BÓNG ĐÁ</span>
