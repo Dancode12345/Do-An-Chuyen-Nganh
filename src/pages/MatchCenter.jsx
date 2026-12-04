@@ -1,194 +1,75 @@
-import { useState } from "react";
-import MatchCard from "../components/MatchCard";
-import StandingTable from "../components/StandingTable";
+import { useEffect,useMemo,useState } from "react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, GitBranch, ListFilter, Search, Users, X } from "lucide-react";
+import MatchFixtureCard from "../components/MatchFixtureCard";
+import StandingsGroups from "../components/StandingsGroups";
+import KnockoutBracket from "../components/KnockoutBracket";
+import ChampionHero from "../components/ChampionHero";
 import { useTournament } from "../context/TournamentContext";
+import { homeDateLabel,homeFormatLabel,homeSummary } from "../utils/home";
+import { statusText,matchCenterView } from "../utils/navigation";
+import {competitionProfileText} from "../utils/competition-profile";
+import { fixtureKind,fixtureOptions,filterFixtures,groupFixturesByDate } from "../utils/match-center";
 
-export default function MatchCenter() {
-  const [tab, setTab] = useState("matches");
-  const { data, standings } = useTournament();
-  const rounds = [...new Set(data.matches.map((match) => match.round))];
-
-  // 🌟 1. LOGIC TỰ ĐỘNG PHÂN CHIA BẢNG DỰA TRÊN DATA GIẢI ĐẤU (ĐÃ FIX THIẾU ĐỘI)
-  const groupAStandings = standings.filter((row) => {
-    const teamInfo = data.teams.find(
-      (t) => t.id?.toLowerCase() === row.id?.toLowerCase() || t.name?.toLowerCase() === row.name?.toLowerCase()
-    );
-    const group = teamInfo?.group || row.group;
-    return String(group || "").toUpperCase() === "A";
-  });
-
-  const groupBStandings = standings.filter((row) => {
-    const teamInfo = data.teams.find(
-      (t) => t.id?.toLowerCase() === row.id?.toLowerCase() || t.name?.toLowerCase() === row.name?.toLowerCase()
-    );
-    const group = teamInfo?.group || row.group;
-    return String(group || "").toUpperCase() === "B";
-  });
-
-  // 🌟 2. HÀM TỰ ĐỘNG QUÉT TOÀN BỘ TRẬN ĐẤU ĐỂ TÍNH VUA PHÁ LƯỚI
-  const getDynamicScorers = () => {
-    const scorerMap = {};
-
-    data.matches.forEach((match) => {
-      if (match.scorers && Array.isArray(match.scorers)) {
-        match.scorers.forEach((scorer) => {
-          // Bỏ qua nếu không có tên hoặc tên mẫu DEMO để danh sách trống chuẩn xác
-          if (!scorer.name || scorer.name.trim() === "" || scorer.name.includes("Cầu thủ")) return;
-
-          const key = `${scorer.name.trim()}_${scorer.teamId}`;
-
-          const goalCount = Number(scorer.goals ?? 1);
-
-          if (scorerMap[key]) {
-            scorerMap[key].goals += goalCount;
-          } else {
-            const teamObj = data.teams.find((t) => t.id === scorer.teamId);
-            
-            scorerMap[key] = {
-              id: key,
-              name: scorer.name.trim(),
-              number: scorer.number ?? null,
-              team: teamObj ? teamObj.name : "Chưa xác định",
-              goals: goalCount,
-              avatar: "🏃‍♂️"
-            };
-          }
-        });
-      }
-    });
-
-    return Object.values(scorerMap).sort((a, b) => b.goals - a.goals).slice(0, 10);
-  };
-
-  const sortedScorers = getDynamicScorers();
-
-  return (
-    <main className="mx-auto max-w-7xl px-4 py-10 lg:px-6">
-      <div>
-        <p className="text-sm font-black uppercase text-pitch">MATCH CENTER</p>
-        <h1 className="text-4xl font-black text-navypro">Trung tâm giải đấu</h1>
-        <p className="text-sm font-bold text-amber-600 italic mt-2 flex items-center gap-1">
-          ⚠️ Nội dung này chỉ mang tính chất DEMO
-        </p>
-      </div>
-
-      {/* THANH CHUYỂN TAB ĐỒNG CẤP */}
-      <div className="mt-6 inline-flex rounded border border-slate-200 bg-white p-1 shadow-sm">
-        <button 
-          onClick={() => setTab("matches")} 
-          className={`rounded px-4 py-2 text-sm font-black transition-colors ${tab === "matches" ? "bg-navypro text-white" : "text-slate-600 hover:text-navypro"}`}
-        >
-          Lịch thi đấu & Kết quả
-        </button>
-        <button 
-          onClick={() => setTab("standings")} 
-          className={`rounded px-4 py-2 text-sm font-black transition-colors ${tab === "standings" ? "bg-navypro text-white" : "text-slate-600 hover:text-navypro"}`}
-        >
-          Bảng xếp hạng
-        </button>
-        <button 
-          onClick={() => setTab("scorers")} 
-          className={`rounded px-4 py-2 text-sm font-black transition-colors ${tab === "scorers" ? "bg-navypro text-white" : "text-slate-600 hover:text-navypro"}`}
-        >
-          Vua phá lưới
-        </button>
-      </div>
-
-      {/* TAB LỊCH THI ĐẤU */}
-      {tab === "matches" && (
-        <div className="mt-8 grid gap-8">
-          {rounds.map((round) => (
-            <section key={round}>
-              <h2 className="mb-4 text-2xl font-black text-navypro">{round}</h2>
-              <div className="grid gap-4 md:grid-cols-2">
-                {data.matches
-                  .filter((match) => match.round === round)
-                  .map((match) => (
-                    <MatchCard key={match.id} match={match} teams={data.teams} />
-                  ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-
-      {/* TAB BẢNG XẾP HẠNG */}
-      {tab === "standings" && (
-        <div className="mt-8 grid grid-cols-1 xl:grid-cols-2 gap-8 items-start w-full">
-          <div className="space-y-3">
-            <h3 className="text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-              <span className="w-2.5 h-2.5 rounded-full bg-limeflash animate-pulse"></span>
-              Bảng A
-            </h3>
-            <StandingTable standings={groupAStandings} />
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-pulse"></span>
-              Bảng B
-            </h3>
-            <StandingTable standings={groupBStandings} />
-          </div>
-        </div>
-      )}
-
-      {/* TAB VUA PHÁ LƯỚI ĐỘNG */}
-      {tab === "scorers" && (
-        <div className="mt-8 max-w-3xl w-full space-y-3">
-          <h2 className="text-2xl font-black text-navypro mb-4">Danh hiệu chiếc giày vàng</h2>
-          
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm w-full">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-navypro text-xs uppercase text-white">
-                <tr>
-                  <th className="px-6 py-3.5 text-center w-20">Hạng</th>
-                  <th className="px-4 py-3.5">Cầu thủ</th>
-                  <th className="px-4 py-3.5">Đội bóng</th>
-                  <th className="px-6 py-3.5 text-center w-32">Bàn thắng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedScorers.length > 0 ? (
-                  sortedScorers.map((player, index) => (
-                    <tr 
-                      key={player.id} 
-                      className="border-t border-slate-100 odd:bg-slate-50/50 hover:bg-slate-50 transition-colors"
-                    >
-                      <td className="px-6 py-4 text-center font-black">
-                        {index === 0 && <span className="text-xl">🥇</span>}
-                        {index === 1 && <span className="text-xl">🥈</span>}
-                        {index === 2 && <span className="text-xl">🥉</span>}
-                        {index > 2 && <span className="text-slate-500">{index + 1}</span>}
-                      </td>
-                      <td className="px-4 py-4 font-black text-navypro">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base bg-slate-100 p-1.5 rounded-full">{player.avatar}</span>
-                          <div>
-                            <div>{player.number != null ? `${player.name} (${player.number})` : player.name}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 font-bold text-slate-600">
-                        {player.team}
-                      </td>
-                      <td className="px-6 py-4 text-center text-lg font-black text-amber-600 bg-amber-50/25">
-                        {player.goals}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="4" className="text-center py-8 text-slate-400 font-medium">
-                      Chưa có dữ liệu bàn thắng nào được ghi nhận.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </main>
-  );
+const tabs=[
+ {id:"matches",label:"Lịch & kết quả",path:"#/match-center",Icon:CalendarDays},
+ {id:"standings",label:"Bảng xếp hạng",path:"#/match-center/standings",Icon:ListFilter},
+ {id:"bracket",label:"Sơ đồ thi đấu",path:"#/match-center/bracket",Icon:GitBranch}
+];
+const statuses=[["all","Tất cả"],["upcoming","Sắp tới"],["live","Đang đá"],["recent","Kết quả"],["pending","Chờ cập nhật"]];
+const inputClass="block min-h-[42px] w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-navypro";
+const initialFilters=(kind,order)=>({kind,search:"",date:"all",round:"all",team:"all",order});
+function Empty({title,detail,onReset}){
+ return <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center"><CalendarDays size={31} className="mx-auto text-slate-400" aria-hidden="true"/><h3 className="mt-3 font-bold text-navypro">{title}</h3><p className="mt-2 text-sm text-slate-500">{detail}</p>{onReset&&<button type="button" onClick={onReset} className="site-button site-button-secondary mt-4">Xóa bộ lọc</button>}</div>;
+}
+function Fixtures({data,teams,now,initialKind}){
+ const defaultOrder=initialKind==="recent"||data.tournament.status==="completed"||!data.matches.some(m=>fixtureKind(m,now)==="upcoming")?"desc":"asc";
+ const [filters,setFilters]=useState(()=>initialFilters(initialKind,defaultOrder));
+ const [limit,setLimit]=useState(12);
+ const options=useMemo(()=>fixtureOptions(data.matches),[data.matches]);
+ const counts=useMemo(()=>{const c={all:data.matches.length,upcoming:0,live:0,recent:0,pending:0};for(const m of data.matches)c[fixtureKind(m,now)]++;return c;},[data.matches,now]);
+ const visible=useMemo(()=>filterFixtures(data.matches,data.teams,filters,now),[data.matches,data.teams,filters,now]);
+ const groups=groupFixturesByDate(visible.slice(0,limit));
+ const active=filters.kind!=="all"||filters.search||filters.date!=="all"||filters.round!=="all"||filters.team!=="all";
+ function set(key,value){setFilters(f=>({...f,[key]:value}));setLimit(12);}
+ function reset(){setFilters(initialFilters("all",defaultOrder));setLimit(12);}
+ return <section className="fixture-panel site-surface min-w-0 p-4 sm:p-6">
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold text-navypro">Lịch thi đấu & kết quả</h2><p className="mt-1 text-sm text-slate-500">Tất cả thời gian theo giờ Việt Nam (GMT+7).</p></div>{active&&<button className="site-button site-button-secondary" type="button" onClick={reset}><X size={15}/> Xóa bộ lọc</button>}</div>
+   <div className="fixture-filters mt-4 flex flex-wrap gap-2" aria-label="Lọc trạng thái">{statuses.map(([id,label])=><button key={id} type="button" aria-pressed={filters.kind===id} onClick={()=>set("kind",id)} className={"home-filter "+(filters.kind===id?"home-filter-active":"")}>{label}<span className="ml-1 tabular-nums opacity-75">{counts[id]}</span></button>)}</div>
+   <div className="fixture-search-panel mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+     <label className="min-w-0 text-xs font-bold text-slate-600 sm:col-span-2 lg:col-span-2">Tìm đội, sân hoặc vòng đấu<span className="relative mt-1.5 block"><Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-slate-400" aria-hidden="true"/><input value={filters.search} onChange={e=>set("search",e.target.value)} className={inputClass+" pl-9"} placeholder="Ví dụ: 24CNTT1, bán kết..."/></span></label>
+     <label className="min-w-0 text-xs font-bold text-slate-600">Ngày thi đấu<select value={filters.date} onChange={e=>set("date",e.target.value)} className={inputClass+" mt-1.5"}><option value="all">Tất cả ngày</option>{options.dates.map(d=><option key={d} value={d}>{d==="unknown"?"Chưa xác định":homeDateLabel(d)}</option>)}</select></label>
+     <label className="min-w-0 text-xs font-bold text-slate-600">Vòng đấu<select value={filters.round} onChange={e=>set("round",e.target.value)} className={inputClass+" mt-1.5"}><option value="all">Tất cả vòng</option>{options.rounds.map(r=><option value={r} key={r}>{r}</option>)}</select></label>
+     <label className="min-w-0 text-xs font-bold text-slate-600 sm:col-span-1 lg:col-span-2">Đội bóng<select value={filters.team} onChange={e=>set("team",e.target.value)} className={inputClass+" mt-1.5"}><option value="all">Tất cả đội</option>{[...data.teams].sort((a,b)=>a.name.localeCompare(b.name,"vi",{numeric:true})).map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
+     <label className="min-w-0 text-xs font-bold text-slate-600 lg:col-span-2">Sắp xếp ngày<select value={filters.order} onChange={e=>set("order",e.target.value)} className={inputClass+" mt-1.5"}><option value="asc">Ngày sớm đến muộn</option><option value="desc">Ngày muộn đến sớm</option></select></label>
+   </div>
+   <p role="status" className="my-4 text-xs font-semibold text-slate-500">Hiển thị {Math.min(limit,visible.length)}/{visible.length} trận phù hợp</p>
+   {!visible.length?<Empty title={data.matches.length?"Không tìm thấy trận phù hợp":"Chưa có lịch thi đấu"} detail={data.matches.length?"Thử đổi ngày, tên đội hoặc trạng thái.":"Ban tổ chức chưa công bố lịch cho giải này."} onReset={active?reset:undefined}/>:<div className="space-y-6">
+     {groups.map(g=><section key={g.date} className="fixture-date-group"><div className="fixture-date-heading"><h3><CalendarDays size={17} aria-hidden="true"/>{g.date==="unknown"?"Chưa xác định ngày":homeDateLabel(g.date)}</h3><span>{g.matches.length} trận đang hiển thị</span></div><div className="fixture-date-grid" data-single={g.matches.length===1?"true":undefined}>{g.matches.map(m=><MatchFixtureCard key={m.id} match={m} teams={teams} kind={fixtureKind(m,now)}/>)}</div></section>)}
+   </div>}
+   {visible.length>limit&&<div className="mt-6 text-center"><button type="button" className="site-button site-button-secondary" onClick={()=>setLimit(n=>n+12)}>Xem thêm {Math.min(12,visible.length-limit)} trận <ArrowRight size={16}/></button></div>}
+   {filters.kind==="pending"&&counts.pending>0&&<p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Các trận quá giờ dự kiến hoặc chưa rõ giờ, nhưng chưa có kết quả được công bố. Đây không phải xác nhận rằng trận đã bị hủy.</p>}
+ </section>;
+}
+export default function MatchCenter({route="/match-center"}){
+ const {data}=useTournament();
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(timer);},[]);
+ const {tab,kind}=matchCenterView(route);
+ const teams=useMemo(()=>new Map(data.teams.map(t=>[t.id,t])),[data.teams]);
+ const summary=useMemo(()=>homeSummary(data),[data]);
+ const t=data.tournament;
+ const stats=[{Icon:Users,n:summary.teams,label:"Đội tham dự"},{Icon:CalendarDays,n:summary.matches,label:"Trận đã lập"},{Icon:CheckCircle2,n:summary.finished,label:"Đã kết thúc"},{Icon:Clock3,n:summary.matches-summary.finished,label:"Chưa kết thúc"}];
+ return <main className="site-container min-w-0 py-5 sm:py-8">
+   {t.status==="completed"&&teams.has(t.championTeamId)?<ChampionHero tournament={t} teams={data.teams} matches={data.matches} primary/>:<section className="home-hero relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-7">
+     <div className="home-field-lines" aria-hidden="true"/>
+     <div className="relative flex flex-wrap items-end justify-between gap-4"><div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-widest text-limeflash">Trung tâm giải đấu</p><h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{t.name}</h1><p className="mt-2 text-sm text-slate-200">{[t.season,competitionProfileText(t.competitionProfile),homeFormatLabel(t.format)].filter(Boolean).join(" · ")}</p></div><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">{statusText(t.status)}</span></div>
+     <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">{stats.map(({Icon,n,label})=><div key={label} className="min-w-0 rounded-xl border border-white/15 bg-navypro/35 p-3"><Icon size={18} className="text-limeflash" aria-hidden="true"/><p className="mt-2 text-2xl font-extrabold tabular-nums">{n}</p><p className="text-xs text-slate-200">{label}</p></div>)}</div>
+   </section>}
+   <nav aria-label="Chuyên mục giải đấu" className="center-tabs mt-5 flex min-w-0 flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5 sm:gap-2">{tabs.filter(item=>item.id!=="bracket"||["group_knockout","knockout"].includes(t.format)).map(({id,label,path,Icon})=><a key={id} href={path} aria-current={tab===id?"page":undefined} className={"center-tab flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-sm font-bold "+(tab===id?"center-tab-active":"")}><Icon size={17} aria-hidden="true"/>{label}</a>)}</nav>
+   <div className="mt-5 min-w-0">
+     {tab==="matches"&&<Fixtures key={route} data={data} teams={teams} now={now} initialKind={kind}/>}
+     {tab==="standings"&&<StandingsGroups/>}
+     {tab==="bracket"&&<KnockoutBracket data={data} teams={teams} now={now}/>}
+   </div>
+ </main>;
 }

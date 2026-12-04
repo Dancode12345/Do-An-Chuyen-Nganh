@@ -1,198 +1,150 @@
-// File hoàn chỉnh đã fix lỗi tràn mobile: src/pages/Home.jsx
-import { useEffect, useState } from "react";
-import { Flame, Trophy } from "lucide-react";
+import { useEffect,useMemo,useState } from "react";
+import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Flag, MapPin, Target, Trophy, Users } from "lucide-react";
 import Countdown from "../components/Countdown";
-import MatchCard from "../components/MatchCard";
-import StandingTable from "../components/StandingTable";
+import ChampionHero,{ChampionBadge} from "../components/ChampionHero";
+import HomeHeroCarousel,{HeroMatchSpotlight,HeroSeasonStory} from "../components/HomeHeroCarousel";
+import {editorialStories} from "../utils/portal-home";
+import HomeMatch,{TeamMark} from "../components/HomeMatch";
+import {ScoreRail,PortalShortcuts,PortalEditorial,PortalClubs,PortalVideos} from "../components/HomePortal";
+import {rankStandings} from "../utils/match-center";
 import { useTournament } from "../context/TournamentContext";
+import { calculateScorers } from "../utils/standings";
+import {rankMetric} from "../utils/professional";
+import PlayerLink from "../components/PlayerLink";
+import { statusText } from "../utils/navigation";
+import {competitionProfileText} from "../utils/competition-profile";
+import { homeMatchBuckets,homeHighlight,homeSummary,homeStandingsGroups,homeDateLabel,homeFormatLabel } from "../utils/home";
 
-export default function Home() {
-  const { data, standings, nextMatch } = useTournament();
-  const [now, setNow] = useState(new Date());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const liveMatch = data.matches.find((match) => match.status === "live");
-  const upcomingMatch = data.matches
-    .filter((match) => match.status !== "finished")
-    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
-    .find((match) => new Date(match.kickoff) >= now);
-  const featuredMatch = liveMatch || upcomingMatch || data.matches.find((match) => match.hot) || nextMatch;
-  const featuredLabel = featuredMatch?.status === "live" ? "Trận đang diễn ra" : "Trận sắp diễn ra";
-
-  // 🌟 KHỚP CHUẨN 100% THEO ẢNH MẪU ĐẦY ĐỦ ĐỘI CỦA BẠN
-  const groupAStandings = standings.filter(row => {
-    if (row.group) return row.group.toUpperCase() === "A";
-    const name = row.name?.toUpperCase() || "";
-    return name.includes("20") || name.includes("21") || name.includes("23") || name.includes("24") || name.includes("SADBOYS");
-  });
-
-  const groupBStandings = standings.filter(row => {
-    if (row.group) return row.group.toUpperCase() === "B";
-    const name = row.name?.toUpperCase() || "";
-    return name.includes("CỰU") || name.includes("22") || name.includes("Q10") || name.includes("XÂY DỰNG") || name.includes("15");
-  });
-
-  return (
-    // 🛡️ FIX CHÍ MẠNG: Thêm max-w-full và overflow-x-hidden để triệt tiêu hoàn toàn lỗi tràn mép phải trên điện thoại
-    <div className="w-full max-w-full overflow-x-hidden">
-      
-      {/* SECTION HERO FIELD */}
-      <section className="hero-field text-white">
-        {/* 📱 FIX RESPONSIVE: Thay đổi padding py-8 trên mobile, py-16 trên PC để giao diện cân đối hơn */}
-        <div className="mx-auto grid min-h-[620px] max-w-7xl items-center gap-8 px-4 py-8 md:py-16 grid-cols-1 md:grid-cols-[1.1fr_0.9fr] lg:px-6">
-          
-          {/* CỘT TRÁI: TIÊU ĐỀ & ĐẾM NGƯỢC */}
-          <div className="w-full min-w-0">
-            <span className="inline-flex items-center gap-2 rounded bg-limeflash px-3 py-1 text-sm font-black text-navypro">
-              <Trophy size={16} /> {data.tournament.season}
-            </span>
-
-            {/* 📱 FIX RESPONSIVE: Hạ font chữ xuống text-2xl ở mobile để không bị gãy chữ GIẢI BÓNG ĐÁ */}
-            <h1 className="mt-4 max-w-3xl text-2xl font-black leading-tight sm:text-3xl md:text-5xl uppercase tracking-tight break-words">
-              HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV
-            </h1>
-
-            {/* 📱 FIX RESPONSIVE: Hạ bớt text size trên mobile */}
-            <p className="mt-4 max-w-2xl text-base md:text-lg font-medium leading-relaxed text-slate-100">
-              Cổng thông tin chính thức cho lịch thi đấu, kết quả, bảng xếp hạng, tin tức và thống kê cá nhân của giải.
-            </p>
-            
-            {featuredMatch && (
-              <div className="mt-6 w-full max-w-xl">
-                <p className="mb-2 text-xs md:text-sm font-black uppercase text-limeflash tracking-wider">{featuredLabel}</p>
-                <Countdown target={featuredMatch.kickoff} />
-              </div>
-            )}
-          </div>
-
-          {/* CỘT PHẢI: LƯU Ý & TRẬN ĐẤU HOT */}
-          <div className="w-full min-w-0 space-y-4">
-            
-            {/* THẺ LƯU Ý DEMO */}
-            <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 p-4 text-amber-200 backdrop-blur-md shadow-lg w-full box-border">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-              </svg>
-              <div className="text-xs md:text-sm font-bold leading-snug">
-                <span className="font-black uppercase text-amber-300">Lưu ý:</span> Nội dung và số liệu trên hệ thống này hiện tại chỉ mang tính chất DEMO thử nghiệm giải đấu.
-              </div>
+const tabs=[
+  {id:"upcoming",label:"Sắp tới",empty:"Chưa có trận sắp diễn ra."},
+  {id:"live",label:"Đang đá",empty:"Không có trận đang diễn ra."},
+  {id:"recent",label:"Kết quả",empty:"Chưa có kết quả thi đấu."},
+  {id:"pending",label:"Chờ cập nhật",empty:"Không có trận nào cần cập nhật lịch hoặc kết quả."}
+];
+const featuredTitles={live:"Trận đang diễn ra",upcoming:"Trận sắp diễn ra",recent:"Kết quả nổi bật",pending:"Trận chờ cập nhật"};
+function SectionTitle({eyebrow,title,href,link}){
+  return <div className="home-section-heading mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="min-w-0"><p className="site-eyebrow text-pitch">{eyebrow}</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-navypro sm:text-2xl">{title}</h2></div>
+    {href&&<a href={href} className="home-section-link inline-flex items-center gap-1 text-sm font-bold text-pitch">{link||"Xem tất cả"} <ArrowRight size={16} aria-hidden="true"/></a>}
+  </div>;
+}
+function Empty({Icon=CalendarDays,children,href,label}){
+  return <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+    <Icon size={26} strokeWidth={1.6} className="mb-2 text-slate-400" aria-hidden="true"/>
+    <p className="text-sm leading-6 text-slate-600">{children}</p>
+    {href&&<a href={href} className="mt-3 text-sm font-bold text-pitch hover:underline">{label}</a>}
+  </div>;
+}
+function Metric({Icon,value,label,detail,href,tone="teams"}){
+  return <a href={href} data-tone={tone} className="site-surface home-metric flex min-w-0 flex-col gap-2 p-3 sm:p-4">
+    <span className="flex items-center justify-between gap-2">
+      <span className="home-metric-icon grid h-10 w-10 place-items-center rounded-xl" aria-hidden="true"><Icon size={21}/></span>
+      <ArrowRight size={17} className="home-metric-arrow shrink-0" aria-hidden="true"/>
+    </span>
+    <span className="home-metric-value text-2xl font-extrabold leading-none tracking-tight tabular-nums text-navypro sm:text-3xl">{value}</span>
+    <div><p className="text-sm font-bold text-navypro">{label}</p><p className="mt-1 break-words text-[11px] leading-4 text-slate-500 sm:text-xs">{detail}</p></div>
+  </a>;
+}
+function StandingsPreview({data,standings,teams}){
+  const groups=homeStandingsGroups(data,standings);
+  const [chosen,setChosen]=useState(null);
+  const selected=groups.find(g=>g.code===chosen)||groups[0];
+  return <section className="home-panel home-standings-panel site-surface min-w-0 p-4 sm:p-5">
+    <SectionTitle eyebrow="Thành tích" title="Bảng xếp hạng" href="#/match-center/standings" link="Xem đầy đủ"/>
+    {data.tournament.format==="knockout"?<Empty Icon={Trophy} href="#/match-center/bracket" label="Theo dõi các vòng đấu">Giải loại trực tiếp không sử dụng bảng điểm.</Empty>:!selected?<Empty Icon={Flag}>Chưa có bảng đấu.</Empty>:<>
+      {groups.length>1&&<div className="mb-3 flex flex-wrap gap-1.5" aria-label="Chọn bảng xếp hạng">{groups.map(g=><button key={g.code} type="button" aria-pressed={selected.code===g.code} onClick={()=>setChosen(g.code)} className={"home-filter "+(selected.code===g.code?"home-filter-active":"")}>{g.name}</button>)}</div>}
+      {groups.length===1&&<p className="mb-3 text-xs font-bold text-slate-500">{selected.name}</p>}
+      {!selected.rows.length?<Empty Icon={Users}>Chưa có đội bóng trong bảng.</Empty>:<div className="overflow-x-auto">
+        <table className="home-standings-table w-full min-w-[260px] text-sm" aria-label={selected.name}>
+          <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500"><tr><th scope="col" className="w-7 py-2 text-left">#</th><th scope="col" className="py-2 text-left">Đội</th><th scope="col" className="px-1 py-2 text-center">ST</th><th scope="col" className="px-1 py-2 text-center">HS</th><th scope="col" className="pl-2 py-2 text-right">Điểm</th></tr></thead>
+          <tbody>{rankStandings(selected.rows).slice(0,6).map(r=><tr key={r.id} data-leading={r.rank===1?"true":undefined} className="home-standings-row border-b border-slate-100 last:border-0">
+            <td className="py-2.5 font-bold tabular-nums text-slate-500"><span className="home-standing-rank">{r.rank}{r.joint?"*":""}</span></td>
+            <td className="py-2.5 pr-1"><a href={"#/teams/"+encodeURIComponent(r.id)} className="flex min-w-0 items-center gap-2 font-bold leading-tight text-navypro hover:text-pitch"><TeamMark team={teams.get(r.id)} size="small"/><span className="break-words">{r.shortName||r.name}</span></a></td>
+            <td className="px-1 text-center tabular-nums text-slate-600">{r.played}</td>
+            <td className="px-1 text-center tabular-nums text-slate-600">{r.goalDifference>0?"+":""}{r.goalDifference}</td>
+            <td className="pl-2 text-right font-extrabold tabular-nums text-navypro"><span className="home-standing-points">{r.points}</span></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      <p className="mt-3 text-xs leading-5 text-slate-500">Thứ hạng theo điểm, hiệu số, bàn thắng và đối đầu. Các trường hợp đồng hạng cuối cùng cần BTC xác nhận.</p>
+    </>}
+  </section>;
+}
+export default function Home(){
+  const {data,standings}=useTournament();
+  const [now,setNow]=useState(()=>Date.now());
+  const [filter,setFilter]=useState(null);
+  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(timer);},[]);
+  const teams=useMemo(()=>new Map(data.teams.map(t=>[t.id,t])),[data.teams]);
+  const buckets=useMemo(()=>homeMatchBuckets(data.matches,now),[data.matches,now]);
+  const summary=useMemo(()=>homeSummary(data),[data]);
+  const scorers=useMemo(()=>rankMetric(calculateScorers(data.teams,data.matches),"goals").slice(0,3),[data.teams,data.matches]);
+  const t=data.tournament;
+  const highlight=homeHighlight(buckets,t);
+  const active=filter||highlight?.kind||"upcoming";
+  const selectedTab=tabs.find(x=>x.id===active)||tabs[0];
+  const champion=t.status==="completed"&&t.championTeamId?teams.get(t.championTeamId):null;
+  const dateRange=[homeDateLabel(t.startsOn),homeDateLabel(t.endsOn)].filter(Boolean).join(" – ");
+  const incomplete=data.matches.some(m=>m.status==="finished"&&m.needsReview);
+  const story=editorialStories(data.news)[0];
+  const overview=<section className="portal-hero relative isolate overflow-hidden rounded-2xl text-white">
+        <div className="portal-hero-light" aria-hidden="true"/>
+        <div className="portal-hero-stripes" aria-hidden="true"/>
+        <div className="portal-hero-inner relative grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-10 lg:p-12">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="inline-flex items-center gap-1.5 rounded-full bg-limeflash px-3 py-1.5 text-navypro"><Trophy size={15} aria-hidden="true"/>{t.season}</span><span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-white">{statusText(t.status)}</span></div>
+            <div className="portal-hero-label mt-6"><img src="/brand-logo-transparent.webp" width="36" height="40" alt="" aria-hidden="true"/><span>TRUNG TÂM BÓNG ĐÁ <span aria-hidden="true">/</span> {t.season}</span></div>
+            <h2 className="portal-hero-title mt-3 break-words font-extrabold">{t.name}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">{[competitionProfileText(t.competitionProfile),homeFormatLabel(t.format)].filter(Boolean).join(" · ")}{t.organizer?" · "+t.organizer:""}</p>
+            <div className="mt-4 space-y-2 text-sm leading-5 text-slate-200">
+              {dateRange&&<p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{dateRange}</p>}
+              {t.venue&&<p className="flex items-start gap-2 break-words"><MapPin size={17} className="mt-0.5 shrink-0 text-limeflash" aria-hidden="true"/>{t.venue}</p>}
             </div>
-
-            {/* KHU VỰC TRẬN ĐẤU HOT */}
-            {featuredMatch && (
-              <div className="glass rounded border border-white/40 p-4 md:p-5 text-navypro shadow-glow w-full box-border overflow-hidden">
-                <div className="mb-3 flex items-center gap-2 text-ember">
-                  <Flame size={20} />
-                  <h2 className="text-lg md:text-xl font-black uppercase">{featuredLabel}</h2>
-                </div>
-                {/* Đảm bảo bản thân component MatchCard cũng co giãn tốt */}
-                <div className="w-full overflow-hidden">
-                  <MatchCard match={featuredMatch} teams={data.teams} />
-                </div>
-              </div>
-            )}
+            {champion&&<div className="mt-5 max-w-sm"><ChampionBadge name={champion.name} logo={champion.logo} season={t.season} isDemo={t.isDemo}/></div>}
+            <div className="mt-6 flex flex-wrap gap-2"><a href="#/match-center" className="site-button bg-limeflash text-navypro hover:bg-lime-300"><CalendarDays size={17} aria-hidden="true"/> Lịch &amp; kết quả <ArrowRight size={16} aria-hidden="true"/></a><a href="#/teams" className="site-button border-white/30 bg-white/10 text-white hover:bg-white/20"><Users size={17} aria-hidden="true"/> Đội bóng</a></div>
           </div>
-
+          <div className="portal-featured min-w-0 p-3 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-white">{highlight?featuredTitles[highlight.kind]:"Thông tin thi đấu"}</h2><span className="text-xs font-medium text-limeflash">{highlight?.match.stage==="knockout"?"Loại trực tiếp":t.season}</span></div>
+            {highlight?<HomeMatch match={highlight.match} teams={teams} kind={highlight.kind} featured/>:<div className="rounded-xl bg-white p-5 text-center"><CalendarDays size={28} className="mx-auto text-pitch" aria-hidden="true"/><p className="mt-2 text-sm font-semibold text-slate-600">Chưa có lịch được công bố.</p></div>}
+            {highlight?.kind==="upcoming"&&<div className="mt-3"><p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-200"><Clock3 size={15} aria-hidden="true"/> Đếm ngược đến giờ thi đấu</p><div className="home-countdown"><Countdown key={highlight.match.id} target={highlight.match.kickoff}/></div></div>}
+            {highlight?.kind==="pending"&&<p className="mt-3 text-xs leading-5 text-slate-200">Giờ thi đấu chưa xác định hoặc đã qua nhưng chưa có kết quả từ BTC.</p>}
+          </div>
         </div>
+      </section>;
+  return <main className="portal-home min-w-0 pb-10 sm:pb-14">
+    <h1 className="sr-only">{t.name} — {t.season}</h1>
+    <div className="site-container pt-5 sm:pt-7">
+      <ScoreRail buckets={buckets} teams={teams}/>
+      <HomeHeroCarousel key={t.id} champion={champion?<ChampionHero tournament={t} teams={data.teams} matches={data.matches}/>:null} overview={overview} match={<HeroMatchSpotlight tournament={t} highlight={highlight} teams={teams} title={highlight?featuredTitles[highlight.kind]:null}/>} story={<HeroSeasonStory tournament={t} article={story} summary={summary}/>} hasNews={!!story}/>
+      <PortalShortcuts tournament={t}/>
+      <PortalEditorial news={data.news}/>
+      <section aria-label="Tổng quan giải đấu" className="portal-metrics mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Metric tone="teams" Icon={Users} value={summary.teams} label="Đội tham dự" detail={summary.withdrawn?summary.withdrawn+" đội đã rút lui":"Đội được duyệt"} href="#/teams"/>
+        <Metric tone="schedule" Icon={CalendarDays} value={summary.matches} label="Trận đã lập" detail={buckets.upcoming.length+" trận sắp tới"} href="#/match-center"/>
+        <Metric tone="finished" Icon={CheckCircle2} value={summary.finished} label="Đã kết thúc" detail={summary.matches?"Hoàn thành "+summary.progress+"% lịch đã lập":"Chưa có lịch"} href="#/match-center/recent"/>
+        <Metric tone="goals" Icon={Target} value={summary.goals} label="Bàn thắng" detail={summary.validResults+" trận có tỷ số hợp lệ"} href="#/stats"/>
       </section>
-
-      {/* SECTION BẢNG TIN / TIN TỨC NỔI BẬT */}
-      <section className="mx-auto max-w-7xl px-4 py-12 lg:px-6">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-black uppercase text-pitch">Bảng tin</p>
-            <h2 className="text-2xl md:text-3xl font-black text-navypro">Sự kiện nổi bật</h2>
-          </div>
-          <a href="#/news" className="rounded bg-navypro px-4 py-2 text-xs md:text-sm font-black text-white whitespace-nowrap">Xem tất cả</a>
+      <div className="home-competition-grid portal-section grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-6">
+        <section className="home-panel home-fixtures-panel site-surface min-w-0 p-4 sm:p-5">
+          <SectionTitle eyebrow="Trung tâm trận đấu" title="Lịch thi đấu & kết quả" href="#/match-center" link="Toàn bộ lịch"/>
+          <div className="mb-4 flex flex-wrap gap-1.5" aria-label="Lọc trận đấu">{tabs.map(tab=><button key={tab.id} type="button" aria-pressed={selectedTab.id===tab.id} onClick={()=>setFilter(tab.id)} className={"home-filter "+(selectedTab.id===tab.id?"home-filter-active":"")}>{tab.label}<span className="ml-1 tabular-nums opacity-75">{buckets[tab.id].length}</span></button>)}</div>
+          <p className="mb-3 text-xs leading-5 text-slate-500">Giờ Việt Nam (GMT+7) · Trạng thái theo dữ liệu BTC cập nhật.</p>
+          <div className="grid gap-3">{buckets[selectedTab.id].slice(0,4).map(m=><HomeMatch key={m.id} match={m} kind={selectedTab.id} teams={teams}/>)}</div>
+          {!buckets[selectedTab.id].length&&<Empty>{selectedTab.empty}</Empty>}
+          {buckets[selectedTab.id].length>4&&<a href={"#/match-center/"+selectedTab.id} className="mt-4 block text-center text-sm font-bold text-pitch hover:underline">Xem toàn bộ {buckets[selectedTab.id].length} trận</a>}
+          {selectedTab.id==="pending"&&buckets.pending.length>0&&<p className="mt-3 text-xs text-amber-800">Các trận chưa rõ giờ hoặc đã qua giờ dự kiến nhưng chưa có kết quả được công bố.</p>}
+        </section>
+        <div className="min-w-0 space-y-5 lg:space-y-6">
+          <StandingsPreview data={data} standings={standings} teams={teams}/>
+          <section className="home-panel home-scorers-panel site-surface min-w-0 p-4 sm:p-5">
+            <SectionTitle eyebrow="Thống kê cá nhân" title="Ghi bàn nổi bật" href="#/stats" link="Thống kê"/>
+            {scorers.length?<div className="divide-y divide-slate-100">{scorers.map(p=><div key={p.id} className="home-scorer-row flex min-w-0 items-center gap-3 py-3"><span className="w-5 shrink-0 text-sm font-bold text-slate-500">{p.rank}</span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-pitch"><Target size={18} aria-hidden="true"/></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navypro"><PlayerLink id={p.playerId} name={p.name}/></p><p className="break-words text-xs text-slate-500">{p.team}</p></div><span className="shrink-0 text-sm font-extrabold tabular-nums text-navypro">{p.goals} bàn</span></div>)}</div>:<Empty Icon={Target}>Chưa có sự kiện ghi bàn được xác nhận để thống kê cầu thủ.</Empty>}
+            <p className="mt-3 text-xs leading-5 text-slate-500">Theo sự kiện các trận đã kết thúc, không tính bàn phản lưới.{incomplete?" Một số trận còn thiếu chi tiết biên bản.":""}</p>
+          </section>
         </div>
-
-        <div className="grid gap-5 grid-cols-1 md:grid-cols-3">
-          {data.news.slice(0, 3).map((article) => (
-            <article
-              key={article.id}
-              className="flex flex-col overflow-hidden rounded border border-slate-200 bg-white shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-300 group"
-            >
-              <a href={`#/news/${article.id}`} className="flex flex-col flex-1 cursor-pointer">
-                <div className="relative h-44 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={article.imageUrl}
-                    alt={article.title}
-                    className="h-full w-full object-cover group-hover:scale-102 transition-transform duration-300"
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600&auto=format&fit=crop&q=60";
-                    }}
-                  />
-                </div>
-
-                <div className="flex flex-col flex-1 p-4">
-                  <div className="flex-grow">
-                    <span className="rounded bg-limeflash px-2 py-1 text-xs font-black text-navypro inline-block">
-                      {article.category}
-                    </span>
-                    <h3 className="mt-3 text-base md:text-lg font-black text-navypro leading-tight group-hover:text-blue-700 transition-colors line-clamp-2 min-h-[44px]">
-                      {article.title}
-                    </h3>
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
-                      {article.content}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end text-xs font-black text-blue-700 group-hover:text-blue-900 transition-colors uppercase tracking-wider items-center gap-1">
-                    Xem thêm
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" className="w-3 h-3">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                    </svg>
-                  </div>
-                </div>
-              </a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 🏆 SECTION BẢNG XẾP HẠNG NỀN XÁM NHẠT */}
-      <section className="bg-slate-100 py-12 border-t border-slate-200">
-        <div className="mx-auto max-w-7xl px-4 lg:px-6">
-          
-          <div className="mb-6">
-            <p className="text-sm font-black uppercase text-pitch">Standings</p>
-            <h2 className="text-2xl md:text-3xl font-black text-navypro">Bảng xếp hạng giải đấu</h2>
-          </div>
-
-          {/* Khung Grid chứa 2 bảng đấu song song */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
-            
-            {/* CỘT BẢNG A */}
-            <div className="space-y-3 w-full overflow-hidden">
-              <h3 className="text-sm md:text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-                <span className="w-2.5 h-2.5 rounded-full bg-limeflash animate-pulse"></span>
-                Bảng A
-              </h3>
-              <div className="w-full overflow-x-auto">
-                <StandingTable standings={groupAStandings} />
-              </div>
-            </div>
-
-            {/* CỘT BẢNG B */}
-            <div className="space-y-3 w-full overflow-hidden">
-              <h3 className="text-sm md:text-base font-black text-white bg-navypro px-4 py-2.5 rounded shadow-sm flex items-center gap-2 uppercase tracking-wide">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-pulse"></span>
-                Bảng B
-              </h3>
-              <div className="w-full overflow-x-auto">
-                <StandingTable standings={groupBStandings} />
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-      </section>
+      </div>
+      <PortalClubs teams={data.teams}/>
+      <PortalVideos matches={data.matches} teams={teams}/>
     </div>
-  );
+  </main>;
 }

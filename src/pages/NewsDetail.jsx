@@ -1,123 +1,40 @@
-// File hoàn chỉnh: src/pages/NewsDetail.jsx
+import { useState } from "react";
+import { ArrowLeft,ArrowRight,Link2,Newspaper } from "lucide-react";
+import { NewsMetadata,NewsBriefPanel } from "../components/NewsEditorial";
 import { useTournament } from "../context/TournamentContext";
-
-export default function NewsDetail({ newsId }) {
-  const { data } = useTournament();
-
-  // Tìm bài viết tương ứng từ dữ liệu Context thông qua newsId nhận từ App.jsx
-  const article = data?.news?.find((item) => item.id === newsId);
-
-  // Nếu gõ sai đường dẫn bừa bãi hoặc không tìm thấy bài viết
-  if (!article) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center text-navypro">
-        <h2 className="text-xl font-black mb-2">⚠️ Bài viết không tồn tại</h2>
-        <a href="#" className="text-sm font-bold text-blue-700 underline">Quay về trang chủ</a>
-      </div>
-    );
-  }
-
-  // Hàm tự động biên dịch ký tự Markdown (** thành thẻ đậm, * thành thẻ nghiêng)
-  const renderFormattedContent = (text) => {
-    if (!text) return null;
-    
-    return text.split("\n").map((paragraph, index) => {
-      // 1. Xử lý định dạng tô đậm **văn bản**
-      let formatted = paragraph.replace(/\*\*(.*?)\*\*/g, '<strong class="font-black text-slate-950">$1</strong>');
-      
-      // 2. Xử lý định dạng in nghiêng *văn bản*
-      formatted = formatted.replace(/\*(.*?)\*/g, '<em class="italic text-slate-900">$1</em>');
-
-      // Trả về từng đoạn văn đã được bọc thẻ p sạch sẽ
-      return (
-        <p 
-          key={index} 
-          className="mb-5 text-slate-800 text-base md:text-lg leading-relaxed font-normal tracking-wide text-justify"
-          dangerouslySetInnerHTML={{ __html: formatted }}
-        />
-      );
-    });
-  };
-
-  return (
-    <div className="bg-chalk min-h-screen pb-20">
-      
-      {/* THANH ĐIỀU HƯỚNG QUAY LẠI TRANG CHỦ */}
-      <div className="max-w-3xl mx-auto px-4 pt-8 mb-6">
-        <a 
-          href="#" 
-          className="inline-flex items-center gap-1.5 text-xs font-black text-slate-400 hover:text-navypro uppercase tracking-widest transition-colors"
-        >
-          ← Quay lại trang chủ
-        </a>
-      </div>
-
-      {/* KHỐI HỘP NỀN XÁM BÓNG TRUNG TÂM (GLASSMORPHISM LIGHT) */}
-      <div className="max-w-3xl mx-auto mx-4 md:mx-auto bg-slate-100/90 backdrop-blur-md rounded-2xl p-6 md:p-10 shadow-md border border-slate-200/60">
-        
-        <article>
-          {/* Nhãn chuyên mục giải đấu */}
-          <span className="inline-block bg-limeflash text-navypro text-[11px] font-black px-2.5 py-1 rounded mb-4 uppercase tracking-wider">
-            {article.category}
-          </span>
-
-          {/* Tiêu đề bài viết siêu lớn, sắc nét */}
-          <h1 className="text-2xl md:text-3xl font-black text-navypro leading-tight tracking-tight mb-4">
-            {article.title}
-          </h1>
-
-          {/* Thanh thông tin ngày đăng & tác giả */}
-          <div className="border-b border-slate-200 pb-4 mb-6 text-xs text-slate-400 font-bold flex items-center gap-2">
-            <span>📅 Đăng ngày: {article.createdAt}</span>
-            <span>•</span>
-            <span className="text-slate-600 uppercase tracking-wide">HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV</span>
-          </div>
-
-          {/* 🌟 KHU VỰC THÔNG MINH: TỰ ĐỘNG PHÂN CHIA VIDEO HOẶC ẢNH BANNER */}
-          {article.videoUrl ? (
-            /* BƯỚC 1: Nếu bài viết CÓ trường videoUrl, ưu tiên bật khung phát Video mp4 */
-            <div className="w-full rounded-xl overflow-hidden shadow-sm border border-slate-200 mb-8 bg-black">
-              <video 
-                className="w-full h-auto max-h-[460px] object-contain mx-auto"
-                controls
-                playsInline
-                preload="metadata"
-                key={article.videoUrl} // Giúp React reload lại trình phát khi chuyển bài
-                poster={article.imageUrl || ""} // Lấy ảnh làm hình nền chờ cho video đỡ trống trải
-              >
-                <source src={article.videoUrl} type="video/mp4" />
-                Trình duyệt không hỗ trợ phát video này.
-              </video>
-            </div>
-          ) : (
-            /* BƯỚC 2: Nếu bài viết KHÔNG CÓ videoUrl nhưng CÓ imageUrl -> Hiện ảnh tĩnh bình thường */
-            article.imageUrl && (
-              <div className="rounded-xl overflow-hidden shadow-sm border border-slate-200/50 mb-8 bg-slate-200">
-                <img 
-                  src={article.imageUrl} 
-                  alt={article.title} 
-                  className="w-full h-auto max-h-[460px] object-cover" 
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=600";
-                  }}
-                />
-              </div>
-            )
-          )}
-
-          {/* NỘI DUNG VĂN BẢN ĐÃ ĐƯỢC XỬ LÝ NGẮT DÒNG VÀ TO ĐẬM/NGHIÊNG */}
-          <div className="prose max-w-none text-slate-800">
-            {renderFormattedContent(article.content)}
-          </div>
-
-          {/* Chân ký tên bài viết của ban biên tập */}
-          <div className="border-t border-slate-200 mt-12 pt-6 text-right italic font-black text-slate-500 text-sm">
-            HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ TRUYỀN THỐNG TN–HS–SV
-          </div>
-        </article>
-
-      </div>
-    </div>
-  );
+import { ArticleImage,PortalEmpty } from "../components/PortalSection";
+import { filterArticles,safeMediaUrl } from "../utils/professional";
+function FormattedContent({text}){
+ return <div className="article-copy">{String(text||"").split(/\r?\n/).map((p,index)=>p.trim()?<p key={index}>{p.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part,i)=>part.startsWith("**")&&part.endsWith("**")?<strong key={i}>{part.slice(2,-2)}</strong>:part.startsWith("*")&&part.endsWith("*")&&part.length>1?<em key={i}>{part.slice(1,-1)}</em>:part)}</p>:<div className="h-2" key={index}/>)}</div>;
+}
+function ArticleVideo({article}){
+ const video=safeMediaUrl(article.videoUrl),[failed,setFailed]=useState(false);
+ return video&&!failed?<video className="w-full max-h-[520px] rounded-xl bg-black" controls playsInline preload="none" src={video} poster={safeMediaUrl(article.imageUrl)||undefined} onError={()=>setFailed(true)}/>:<>{failed&&<p className="mb-3 rounded bg-amber-50 p-3 text-sm text-amber-900">Video chưa phát được.</p>}<ArticleImage detail src={article.imageUrl} alt={article.title}/></>;
+}
+export default function NewsDetail({newsId}){
+ const {data}=useTournament();
+ const [feedback,setFeedback]=useState("");
+ const a=data.news.find(n=>n.id===newsId);
+ if(!a)return <main className="site-container py-10"><PortalEmpty title="Không tìm thấy bài viết" action={<a className="site-button site-button-primary" href="#/news">Về trang tin tức</a>}>Bài viết có thể đã bị ẩn hoặc không thuộc giải đấu đang xem.</PortalEmpty></main>;
+ const related=filterArticles(data.news.filter(n=>n.id!==a.id)).sort((x,y)=>Number(y.category===a.category)-Number(x.category===a.category)).slice(0,3);
+ async function share(){
+ try{await navigator.clipboard.writeText(window.location.href);setFeedback("Đã sao chép liên kết.");}
+ catch{setFeedback("Hãy sao chép địa chỉ trang trên thanh địa chỉ trình duyệt.");}
+ }
+ return <main className="ed-news site-container py-5 sm:py-8">
+  <nav className="ed-breadcrumb" aria-label="Điều hướng bài viết"><a href="#/news"><ArrowLeft size={16} aria-hidden="true"/> Tất cả tin tức</a><span aria-hidden="true">/</span><span>{a.category||"Bài viết"}</span></nav>
+  <div className="ed-reader-grid">
+   <article className="ed-reader site-surface min-w-0">
+    <header className="ed-reader-head">
+     <NewsMetadata article={a}/><h1>{a.title}</h1>
+     <div className="ed-byline"><div className="ed-source"><span className="ed-source-icon"><Newspaper size={19} aria-hidden="true"/></span><div className="min-w-0"><strong>{data.tournament.organizer||data.tournament.name}</strong><span>Thông tin giải đấu</span></div></div><button type="button" onClick={share} className="site-button site-button-secondary ed-share"><Link2 size={16} aria-hidden="true"/> Sao chép liên kết</button></div>
+     {feedback&&<p role="status" className="mt-3 text-xs font-semibold text-pitch">{feedback}</p>}
+    </header>
+    <div className="ed-reader-media"><ArticleVideo key={a.id} article={a}/></div>
+    <div className="ed-reader-copy"><FormattedContent text={a.content}/></div>
+    <footer className="ed-reader-footer"><span className="text-xs font-semibold text-slate-500">{a.category||"Tin tức"}</span><a href="#/news" className="ed-return">Xem thêm tin tức <ArrowRight size={15} aria-hidden="true"/></a></footer>
+   </article>
+   <NewsBriefPanel title="Tin liên quan" articles={related}>{!related.length&&<p className="py-3 text-sm text-slate-500">Chưa có bài viết khác.</p>}<a className="ed-return mt-3 self-start" href="#/news">Xem tất cả <ArrowRight size={16} aria-hidden="true"/></a></NewsBriefPanel>
+  </div>
+ </main>;
 }

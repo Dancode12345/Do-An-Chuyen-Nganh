@@ -1,169 +1,127 @@
-import { Save, RotateCcw } from "lucide-react";
-import { useMemo, useState } from "react";
-import MatchCard from "../components/MatchCard";
+import { useEffect,useState,useCallback } from "react";
+import { ShieldCheck,LogOut,Trophy,Users,UserPlus } from "lucide-react";
+import { useAuth,authRequest } from "../context/AuthContext";
 import { useTournament } from "../context/TournamentContext";
-import { getTeam } from "../utils/standings";
+import TournamentManager from "../components/TournamentManager";
+import RosterManager from "../components/RosterManager";
+import CompetitionManager from "../components/CompetitionManager";
+import ContentManager from "../components/ContentManager";
+import ExportButton from "../components/ExportButton";
+import DashboardWorkspace from "../components/DashboardWorkspace";
+import StaffManager from "../components/StaffManager";
+import PasswordChange from "../components/PasswordChange";
+import {roleLabel} from "../utils/roles";
+import { CalendarDays,Newspaper,LayoutDashboard,RefreshCw,ArrowRight } from "lucide-react";
+import { managedTournamentId } from "../utils/professional";
+import { statusText } from "../utils/navigation";
 
-export default function AdminDashboard() {
-  const { data, updateMatch, addNews, addTeam, addPlayer, updatePlayerStats, resetData } = useTournament();
-  const [selectedMatch, setSelectedMatch] = useState(data.matches[0]?.id);
-  const match = useMemo(() => data.matches.find((item) => item.id === selectedMatch) || data.matches[0], [data.matches, selectedMatch]);
-  const [matchForm, setMatchForm] = useState(() => ({
-    status: match?.status || "scheduled",
-    homeScore: match?.homeScore ?? "",
-    awayScore: match?.awayScore ?? ""
-  }));
-  const [newsForm, setNewsForm] = useState({ title: "", content: "", imageUrl: "" });
-  const [teamForm, setTeamForm] = useState({ name: "", shortName: "", logo: "", color: "#17A964" });
-  const [playerForm, setPlayerForm] = useState({ teamId: data.teams[0]?.id, name: "", number: "", position: "Tiền đạo" });
-
-  const syncMatch = (id) => {
-    const next = data.matches.find((item) => item.id === id);
-    setSelectedMatch(id);
-    setMatchForm({ status: next.status, homeScore: next.homeScore ?? "", awayScore: next.awayScore ?? "" });
-  };
-
-  const saveMatch = (event) => {
+const emptyForm={role:"btc",username:"",displayName:"",password:"",tournamentId:""};
+const inputClass="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
+export default function AdminDashboard(){
+  const {user,status,logout,refreshSession}=useAuth();
+  const {refresh:refreshPublic,selectedId:publicId}=useTournament();
+  const [overview,setOverview]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [form,setForm]=useState(emptyForm);
+  const [assign,setAssign]=useState({});
+  const [resetUser,setResetUser]=useState(null),[resetPassword,setResetPassword]=useState("");
+  const [requestedManagedId,setManagedId]=useState("");
+  const [panel,setPanel]=useState("overview");
+  const load=useCallback(async(signal)=>{
+    if(!user)return;
+    setLoading(true);setError("");
+    try{
+      const data=await authRequest("/api/manage",{signal});
+      if(!signal?.aborted)setOverview(data);
+    }catch(err){
+      if(signal?.aborted)return;
+      setError(err.message);
+      if(err.status===401)refreshSession();
+    }finally{if(!signal?.aborted)setLoading(false);}
+  },[user,refreshSession]);
+  useEffect(()=>{
+    if(!user){setOverview(null);return;}
+    const controller=new AbortController();
+    load(controller.signal);
+    return ()=>controller.abort();
+  },[user,load]);
+  async function mutate(method,body,message,resource="users"){
+    setBusy(true);setError("");setNotice("");
+    try{await authRequest("/api/manage?resource="+resource,{method,body});setNotice(message);await load();if(resource==="tournaments")refreshPublic();return true;}
+    catch(err){setError(err.message);if(err.status===401)refreshSession();return false;}
+    finally{setBusy(false);}
+  }
+  async function create(event){
     event.preventDefault();
-    updateMatch(match.id, matchForm);
-  };
-
-  const saveNews = (event) => {
-    event.preventDefault();
-    if (!newsForm.title.trim()) return;
-    addNews(newsForm);
-    setNewsForm({ title: "", content: "", imageUrl: "" });
-  };
-
-  const saveTeam = (event) => {
-    event.preventDefault();
-    if (!teamForm.name.trim() || !teamForm.shortName.trim()) return;
-    addTeam(teamForm);
-    setTeamForm({ name: "", shortName: "", logo: "", color: "#17A964" });
-  };
-
-  const savePlayer = (event) => {
-    event.preventDefault();
-    if (!playerForm.name.trim()) return;
-    addPlayer(playerForm.teamId, playerForm);
-    setPlayerForm({ ...playerForm, name: "", number: "" });
-  };
-
-  return (
-    <main className="mx-auto max-w-7xl px-4 py-10 lg:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-black uppercase text-pitch">BTC Dashboard</p>
-          <h1 className="text-4xl font-black text-navypro">Trang quản trị giải đấu</h1>
-        </div>
-        <button onClick={resetData} className="inline-flex items-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-black text-navypro">
-          <RotateCcw size={16} /> Khôi phục dữ liệu mẫu
-        </button>
+    if(await mutate("POST",form.role==="btc"?form:{...form,action:"create"},"Đã tạo tài khoản "+roleLabel(form.role)+".",form.role==="btc"?"users":"staff"))setForm(emptyForm);
+  }
+  async function signOut(){
+    setBusy(true);setError("");
+    try{await logout();window.location.hash="#/login";}
+    catch(err){setError(err.message);}finally{setBusy(false);}
+  }
+  if(status==="loading")return <main className="mx-auto max-w-3xl px-4 py-16 text-center">Đang kiểm tra quyền truy cập...</main>;
+  if(!user)return <main className="mx-auto max-w-3xl px-4 py-16 text-center"><ShieldCheck className="mx-auto mb-4 text-pitch" size={40}/><h1 className="text-2xl font-black text-navypro">Bạn cần đăng nhập</h1><p className="mt-3 text-slate-600">Khu vực này chỉ dành cho Admin và ban tổ chức.</p><a href="#/login" className="mt-5 inline-block rounded bg-navypro px-5 py-3 font-bold text-white">Đăng nhập</a></main>;
+  const admin=user.role==="admin";
+  const tournaments=overview?.tournaments||[];
+  const users=overview?.users||[];
+  const managedId=managedTournamentId(tournaments,requestedManagedId,publicId);
+  const managed=tournaments.find(t=>t.id===managedId);
+  const items=[["overview","Tổng quan",LayoutDashboard],["tournaments","Giải đấu",Trophy],["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper],["staff","Nhân sự & phân công",Users],["password","Đổi mật khẩu",ShieldCheck],...(admin?[["users","Tài khoản",ShieldCheck]]:[])];
+  function go(p,id){if(id)setManagedId(id);setPanel(p);}
+  return <main className="site-container py-6"><div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]"><aside className="site-surface p-3 lg:sticky lg:top-24"><p className="px-2 py-2 text-xs font-bold uppercase text-slate-500">Điều hành hệ thống</p><nav aria-label="Quản trị" className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">{items.map(([key,label,Icon])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>go(key)} className={"admin-nav "+(panel===key?"admin-nav-active":"")}><Icon size={17}/>{label}</button>)}</nav><a href="#/" className="mt-3 block px-2 text-xs font-bold text-pitch">← Trang công khai</a></aside><div className="min-w-0">
+    <header className="home-hero rounded-xl p-6 text-white md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div><p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-limeflash"><ShieldCheck size={18}/>{admin?"Quản trị viên":"Ban tổ chức"}</p><h1 className="mt-3 text-3xl font-black">Trung tâm quản trị</h1><p className="mt-2 text-sm text-slate-200">Xin chào, {user.displayName}</p></div>
+        <button type="button" disabled={busy} onClick={signOut} className="flex items-center gap-2 rounded border border-white/40 px-4 py-2 text-sm font-bold disabled:opacity-50"><LogOut size={17}/> Đăng xuất</button>
       </div>
-
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_0.9fr]">
-        <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-2xl font-black text-navypro">Cập nhật trận đấu</h2>
-          <form onSubmit={saveMatch} className="mt-5 grid gap-4">
-            <label className="grid gap-2 text-sm font-bold text-slate-600">
-              Chọn trận
-              <select value={selectedMatch} onChange={(event) => syncMatch(event.target.value)} className="rounded border border-slate-300 px-3 py-2">
-                {data.matches.map((item) => {
-                  const home = getTeam(data.teams, item.homeTeamId);
-                  const away = getTeam(data.teams, item.awayTeamId);
-                  return <option key={item.id} value={item.id}>{item.round}: {home?.shortName} vs {away?.shortName}</option>;
-                })}
-              </select>
-            </label>
-            <div className="grid gap-4 md:grid-cols-3">
-              <label className="grid gap-2 text-sm font-bold text-slate-600">
-                Trạng thái
-                <select value={matchForm.status} onChange={(event) => setMatchForm({ ...matchForm, status: event.target.value })} className="rounded border border-slate-300 px-3 py-2">
-                  <option value="scheduled">Chưa đá</option>
-                  <option value="live">Đang đá</option>
-                  <option value="finished">Đã kết thúc</option>
-                </select>
-              </label>
-              <Input label="Bàn đội A" type="number" value={matchForm.homeScore} onChange={(value) => setMatchForm({ ...matchForm, homeScore: value })} />
-              <Input label="Bàn đội B" type="number" value={matchForm.awayScore} onChange={(value) => setMatchForm({ ...matchForm, awayScore: value })} />
+    </header>
+    {error&&<p role="alert" className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+    {notice&&<p role="status" className="mt-4 rounded border border-green-200 bg-green-50 p-3 text-sm font-bold text-green-800">{notice}</p>}
+    {panel==="overview"&&<><section className="site-surface mt-5 p-4 sm:p-5"><div className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="font-extrabold text-navypro">Không gian điều hành</h2><label className="mt-3 block text-xs font-bold text-slate-600">Giải đang quản lý<select className="site-select mt-1.5 w-full" disabled={!tournaments.length||loading} value={managedId} onChange={e=>setManagedId(e.target.value)}>{!tournaments.length&&<option value="">Chưa có giải đấu</option>}{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label></div><button type="button" className="site-button site-button-secondary" disabled={loading} onClick={()=>load()}><RefreshCw size={16} className={loading?"animate-spin":""}/> Tải lại</button></div>{managed&&<><p className="mt-3 text-xs font-semibold text-slate-600">{statusText(managed.status)} · {managed.isPublished?"Đã công bố":"Chưa công bố"}{managed.isDemo?" · Minh họa":""}</p><div className="mt-4 grid gap-2 sm:grid-cols-3">{[["roster","Đội & cầu thủ",Users],["competition","Lịch & kết quả",CalendarDays],["content","Tin tức & điều lệ",Newspaper]].map(([id,label,Icon])=><button key={id} type="button" className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 p-3 text-left text-sm font-bold text-navypro hover:border-emerald-300 hover:bg-emerald-50" onClick={()=>go(id,managedId)}><Icon size={17} className="shrink-0 text-pitch"/><span className="min-w-0 flex-1">{label}</span><ArrowRight size={15} className="shrink-0 text-pitch"/></button>)}</div></>}{!managed&&!loading&&<p className="mt-3 text-sm text-slate-500">Chọn mục Giải đấu để tạo hoặc quản lý giải được phân công.</p>}</section>{managed&&<DashboardWorkspace key={managed.id} tournament={managed} onGo={go}/>}<div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="rounded-lg border bg-white p-5"><Trophy className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Giải đấu có quyền quản lý</p><p className="text-3xl font-black text-navypro">{overview?tournaments.length:"–"}</p></div>
+      {admin&&<div className="rounded-lg border bg-white p-5"><Users className="text-pitch"/><p className="mt-3 text-sm text-slate-500">Tài khoản hệ thống</p><p className="text-3xl font-black text-navypro">{overview?users.length:"–"}</p></div>}
+    </div>
+    <section className="site-surface mt-4 p-5"><h2 className="font-extrabold">Trạng thái giải đấu</h2>{[["draft","Nháp"],["registration","Mở đăng ký"],["in_progress","Đang thi đấu"],["completed","Đã kết thúc"]].map(([k,l])=>{const n=tournaments.filter(t=>t.status===k).length;return <div key={k} className="mt-3"><div className="flex justify-between text-sm"><span>{l}</span><b>{n}</b></div><div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-full rounded-full bg-pitch" style={{width:100*n/Math.max(1,tournaments.length)+"%"}}/></div></div>})}<div className="mt-4 flex flex-wrap gap-2"><button className="site-button site-button-primary" onClick={()=>go("tournaments")}>Quản lý giải đấu</button><ExportButton name="giai-dau" rows={[["Tên giải","Mùa giải","Trạng thái","Địa điểm"],...tournaments.map(t=>[t.name,t.season,t.status,t.venue])]} /></div></section></>}
+    {panel==="tournaments"&&<TournamentManager canMarkDemo={admin} onContent={id=>go("content",id)} tournaments={tournaments} loading={loading} busy={busy} hasOverview={!!overview} onReload={()=>load()} onSave={(method,body,message)=>mutate(method,body,message,"tournaments")} onRoster={id=>go("roster",id)} onCompetition={id=>go("competition",id)} /> }
+    {panel==="staff"&&<section className="site-surface mt-5 p-4"><label className="block text-sm font-bold">Giải đang quản lý<select className={inputClass} value={managedId||""} onChange={e=>setManagedId(e.target.value)}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>{managed&&<StaffManager key={managed.id} tournament={managed} onChanged={load}/>}</section>}
+    {panel==="password"&&<PasswordChange/>}
+    {panel==="roster"&&<RosterManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
+    {panel==="competition"&&<CompetitionManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId} onChanged={()=>load()}/>}
+    {panel==="content"&&<ContentManager tournaments={tournaments} selectedId={managedId} onSelect={setManagedId}/>}
+    {admin&&panel==="users"&&<>
+      <section className="mt-6 rounded-lg border bg-white p-5">
+        <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><UserPlus size={22}/> Cấp tài khoản</h2>
+        <form onSubmit={create} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-bold text-navypro">Vai trò<select className={inputClass} value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option value="btc">Ban tổ chức</option><option value="referee">Trọng tài</option><option value="coach">HLV / Trưởng đội</option></select></label>
+          <label className="text-sm font-bold text-navypro">Tên đăng nhập<input required pattern="[A-Za-z0-9_.-]{3,40}" maxLength={40} value={form.username} onChange={e=>setForm({...form,username:e.target.value})} className={inputClass} placeholder="btc2026"/></label>
+          <label className="text-sm font-bold text-navypro">Tên hiển thị<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} className={inputClass} placeholder="Ban tổ chức"/></label>
+          <label className="text-sm font-bold text-navypro">Mật khẩu (12–128 ký tự)<input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className={inputClass}/></label>
+          <label className="text-sm font-bold text-navypro">Phân công giải đấu<select required value={form.tournamentId} onChange={e=>setForm({...form,tournamentId:e.target.value})} className={inputClass}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>
+          <button disabled={busy||!tournaments.length} className="rounded bg-pitch px-4 py-3 text-sm font-black text-white disabled:opacity-50 sm:col-span-2">{busy?"Đang xử lý...":"Tạo tài khoản"}</button>
+        </form>
+      </section>
+      <section className="mt-6 rounded-lg border bg-white p-5">
+        <h2 className="text-xl font-black text-navypro">Quản lý tài khoản</h2>
+        <div className="mt-4 space-y-3">
+          {users.map(u=><article key={u.id} className="rounded border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-black text-navypro">{u.displayName} <span className="font-normal text-slate-500">(@{u.username})</span></p><p className="mt-1 text-xs font-bold text-slate-600">{roleLabel(u.role)} · {u.isActive?"Đang hoạt động":"Đã khóa"}{u.mustChangePassword?" · Chờ đổi mật khẩu":""}</p></div>
+              {u.role!=="admin"&&<div className="flex flex-wrap gap-2"><button disabled={busy} type="button" className="site-button site-button-secondary" onClick={()=>{if(u.isActive&&!window.confirm("Khóa tài khoản này và thu hồi các phiên đăng nhập?"))return;mutate(u.role==="btc"?"PATCH":"POST",{userId:u.id,action:"set_active",isActive:!u.isActive},u.isActive?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.",u.role==="btc"?"users":"staff");}}>{u.isActive?"Khóa":"Mở khóa"}</button><button disabled={busy} className="site-button site-button-secondary" type="button" onClick={()=>{setResetUser(u.id);setResetPassword("");}}>Đặt lại mật khẩu</button></div>}
             </div>
-            <button className="inline-flex w-fit items-center gap-2 rounded bg-pitch px-4 py-2 text-sm font-black text-white">
-              <Save size={16} /> Lưu kết quả
-            </button>
-          </form>
-          <div className="mt-5">
-            <MatchCard match={match} teams={data.teams} />
-          </div>
-        </section>
-
-        <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-2xl font-black text-navypro">Đăng tin mới</h2>
-          <form onSubmit={saveNews} className="mt-5 grid gap-4">
-            <Input label="Tiêu đề" value={newsForm.title} onChange={(value) => setNewsForm({ ...newsForm, title: value })} />
-            <Input label="Image URL" value={newsForm.imageUrl} onChange={(value) => setNewsForm({ ...newsForm, imageUrl: value })} />
-            <label className="grid gap-2 text-sm font-bold text-slate-600">
-              Nội dung
-              <textarea value={newsForm.content} onChange={(event) => setNewsForm({ ...newsForm, content: event.target.value })} className="min-h-28 rounded border border-slate-300 px-3 py-2" />
-            </label>
-            <button className="rounded bg-navypro px-4 py-2 text-sm font-black text-white">Đăng bài</button>
-          </form>
-        </section>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-2xl font-black text-navypro">Quản lý đội bóng</h2>
-          <form onSubmit={saveTeam} className="mt-5 grid gap-4 md:grid-cols-2">
-            <Input label="Tên đội" value={teamForm.name} onChange={(value) => setTeamForm({ ...teamForm, name: value })} />
-            <Input label="Tên ngắn" value={teamForm.shortName} onChange={(value) => setTeamForm({ ...teamForm, shortName: value })} />
-            <Input label="Logo URL" value={teamForm.logo} onChange={(value) => setTeamForm({ ...teamForm, logo: value })} />
-            <Input label="Màu đội" type="color" value={teamForm.color} onChange={(value) => setTeamForm({ ...teamForm, color: value })} />
-            <button className="rounded bg-pitch px-4 py-2 text-sm font-black text-white md:col-span-2">Thêm đội</button>
-          </form>
-
-          <form onSubmit={savePlayer} className="mt-8 grid gap-4 md:grid-cols-2">
-            <label className="grid gap-2 text-sm font-bold text-slate-600">
-              Đội
-              <select value={playerForm.teamId} onChange={(event) => setPlayerForm({ ...playerForm, teamId: event.target.value })} className="rounded border border-slate-300 px-3 py-2">
-                {data.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-              </select>
-            </label>
-            <Input label="Tên cầu thủ" value={playerForm.name} onChange={(value) => setPlayerForm({ ...playerForm, name: value })} />
-            <Input label="Số áo" type="number" value={playerForm.number} onChange={(value) => setPlayerForm({ ...playerForm, number: value })} />
-            <Input label="Vị trí" value={playerForm.position} onChange={(value) => setPlayerForm({ ...playerForm, position: value })} />
-            <button className="rounded bg-navypro px-4 py-2 text-sm font-black text-white md:col-span-2">Thêm cầu thủ</button>
-          </form>
-        </section>
-
-        <section className="rounded border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-2xl font-black text-navypro">Cập nhật thống kê</h2>
-          <div className="mt-5 max-h-[520px] overflow-y-auto pr-2">
-            {data.teams.map((team) => (
-              <div key={team.id} className="mb-5">
-                <h3 className="mb-2 font-black text-pitch">{team.name}</h3>
-                <div className="grid gap-2">
-                  {team.players.map((player) => (
-                    <div key={player.id} className="grid grid-cols-[1fr_80px_80px] items-center gap-2 rounded bg-slate-50 p-3">
-                      <span className="text-sm font-black text-navypro">#{player.number} {player.name}</span>
-                      <input aria-label="Bàn thắng" type="number" value={player.goals} onChange={(event) => updatePlayerStats(team.id, player.id, { goals: event.target.value, assists: player.assists })} className="rounded border border-slate-300 px-2 py-1" />
-                      <input aria-label="Kiến tạo" type="number" value={player.assists} onChange={(event) => updatePlayerStats(team.id, player.id, { goals: player.goals, assists: event.target.value })} className="rounded border border-slate-300 px-2 py-1" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-    </main>
-  );
-}
-
-function Input({ label, value, onChange, type = "text" }) {
-  return (
-    <label className="grid gap-2 text-sm font-bold text-slate-600">
-      {label}
-      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="rounded border border-slate-300 px-3 py-2" />
-    </label>
-  );
+            {resetUser===u.id&&<form className="mt-3 flex flex-wrap gap-2" onSubmit={async e=>{e.preventDefault();if(await mutate("POST",{action:"reset_password",userId:u.id,password:resetPassword},"Đã cấp mật khẩu tạm mới.","staff")){setResetPassword("");setResetUser(null);}}}><input aria-label="Mật khẩu tạm mới" className="site-select min-w-0 flex-1" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/><button disabled={busy} className="site-button site-button-primary">Lưu</button><button type="button" className="site-button site-button-secondary" onClick={()=>{setResetUser(null);setResetPassword("");}}>Hủy</button></form>}
+            {["coach","referee"].includes(u.role)&&<div className="mt-3 text-sm"><p>Giải được cấp quyền: {u.tournamentIds.map(id=>tournaments.find(t=>t.id===id)?.name||id).join(", ")||"Chưa phân công"}</p><button className="site-button site-button-secondary mt-2" type="button" onClick={()=>go("staff",u.tournamentIds[0])}>Quản lý phân công</button></div>}
+            {u.role==="btc"&&<div className="mt-3 border-t pt-3">
+              <p className="text-xs font-bold text-slate-500">Giải được phân công</p>
+              <div className="mt-2 flex flex-wrap gap-2">{!u.tournamentIds.length&&<span className="text-sm text-slate-500">Chưa có giải</span>}{u.tournamentIds.map(id=><span key={id} className="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs font-bold text-navypro">{tournaments.find(t=>t.id===id)?.name||id}<button type="button" disabled={busy} aria-label="Thu hồi quyền giải" onClick={()=>{if(window.confirm("Thu hồi quyền quản lý giải này?"))mutate("PATCH",{userId:u.id,action:"unassign",tournamentId:id},"Đã thu hồi quyền giải.");}} className="font-black text-red-700">×</button></span>)}</div>
+              <div className="mt-3 flex flex-wrap gap-2"><select aria-label="Chọn giải để phân công" value={assign[u.id]||""} onChange={e=>setAssign({...assign,[u.id]:e.target.value})} className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"><option value="">Phân công thêm giải</option>{tournaments.filter(t=>!u.tournamentIds.includes(t.id)).map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select><button disabled={busy||!assign[u.id]||u.tournamentIds.includes(assign[u.id])} className="rounded bg-navypro px-3 py-2 text-sm font-bold text-white disabled:opacity-50" onClick={async()=>{if(await mutate("PATCH",{userId:u.id,action:"assign",tournamentId:assign[u.id]},"Đã phân công giải."))setAssign(old=>({...old,[u.id]:""}));}}>Phân công</button></div>
+            </div>}
+          </article>)}
+        </div>
+      </section>
+    </>}
+    <p className="mt-6 text-sm text-slate-500">Quyền truy cập được xác minh tại máy chủ. Quản lý danh sách đăng ký, lịch thi đấu, kết quả và kết thúc giải.</p>
+  </div></div></main>;
 }

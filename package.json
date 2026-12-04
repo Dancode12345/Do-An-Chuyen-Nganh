@@ -1,23 +1,37 @@
 {
-  "name": "tnhssv-football-portal",
+  "name": "he-thong-quan-ly-giai-bong-da",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "npm rebuild && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test",
+    "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
+    "db:seed": "node --env-file=.env.local scripts/db-seed.mjs",
+    "db:check": "node --env-file=.env.local scripts/db-check.mjs",
+    "dev:api": "node --env-file=.env.local --watch server/local.mjs",
+    "auth:setup": "node --env-file=.env.local scripts/auth-setup.mjs",
+    "check": "npm test && npm run build && npm audit",
+    "db:demo14": "node --env-file=.env.local scripts/db-demo14.mjs",
+    "start": "node server/production.mjs",
+    "db:demo14:jerseys": "node --env-file=.env.local scripts/db-demo14-jerseys.mjs",
+    "db:audit:stats": "node --env-file=.env.local scripts/db-audit-stats.mjs",
+    "db:mini6": "node --env-file=.env.local scripts/db-mini6.mjs",
+    "db:mini6:results": "node --env-file=.env.local scripts/db-mini6-results.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
-    "vite": "^7.0.0",
+    "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "lucide-react": "^0.468.0"
+    "vite": "^7.0.0"
   },
   "devDependencies": {
-    "tailwindcss": "^3.4.17",
+    "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
-    "autoprefixer": "^10.4.20"
+    "tailwindcss": "^3.4.17"
   }
 }

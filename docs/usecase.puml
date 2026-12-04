@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Quản trị viên" as Admin
+actor "Ban tổ chức" as BTC
+actor "Người xem" as Viewer
+rectangle "HỆ THỐNG QUẢN LÝ GIẢI BÓNG ĐÁ (MVP)" {
+  usecase "Đăng nhập / đăng xuất" as U1
+  usecase "Quản lý tài khoản\nvà quyền" as U2
+  usecase "Quản lý giải đấu" as U3
+  usecase "Quản lý đội bóng\nvà cầu thủ" as U4
+  usecase "Chia bảng / lập lịch" as U5
+  usecase "Cập nhật và xác nhận\nkết quả" as U6
+  usecase "Tính bảng xếp hạng" as U7
+  usecase "Thống kê cá nhân" as U8
+  usecase "Quản lý tin tức\nvà điều lệ" as U9
+  usecase "Tra cứu giải đấu" as U10
+  usecase "Kết thúc giải" as U11
+}
+Admin -- U1
+Admin -- U2
+Admin -- U3
+Admin -- U4
+Admin -- U5
+Admin -- U6
+Admin -- U9
+Admin -- U11
+BTC -- U1
+BTC -- U3
+BTC -- U4
+BTC -- U5
+BTC -- U6
+BTC -- U9
+BTC -- U11
+Viewer -- U10
+Viewer -- U7
+Viewer -- U8
+@enduml
