@@ -201,7 +201,18 @@ export async function getWorkspace(pool,actor){
   return withActorTransaction(pool,actor,async c=>{
     await ready(c);
     if(actor.role==="coach"){
-      const tournaments=(await c.query("SELECT t.id,t.name,t.season,t.status,t.is_demo,t.max_teams,(SELECT count(*)::int FROM teams slot WHERE slot.tournament_id=t.id AND slot.status IN ('pending','approved')) AS registered_teams,t.competition_profile,EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.tournament_id=t.id AND ca.user_id=$1) AS has_team,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM tournaments t WHERE t.status='registration' AND t.is_published AND t.registration_online AND NOT t.is_demo AND NOT EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) ORDER BY t.created_at DESC,t.id",[actor.id])).rows;
+      // Visibility is broader than write access. registerCoachTeam rechecks under lock.
+      const tournaments=(await c.query(`
+        SELECT t.id,t.name,t.season,t.status,t.is_demo,t.is_published,t.registration_online,
+               t.format,t.venue,t.organizer,t.starts_on::text,t.ends_on::text,t.competition_profile,t.max_teams,
+               (SELECT count(*)::int FROM teams slot WHERE slot.tournament_id=t.id
+                  AND slot.status IN ('pending','approved')) AS registered_teams,
+               EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.tournament_id=t.id AND ca.user_id=$1) AS has_team,
+               EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule
+        FROM tournaments t
+        WHERE t.is_published AND NOT t.is_demo AND t.status<>'draft'
+        ORDER BY CASE t.status WHEN 'registration' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,
+                 t.created_at DESC,t.id`,[actor.id])).rows;
       const teams=(await c.query("SELECT x.tournament_id,x.id,x.name,x.short_name,x.logo,x.color,x.status,x.representative_name,x.contact_phone,x.contact_email,x.affiliation,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id JOIN tournaments t ON t.id=x.tournament_id WHERE ca.user_id=$1 ORDER BY t.name,x.name",[actor.id])).rows;
       const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position,p.avatar_url FROM players p WHERE EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id) ORDER BY p.jersey_number",[actor.id])).rows;
       return {role:actor.role,tournaments,teams,players,matches:[],lineups:[],reports:[]};

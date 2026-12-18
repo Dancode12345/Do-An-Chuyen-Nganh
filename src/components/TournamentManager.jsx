@@ -67,7 +67,15 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <p className="mt-2 break-words text-xs font-bold text-pitch">{competitionProfileText(t.competitionProfile)||"Chưa phân loại loại hình"}{t.competitionProfile?" · Tối đa "+t.competitionProfile.rosterLimit+" cầu thủ/đội":""}</p>
         {t.venue&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15}/>{t.venue}</p>}
         {(t.startsOn||t.endsOn)&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Calendar size={15}/>{t.startsOn||"Chưa xác định"} — {t.endsOn||"Chưa xác định"}</p>}
-        <p className="mt-2 text-sm font-bold text-pitch">{t.registeredTeams} / {t.maxTeams} đội đăng ký · {t.registeredTeams>=t.maxTeams?"Đã đủ đội":"Còn "+(t.maxTeams-t.registeredTeams)+" suất"}</p>
+        <p className="mt-2 text-sm font-bold text-pitch">{t.registeredTeams} / {t.maxTeams} đội đăng ký</p>
+        {!t.isDemo&&<p className="mt-2 rounded-md bg-slate-50 p-2 text-xs font-semibold text-slate-700">
+          {t.status==="draft"||!t.isPublished?"HLV chưa thấy giải · Chưa công bố":
+           t.status!=="registration"?"HLV chỉ xem · "+statusNames[t.status]:
+           t.hasSchedule?"HLV chỉ xem · Đã lập lịch":
+           !t.registrationOnline?"HLV chỉ xem · Chưa bật đăng ký online":
+           t.registeredTeams>=t.maxTeams?"HLV chỉ xem · Đã đủ đội":
+           "HLV có thể đăng ký · Còn "+(t.maxTeams-t.registeredTeams)+" suất"}
+        </p>}
         {t.status==="completed"&&t.championTeamId&&t.championName&&<div className="mt-4"><ChampionBadge name={t.championName} logo={t.championLogo} season={t.season} isDemo={t.isDemo}/></div>}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           <button type="button" disabled={busy||loading} onClick={()=>onRoster(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Đội &amp; cầu thủ</button>

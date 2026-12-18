@@ -1,3 +1,4 @@
+import CoachDirectory from "../components/CoachDirectory";
 
 import {useEffect,useState,useCallback,useRef} from "react";
 import {authRequest,useAuth} from "../context/AuthContext";
@@ -57,32 +58,13 @@ function CoachTeam({team,players,save,busy}){
  function photoBusy(value){if(value&&(processing.current||busy))return false;processing.current=value;setImageBusy(value);return true;}
  const editable=!team.is_demo&&!team.has_schedule&&["draft","registration"].includes(team.tournament_status)&&["pending","approved","rejected"].includes(team.status);
  const base={tournamentId:team.tournament_id,teamId:team.id};
- return <section className="site-surface p-4 sm:p-6 space-y-4"><div className="flex flex-wrap items-center gap-4">{team.logo&&<img className="h-16 w-16 rounded-lg border object-contain" src={team.logo} alt="Logo đội"/>}<div className="flex-1"><h2 className="text-xl font-black">{team.name}</h2><p className="text-sm text-slate-500">{team.tournament_name} · {team.short_name}</p><p className="mt-1 font-bold text-pitch">{teamStatus(team.status)}</p></div>{editable&&<button type="button" className={btn} onClick={()=>setEditTeam(v=>!v)}>Sửa hồ sơ đội</button>}</div>
+ return <section id="coach-profile" className="site-surface scroll-mt-24 p-4 sm:p-6 space-y-4"><div className="flex flex-wrap items-center gap-4">{team.logo&&<img className="h-16 w-16 rounded-lg border object-contain" src={team.logo} alt="Logo đội"/>}<div className="flex-1"><h2 className="text-xl font-black">{team.name}</h2><p className="text-sm text-slate-500">{team.tournament_name} · {team.short_name}</p><p className="mt-1 font-bold text-pitch">{teamStatus(team.status)}</p></div>{editable&&<button type="button" className={btn} onClick={()=>setEditTeam(v=>!v)}>Sửa hồ sơ đội</button>}</div>
  <p className="text-sm">Người đại diện: {team.representative_name||"Chưa cập nhật"} · Đơn vị: {team.affiliation||"Chưa cập nhật"}</p>
  {editTeam&&editable&&<TeamForm team={team} tournament={{id:team.tournament_id,competition_profile:team.competition_profile}} save={save} busy={busy} onDone={()=>setEditTeam(false)}/>}
  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold">Danh sách thành viên ({players.length})</h3>{editable&&<button type="button" className={btn} disabled={busy||imageBusy} onClick={()=>{setEditor("new");setForm(initialPlayer);setConsent(false);}}>Thêm thành viên</button>}</div>
  {editor&&editable&&<form className="grid gap-3 rounded border p-3 sm:grid-cols-3" onSubmit={async e=>{e.preventDefault();if(processing.current||!consent)return;if(await save({...base,...form,playerConsent:consent,action:editor==="new"?"player_create":"player_edit",playerId:editor},"Đã lưu thành viên. Hồ sơ chờ BTC duyệt lại.")){setEditor(null);setForm(initialPlayer);}}}><Label name="Họ tên"><input required maxLength={100} className={input} value={form.name} onChange={e=>setForm(x=>({...x,name:e.target.value}))}/></Label><Label name="Số áo"><input required type="number" min={1} max={99} className={input} value={form.number} onChange={e=>setForm(x=>({...x,number:e.target.value}))}/></Label><Label name="Vị trí"><select className={input} value={form.position} onChange={e=>setForm(x=>({...x,position:e.target.value}))}>{["","Thủ môn","Hậu vệ","Tiền vệ","Tiền đạo"].map(p=><option key={p} value={p}>{p||"Chưa xác định"}</option>)}</select></Label><div className="sm:col-span-3"><PlayerPhotoInput player={form} disabled={busy||imageBusy} onBusy={photoBusy} onChange={patch=>{setForm(x=>({...x,...patch}));setConsent(false);}}/></div><label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/> Tôi có quyền cung cấp thông tin và công bố ảnh thành viên này sau khi BTC duyệt.</label><button className={primary} disabled={busy||imageBusy||!consent}>Lưu thành viên</button><button className={btn} type="button" disabled={imageBusy} onClick={()=>setEditor(null)}>Hủy</button></form>}
  <div className="divide-y">{players.map(p=><div className="flex flex-wrap items-center justify-between gap-2 py-2" key={p.id}><div className="flex min-w-0 flex-1 items-center gap-3"><PlayerPhotoThumb player={{name:p.name,avatarUrl:p.avatar_url}}/><span className="break-words text-sm"><b>#{p.jersey_number} {p.name}</b> · {p.position||"Chưa xác định"}</span></div>{editable&&<div className="flex gap-2"><button className={btn} type="button" disabled={busy||imageBusy} onClick={()=>{setEditor(p.id);setForm({...initialPlayer,name:p.name,number:p.jersey_number,position:p.position,avatarUrl:p.avatar_url||""});setConsent(false);}}>Sửa</button><button className={btn} type="button" disabled={busy||imageBusy||players.length<=1} onClick={()=>{if(window.confirm("Xóa thành viên này và gửi hồ sơ duyệt lại?"))save({...base,action:"player_remove",playerId:p.id},"Đã xóa thành viên. Hồ sơ chờ BTC duyệt lại.");}}>Xóa</button></div>}</div>)}</div>
  <p className="text-sm text-slate-500">{editable?"Mọi thay đổi hồ sơ sẽ đưa đội về trạng thái chờ BTC duyệt.":"Hồ sơ đã khóa do giải đã lập lịch, bắt đầu hoặc kết thúc. Liên hệ BTC nếu cần điều chỉnh."}</p></section>;
-}
-function CoachRegistration({tournaments,save,busy}){
- const [selected,setSelected]=useState("");
- const eligible=tournaments.filter(t=>!t.has_team);
- const active=eligible.find(t=>t.id===selected)||eligible.find(t=>t.registered_teams<t.max_teams)||eligible[0];
- return <section className="site-surface p-4 space-y-3">
-   <h2 className="font-black text-xl">Giải đang mở đăng ký</h2>
-   {!active?<p>Hiện chưa có giải mới để đăng ký. Bạn có thể tải lại khi BTC mở thêm giải.</p>:<>
-     <Label name="Chọn giải tham dự">
-       <select className={input} disabled={busy} value={active.id} onChange={e=>setSelected(e.target.value)}>
-         {eligible.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season} · {t.registered_teams}/{t.max_teams} đội</option>)}
-       </select>
-     </Label>
-     {active.registered_teams>=active.max_teams?<p className="font-bold text-amber-800">Đã đủ đội. Vui lòng chọn giải khác.</p>:<>
-       <p className="text-sm font-bold text-pitch">Còn {active.max_teams-active.registered_teams} suất · Mỗi HLV tự đăng ký một đội mỗi giải.</p>
-       <details key={active.id}><summary className="cursor-pointer font-bold text-pitch">Mở biểu mẫu đăng ký đội</summary><TeamForm tournament={active} save={save} busy={busy}/></details>
-     </>}
-   </>}
- </section>;
 }
 export default function StaffWorkspace(){
  const {user,logout,refreshSession}=useAuth();
@@ -96,7 +78,12 @@ export default function StaffWorkspace(){
  return <main className="site-container py-6 space-y-4"><header className="home-hero rounded-xl p-6 text-white"><div className="flex flex-wrap justify-between gap-3"><div><p className="text-xs font-bold uppercase text-limeflash">{roleLabel(user.role)}</p><h1 className="mt-2 text-2xl font-black">{referee?"Trung tâm trọng tài":"Trung tâm quản lý đội bóng"}</h1><p className="mt-2 text-sm">{user.displayName}</p></div><div className="flex flex-wrap gap-2"><button className={btn} type="button" onClick={()=>setPassword(v=>!v)}>{password?"Về công việc":"Đổi mật khẩu"}</button><button className={btn} type="button" onClick={async()=>{try{await logout();window.location.hash="#/login";}catch(e){setError(e.message);}}}>Đăng xuất</button></div></div></header>
  {password?<PasswordChange/>:<><div className="site-surface p-4 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><Label name={referee?"Trận được phân công":"Đội bóng của tôi"}><select className={input} value={active?pair(active.tournament_id,active.id):""} onChange={e=>setSelected(e.target.value)}>{!items?.length&&<option value="">{referee?"Chưa được phân công":"Chưa có đội"}</option>}{items?.map(i=><option key={pair(i.tournament_id,i.id)} value={pair(i.tournament_id,i.id)}>{i.tournament_name} · {referee?i.home_name+" – "+i.away_name:i.name}</option>)}</select></Label></div><button type="button" className={btn} disabled={loading||busy} onClick={()=>load()}>Tải lại</button></div>{error&&<p role="alert" className="rounded bg-red-50 p-3 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded bg-green-50 p-3 text-green-800">{notice}</p>}{loading&&<p>Đang tải...</p>}
  {data&&referee&&<p className="site-surface p-4">Giải được phân công: {data.tournaments?.map(t=>t.name+" · "+t.season).join(", ")||"Chưa có giải"}</p>}
- {data&&!referee&&<CoachRegistration tournaments={data.tournaments||[]} save={save} busy={busy||loading}/>}
+ {data&&!referee&&<CoachDirectory tournaments={data.tournaments||[]} teams={data.teams} busy={busy||loading}
+    onTeam={team=>{
+      setSelected(pair(team.tournament_id,team.id));
+      requestAnimationFrame(()=>document.getElementById("coach-profile")?.scrollIntoView({block:"start"}));
+    }}
+    renderForm={(t,onDone)=><TeamForm key={t.id} tournament={t} save={save} busy={busy||loading} onDone={onDone}/>}/>}
  {data&&active&&(referee?<RefereeMatch key={pair(active.tournament_id,active.id)+":"+report?.revision+":"+report?.status} m={active} players={data.players.filter(p=>sameTournament(p)&&[active.home_team_id,active.away_team_id].includes(p.team_id))} report={report} lineups={data.lineups.filter(l=>sameTournament(l)&&l.match_id===active.id)} save={save} busy={busy||loading}/>:<CoachTeam key={pair(active.tournament_id,active.id)} team={active} players={data.players.filter(p=>sameTournament(p)&&p.team_id===active.id)} save={save} busy={busy||loading}/>)} {data&&referee&&!active&&<p className="site-surface p-5">Chưa có trận được phân công.</p>}</>}
  </main>;
 }
