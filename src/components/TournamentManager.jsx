@@ -6,7 +6,7 @@ import { Plus, Pencil, Eye, EyeOff, Calendar, MapPin, RefreshCw } from "lucide-r
 
 const formatNames={round_robin:"Vòng tròn một lượt",group_knockout:"Vòng bảng + loại trực tiếp",knockout:"Loại trực tiếp",double_round_robin:"Vòng tròn lượt đi – lượt về"};
 const statusNames={draft:"Nháp",registration:"Mở đăng ký",in_progress:"Đang thi đấu",completed:"Đã kết thúc"};
-const empty={name:"",season:"",organizer:"",venue:"",format:"group_knockout",startsOn:"",endsOn:"",competitionProfile:defaultCompetitionProfile()};
+const empty={maxTeams:8,name:"",season:"",organizer:"",venue:"",format:"group_knockout",startsOn:"",endsOn:"",competitionProfile:defaultCompetitionProfile()};
 const inputClass="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-100";
 const secondary="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
 export default function TournamentManager({tournaments,loading,busy,onReload,onSave,hasOverview,onRoster,onCompetition,onContent,canMarkDemo}){
@@ -16,12 +16,12 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
   const [filter,setFilter]=useState("all");
   const [sportFilter,setSportFilter]=useState("all");
   const startCreate=()=>{setForm({...empty});setEditor({id:null});};
-  const startEdit=t=>{setForm({name:t.name,season:t.season,organizer:t.organizer||"",venue:t.venue||"",format:t.format,startsOn:t.startsOn||"",endsOn:t.endsOn||"",competitionProfile:t.competitionProfile||defaultCompetitionProfile()});setEditor({id:t.id,status:t.status});};
+  const startEdit=t=>{setForm({maxTeams:t.maxTeams??32,name:t.name,season:t.season,organizer:t.organizer||"",venue:t.venue||"",format:t.format,startsOn:t.startsOn||"",endsOn:t.endsOn||"",competitionProfile:t.competitionProfile||defaultCompetitionProfile()});setEditor({id:t.id,status:t.status});};
   const set=(key,value)=>setForm(old=>({...old,[key]:value}));
   async function submit(event){
     event.preventDefault();
     const profile=form.competitionProfile?.type?form.competitionProfile:null;
-    const payload={...form,competitionProfile:profile};
+    const payload={...form,maxTeams:Number(form.maxTeams),competitionProfile:profile};
     const ok=await onSave(editor.id?"PATCH":"POST",editor.id?{...payload,tournamentId:editor.id,action:"edit"}:payload,editor.id?"Đã cập nhật giải đấu.":"Đã tạo giải đấu mới ở trạng thái nháp.");
     if(ok)setEditor(null);
   }
@@ -41,7 +41,11 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <label className="text-sm font-bold text-navypro">Mùa giải *<input required maxLength={80} value={form.season} onChange={e=>set("season",e.target.value)} className={inputClass} placeholder="Hè 2027"/></label>
         <label className="text-sm font-bold text-navypro">Đơn vị tổ chức<input maxLength={160} value={form.organizer} onChange={e=>set("organizer",e.target.value)} className={inputClass} placeholder="Ban tổ chức"/></label>
         <label className="text-sm font-bold text-navypro">Địa điểm<input maxLength={180} value={form.venue} onChange={e=>set("venue",e.target.value)} className={inputClass} placeholder="Sân bóng"/></label>
-        <label className="text-sm font-bold text-navypro md:col-span-2">Thể thức thi đấu<select value={form.format} disabled={editor.status==="in_progress"} onChange={e=>set("format",e.target.value)} className={inputClass}>{Object.entries(formatNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <label className="text-sm font-bold text-navypro">Số đội đăng ký tối đa *
+          <input className={inputClass} type="number" required min={Math.max(2,tournaments.find(t=>t.id===editor.id)?.registeredTeams||0)} max={32} disabled={editor.status==="in_progress"} value={form.maxTeams} onChange={e=>set("maxTeams",e.target.value)}/>
+          <span className="text-xs font-normal text-slate-600">2–32 đội. Hồ sơ chờ duyệt cũng giữ suất.</span>
+        </label>
+        <label className="text-sm font-bold text-navypro">Thể thức thi đấu<select value={form.format} disabled={editor.status==="in_progress"} onChange={e=>set("format",e.target.value)} className={inputClass}>{Object.entries(formatNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label className="text-sm font-bold text-navypro">Ngày bắt đầu<input type="date" value={form.startsOn} onChange={e=>set("startsOn",e.target.value)} className={inputClass}/></label>
         <label className="text-sm font-bold text-navypro">Ngày kết thúc<input type="date" min={form.startsOn||undefined} value={form.endsOn} onChange={e=>set("endsOn",e.target.value)} className={inputClass}/></label>
       </div>
@@ -63,6 +67,7 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
         <p className="mt-2 break-words text-xs font-bold text-pitch">{competitionProfileText(t.competitionProfile)||"Chưa phân loại loại hình"}{t.competitionProfile?" · Tối đa "+t.competitionProfile.rosterLimit+" cầu thủ/đội":""}</p>
         {t.venue&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><MapPin size={15}/>{t.venue}</p>}
         {(t.startsOn||t.endsOn)&&<p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Calendar size={15}/>{t.startsOn||"Chưa xác định"} — {t.endsOn||"Chưa xác định"}</p>}
+        <p className="mt-2 text-sm font-bold text-pitch">{t.registeredTeams} / {t.maxTeams} đội đăng ký · {t.registeredTeams>=t.maxTeams?"Đã đủ đội":"Còn "+(t.maxTeams-t.registeredTeams)+" suất"}</p>
         {t.status==="completed"&&t.championTeamId&&t.championName&&<div className="mt-4"><ChampionBadge name={t.championName} logo={t.championLogo} season={t.season} isDemo={t.isDemo}/></div>}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           <button type="button" disabled={busy||loading} onClick={()=>onRoster(t.id)} className="rounded bg-navypro px-3 py-2 text-xs font-black text-white disabled:opacity-50">Đội &amp; cầu thủ</button>

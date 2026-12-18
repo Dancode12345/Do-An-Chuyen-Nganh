@@ -1,3 +1,4 @@
+import { checkTransition } from "./team-capacity.mjs";
 import { HttpError } from "./auth.mjs";
 import {randomInt} from "node:crypto";
 import {parseContact} from "./team-contact.mjs";
@@ -147,6 +148,7 @@ export async function mutateRoster(pool,actor,body){
           await client.query("UPDATE teams SET name=$3,short_name=$4,logo=$5,color=$6,group_code=$7 WHERE tournament_id=$1 AND id=$2",[tid,team.id,f.name,f.shortName,f.logo,f.color,f.group]);
           entity=team.id;
         }else{
+          await checkTransition(client,tournament,null,"pending");
           const {rows:[row]}=await client.query("INSERT INTO teams(tournament_id,name,short_name,logo,color,group_code,status) VALUES($1,$2,$3,$4,$5,$6,'pending') RETURNING id",[tid,f.name,f.shortName,f.logo,f.color,f.group]);
           entity=row.id;
         }
@@ -154,6 +156,7 @@ export async function mutateRoster(pool,actor,body){
       }else if(action==="team_status"){
         const team=await requireTeam(client,tid,body.teamId);
         const status=nextTeamStatus(team.status,body.status,await teamHasMatches(client,tid,team.id));
+        await checkTransition(client,tournament,team.status,status);
         await client.query("UPDATE teams SET status=$3 WHERE tournament_id=$1 AND id=$2",[tid,team.id,status]);
         entity=team.id;details={status};
       }else if(["player_create","player_edit","player_remove"].includes(action)){

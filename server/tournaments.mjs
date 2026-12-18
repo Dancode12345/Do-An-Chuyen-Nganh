@@ -12,7 +12,7 @@ export async function listTournaments(pool) {
 // One statement snapshot. All projections are explicitly public; no cached
 // unpublished data, pending team/contact data, or user/session data.
 export const tournamentBundleSql = `WITH published AS (
- SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,created_at,to_jsonb(tournaments)->'season_awards' AS season_awards,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE is_published=true
+ SELECT id,name,season,organizer,venue,format,status,is_demo,starts_on::text AS starts_on,ends_on::text AS ends_on,champion_team_id,registration_online,COALESCE((to_jsonb(tournaments)->>'max_teams')::int,32) AS max_teams,(SELECT count(*)::int FROM teams slot WHERE slot.tournament_id=tournaments.id AND slot.status IN ('pending','approved')) AS registered_teams,created_at,to_jsonb(tournaments)->'season_awards' AS season_awards,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE is_published=true
 ), selected AS (
  SELECT * FROM published
  WHERE (NOT $2::boolean OR id=$1::text)

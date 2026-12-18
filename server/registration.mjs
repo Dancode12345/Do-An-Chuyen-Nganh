@@ -1,3 +1,4 @@
+import { requireFreeSlot } from "./team-capacity.mjs";
 import { HttpError,readJson } from "./auth.mjs";
 import { getPool } from "./db.mjs";
 import { json } from "./http.mjs";
@@ -42,14 +43,15 @@ export async function registerTeam(pool,body){
  const client=await pool.connect();
  try{
   await client.query("BEGIN");
-  const {rows:[t]}=await client.query("SELECT id,status,is_published,is_demo,registration_online,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE id=$1 FOR UPDATE",[tid]);
+  const {rows:[t]}=await client.query("SELECT id,status,is_published,is_demo,registration_online,COALESCE((to_jsonb(tournaments)->>'max_teams')::int,32) AS max_teams,to_jsonb(tournaments)->'competition_profile' AS competition_profile FROM tournaments WHERE id=$1 FOR UPDATE",[tid]);
   if(!t||t.status!=="registration"||!t.is_published||t.is_demo||!t.registration_online)throw new HttpError(409,"Giải chưa mở hoặc đã đóng đăng ký trực tuyến.");
   const maxPlayers=rosterLimitFor(t.competition_profile);
   if(f.players.length>maxPlayers)throw new HttpError(400,"Giải này chỉ nhận tối đa "+maxPlayers+" cầu thủ mỗi đội.");
   const {rows:[schedule]}=await client.query("SELECT EXISTS(SELECT 1 FROM matches WHERE tournament_id=$1) AS found",[tid]);
   if(schedule.found)throw new HttpError(409,"Giải đã lập lịch, không nhận thêm đội.");
   const {rows:[limits]}=await client.query("SELECT (SELECT count(*)::int FROM teams WHERE tournament_id=$1 AND status IN ('pending','approved')) AS active,(SELECT count(*)::int FROM teams WHERE tournament_id=$1) AS total,(SELECT count(*)::int FROM audit_logs WHERE tournament_id=$1 AND action='roster.public_register' AND created_at>now()-interval '10 minutes') AS recent",[tid]);
-  if(limits.active>=32||limits.total>=128)throw new HttpError(409,"Đã đạt giới hạn đăng ký. Vui lòng liên hệ BTC.");
+  requireFreeSlot(t,limits.active);
+  if(limits.total>=128)throw new HttpError(409,"Đã đạt giới hạn đăng ký. Vui lòng liên hệ BTC.");
   if(limits.recent>=4)throw new HttpError(429,"Giải đang nhận nhiều yêu cầu. Vui lòng thử lại sau 10 phút.");
   const existing=await client.query("SELECT id FROM teams WHERE tournament_id=$1 AND (lower(btrim(name))=lower($2) OR lower(btrim(short_name))=lower($3))",[tid,f.name,f.shortName]);
   if(existing.rowCount)throw new HttpError(409,"Tên đội hoặc tên viết tắt đã được đăng ký. Vui lòng liên hệ BTC.");

@@ -6,7 +6,7 @@ const actor={id:"11111111-1111-4111-8111-111111111111",role:"btc"};
 const tour={id:"demo",status:"registration",format:"group_knockout"};
 function fakePool(handler,current=tour){
   const calls=[];
-  const client={async query(sql,args=[]){calls.push({sql,args});if(sql.includes("SELECT id,role FROM users"))return {rows:[actor]};if(sql.includes("FOR UPDATE OF t"))return {rows:current?[current]:[]};return handler(sql,args);},release(){calls.push({sql:"release"});}};
+  const client={async query(sql,args=[]){calls.push({sql,args});if(sql.startsWith("SELECT id,role,")&&sql.includes("FROM users WHERE id=$1 AND is_active=true FOR UPDATE"))return {rows:[actor]};if(sql.includes("FOR UPDATE OF t"))return {rows:current?[current]:[]};if(sql.includes("AS used FROM teams"))return {rows:[{used:0}]};return handler(sql,args);},release(){calls.push({sql:"release"});}};
   return {calls,pool:{connect:async()=>client}};
 }
 const team={name:" Đội A ",shortName:"A",logo:"",color:"#17A964",group:""};

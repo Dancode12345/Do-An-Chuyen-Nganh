@@ -4,7 +4,7 @@ import { mapManagedTournament,tournamentFields } from "./tournament-admin.mjs";
 export async function getManagementOverview(pool,user) {
   requireManager(user);
   const {rows:tournaments}=await pool.query(
-    `SELECT ${tournamentFields}, to_jsonb(t)->'competition_profile' AS competition_profile, (SELECT c.name FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_name, (SELECT c.logo FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_logo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
+    `SELECT ${tournamentFields}, (SELECT count(*)::int FROM teams slot WHERE slot.tournament_id=t.id AND slot.status IN ('pending','approved')) AS registered_teams, to_jsonb(t)->'competition_profile' AS competition_profile, (SELECT c.name FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_name, (SELECT c.logo FROM teams c WHERE c.tournament_id=t.id AND c.id=t.champion_team_id) AS champion_logo FROM tournaments t WHERE ($1::text='admin' OR EXISTS (SELECT 1 FROM tournament_memberships m WHERE m.tournament_id=t.id AND m.user_id=$2::uuid)) ORDER BY t.created_at DESC,t.id`,
     [user.role,user.id]
   );
   let users=[];
@@ -12,7 +12,7 @@ export async function getManagementOverview(pool,user) {
     const result=await pool.query("SELECT u.id,u.username,u.display_name,u.role,u.is_active,COALESCE((to_jsonb(u)->>'must_change_password')::boolean,false) AS must_change_password,ARRAY(SELECT m.tournament_id FROM tournament_memberships m WHERE m.user_id=u.id ORDER BY m.tournament_id) AS tournament_ids FROM users u ORDER BY u.created_at,u.id");
     users=result.rows.map(u=>({id:u.id,username:u.username,displayName:u.display_name,role:u.role,isActive:u.is_active,mustChangePassword:!!u.must_change_password,tournamentIds:u.tournament_ids}));
   }
-  return {tournaments:tournaments.map(t=>({...mapManagedTournament(t),championName:t.status==="completed"?t.champion_name||null:null,championLogo:t.status==="completed"?t.champion_logo||null:null})),users};
+  return {tournaments:tournaments.map(t=>({...mapManagedTournament(t),registeredTeams:t.registered_teams,championName:t.status==="completed"?t.champion_name||null:null,championLogo:t.status==="completed"?t.champion_logo||null:null})),users};
 }
 export async function createOrganizer(pool,actor,body) {
   requireAdmin(actor);

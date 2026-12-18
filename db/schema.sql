@@ -281,3 +281,7 @@ CREATE TABLE IF NOT EXISTS match_lineups (
  FOREIGN KEY(tournament_id,match_id) REFERENCES matches(tournament_id,id) ON DELETE CASCADE,
  FOREIGN KEY(tournament_id,team_id,player_id) REFERENCES players(tournament_id,team_id,id) ON DELETE CASCADE
 );
+
+-- Existing tournaments retain the original 32-team registration ceiling.
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS max_teams integer NOT NULL DEFAULT 32
+  CHECK (max_teams BETWEEN 2 AND 32);

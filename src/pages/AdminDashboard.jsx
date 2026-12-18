@@ -100,8 +100,8 @@ export default function AdminDashboard(){
           <label className="text-sm font-bold text-navypro">Tên đăng nhập<input required pattern="[A-Za-z0-9_.-]{3,40}" maxLength={40} value={form.username} onChange={e=>setForm({...form,username:e.target.value})} className={inputClass} placeholder="btc2026"/></label>
           <label className="text-sm font-bold text-navypro">Tên hiển thị<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})} className={inputClass} placeholder="Ban tổ chức"/></label>
           <label className="text-sm font-bold text-navypro">Mật khẩu (12–128 ký tự)<input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className={inputClass}/></label>
-          <label className="text-sm font-bold text-navypro">Phân công giải đấu<select required value={form.tournamentId} onChange={e=>setForm({...form,tournamentId:e.target.value})} className={inputClass}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>
-          <button disabled={busy||!tournaments.length} className="rounded bg-pitch px-4 py-3 text-sm font-black text-white disabled:opacity-50 sm:col-span-2">{busy?"Đang xử lý...":"Tạo tài khoản"}</button>
+          {form.role==="coach"?<p className="text-sm text-slate-600">HLV tự chọn giải đang mở đăng ký trực tuyến sau khi đăng nhập.</p>:<label className="text-sm font-bold text-navypro">Phân công giải đấu<select required value={form.tournamentId} onChange={e=>setForm({...form,tournamentId:e.target.value})} className={inputClass}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>}
+          <button disabled={busy||(form.role!=="coach"&&!tournaments.length)} className="rounded bg-pitch px-4 py-3 text-sm font-black text-white disabled:opacity-50 sm:col-span-2">{busy?"Đang xử lý...":"Tạo tài khoản"}</button>
         </form>
       </section>
       <section className="mt-6 rounded-lg border bg-white p-5">
@@ -112,7 +112,18 @@ export default function AdminDashboard(){
               {u.role!=="admin"&&<div className="flex flex-wrap gap-2"><button disabled={busy} type="button" className="site-button site-button-secondary" onClick={()=>{if(u.isActive&&!window.confirm("Khóa tài khoản này và thu hồi các phiên đăng nhập?"))return;mutate(u.role==="btc"?"PATCH":"POST",{userId:u.id,action:"set_active",isActive:!u.isActive},u.isActive?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.",u.role==="btc"?"users":"staff");}}>{u.isActive?"Khóa":"Mở khóa"}</button><button disabled={busy} className="site-button site-button-secondary" type="button" onClick={()=>{setResetUser(u.id);setResetPassword("");}}>Đặt lại mật khẩu</button></div>}
             </div>
             {resetUser===u.id&&<form className="mt-3 flex flex-wrap gap-2" onSubmit={async e=>{e.preventDefault();if(await mutate("POST",{action:"reset_password",userId:u.id,password:resetPassword},"Đã cấp mật khẩu tạm mới.","staff")){setResetPassword("");setResetUser(null);}}}><input aria-label="Mật khẩu tạm mới" className="site-select min-w-0 flex-1" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/><button disabled={busy} className="site-button site-button-primary">Lưu</button><button type="button" className="site-button site-button-secondary" onClick={()=>{setResetUser(null);setResetPassword("");}}>Hủy</button></form>}
-            {["coach","referee"].includes(u.role)&&<div className="mt-3 text-sm"><p>Giải được cấp quyền: {u.tournamentIds.map(id=>tournaments.find(t=>t.id===id)?.name||id).join(", ")||"Chưa phân công"}</p><button className="site-button site-button-secondary mt-2" type="button" onClick={()=>go("staff",u.tournamentIds[0])}>Quản lý phân công</button></div>}
+            {u.role==="referee"&&u.isActive&&<form className="mt-3 flex gap-2" onSubmit={async e=>{
+              e.preventDefault();
+              const tournamentId=new FormData(e.currentTarget).get("tournamentId");
+              await mutate("POST",{action:"grant_referee",userId:u.id,tournamentId},"Đã phân công thêm giải cho trọng tài.","staff");
+            }}>
+              <select required name="tournamentId" aria-label={"Phân công thêm giải cho "+u.displayName} className={inputClass}>
+                <option value="">Phân công thêm giải</option>
+                {tournaments.filter(t=>!t.isDemo&&t.status!=="completed"&&!u.tournamentIds.includes(t.id)).map(t=><option key={t.id} value={t.id}>{t.name} · {t.season}</option>)}
+              </select>
+              <button disabled={busy} className="site-button site-button-primary">Phân công</button>
+            </form>}
+            {["coach","referee"].includes(u.role)&&<div className="mt-3 text-sm"><p>{u.role==="coach"?"HLV tự đăng ký giải đang mở. Giải đã liên kết":"Giải được cấp quyền"}:  {u.tournamentIds.map(id=>tournaments.find(t=>t.id===id)?.name||id).join(", ")||"Chưa phân công"}</p><button className="site-button site-button-secondary mt-2" type="button" onClick={()=>go("staff",u.tournamentIds[0])}>Quản lý phân công</button></div>}
             {u.role==="btc"&&<div className="mt-3 border-t pt-3">
               <p className="text-xs font-bold text-slate-500">Giải được phân công</p>
               <div className="mt-2 flex flex-wrap gap-2">{!u.tournamentIds.length&&<span className="text-sm text-slate-500">Chưa có giải</span>}{u.tournamentIds.map(id=><span key={id} className="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs font-bold text-navypro">{tournaments.find(t=>t.id===id)?.name||id}<button type="button" disabled={busy} aria-label="Thu hồi quyền giải" onClick={()=>{if(window.confirm("Thu hồi quyền quản lý giải này?"))mutate("PATCH",{userId:u.id,action:"unassign",tournamentId:id},"Đã thu hồi quyền giải.");}} className="font-black text-red-700">×</button></span>)}</div>

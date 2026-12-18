@@ -46,6 +46,7 @@ export default function Teams(){
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-limeflash"><Shield size={16} aria-hidden="true"/> Trung tâm đội bóng</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Đội bóng</h1>
         <p className="mt-2 break-words text-sm leading-6 text-slate-200">{tournament.name} · {tournament.season}</p>
+        {tournament.status==="registration"&&tournament.maxTeams&&<p className="mt-3 font-bold">{tournament.registeredTeams}/{tournament.maxTeams} đội đăng ký · {tournament.registeredTeams>=tournament.maxTeams?"Đã đủ đội":"Còn "+(tournament.maxTeams-tournament.registeredTeams)+" suất"}</p>}
         {tournament.registrationOnline&&<a href="#/register-team" className="site-button mt-4 bg-limeflash text-navypro hover:bg-lime-300">Đăng ký đội <ArrowRight size={16} aria-hidden="true"/></a>}
       </div>
       <div className="club-directory-totals" aria-label="Tổng quan danh sách công khai">

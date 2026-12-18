@@ -95,3 +95,8 @@ test("Lỗi lưu cầu thủ có ảnh rollback toàn bộ hồ sơ",async()=>{
  assert.ok(p.calls.some(c=>c.sql==="ROLLBACK"));
  assert.ok(!p.calls.some(c=>c.sql==="COMMIT"));
 });
+
+test("Đăng ký công khai kiểm tra giới hạn riêng của giải",async()=>{
+ const db=pool({tournament:{max_teams:2},limits:{active:2}});
+ await assert.rejects(registerTeam(db,body),{status:409});
+});

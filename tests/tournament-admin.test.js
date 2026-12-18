@@ -23,7 +23,7 @@ test("Không công bố giải nháp và không bắt đầu giải khi chưa c�
 const actor={id:"11111111-1111-4111-8111-111111111111",role:"btc"};
 function fakePool(handler){
  const calls=[];
- const client={async query(sql,args=[]){calls.push({sql,args});if(sql.includes("SELECT id,role FROM users"))return {rows:[actor]};return handler(sql,args);},release(){calls.push({sql:"release"});}};
+ const client={async query(sql,args=[]){calls.push({sql,args});if(sql.startsWith("SELECT id,role,")&&sql.includes("FROM users WHERE id=$1 AND is_active=true FOR UPDATE"))return {rows:[actor]};return handler(sql,args);},release(){calls.push({sql:"release"});}};
  return {calls,pool:{connect:async()=>client}};
 }
 test("BTC tạo giải nháp và được gán quyền trong cùng giao dịch",async()=>{

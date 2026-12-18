@@ -66,23 +66,37 @@ function CoachTeam({team,players,save,busy}){
  <p className="text-sm text-slate-500">{editable?"Mọi thay đổi hồ sơ sẽ đưa đội về trạng thái chờ BTC duyệt.":"Hồ sơ đã khóa do giải đã lập lịch, bắt đầu hoặc kết thúc. Liên hệ BTC nếu cần điều chỉnh."}</p></section>;
 }
 function CoachRegistration({tournaments,save,busy}){
- const eligible=tournaments.filter(t=>!t.has_team&&!t.is_demo&&t.status==="registration"&&!t.has_schedule);
  const [selected,setSelected]=useState("");
- const active=eligible.find(t=>t.id===selected)||eligible[0];
- if(!active)return null;
- return <section className="site-surface p-4 space-y-3"><h2 className="font-black text-xl">Đăng ký đội tham dự</h2><Label name="Giải được cấp quyền"><select className={input} value={active.id} onChange={e=>setSelected(e.target.value)}>{eligible.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season}</option>)}</select></Label><TeamForm key={active.id} tournament={active} save={save} busy={busy}/></section>;
+ const eligible=tournaments.filter(t=>!t.has_team);
+ const active=eligible.find(t=>t.id===selected)||eligible.find(t=>t.registered_teams<t.max_teams)||eligible[0];
+ return <section className="site-surface p-4 space-y-3">
+   <h2 className="font-black text-xl">Giải đang mở đăng ký</h2>
+   {!active?<p>Hiện chưa có giải mới để đăng ký. Bạn có thể tải lại khi BTC mở thêm giải.</p>:<>
+     <Label name="Chọn giải tham dự">
+       <select className={input} disabled={busy} value={active.id} onChange={e=>setSelected(e.target.value)}>
+         {eligible.map(t=><option key={t.id} value={t.id}>{t.name} · {t.season} · {t.registered_teams}/{t.max_teams} đội</option>)}
+       </select>
+     </Label>
+     {active.registered_teams>=active.max_teams?<p className="font-bold text-amber-800">Đã đủ đội. Vui lòng chọn giải khác.</p>:<>
+       <p className="text-sm font-bold text-pitch">Còn {active.max_teams-active.registered_teams} suất · Mỗi HLV tự đăng ký một đội mỗi giải.</p>
+       <details key={active.id}><summary className="cursor-pointer font-bold text-pitch">Mở biểu mẫu đăng ký đội</summary><TeamForm tournament={active} save={save} busy={busy}/></details>
+     </>}
+   </>}
+ </section>;
 }
 export default function StaffWorkspace(){
  const {user,logout,refreshSession}=useAuth();
  const [data,setData]=useState(null),[selected,setSelected]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[password,setPassword]=useState(false);
  const load=useCallback(async signal=>{setLoading(true);setError("");try{const d=await authRequest("/api/manage?resource=workspace",{signal});if(!signal?.aborted)setData(d);}catch(e){if(!signal?.aborted){setData(null);setError(e.message);if(e.status===401)refreshSession();}}finally{if(!signal?.aborted)setLoading(false);}},[refreshSession]);
  useEffect(()=>{const c=new AbortController();load(c.signal);return()=>c.abort();},[load]);
- async function save(body,message){setBusy(true);setError("");setNotice("");try{await authRequest("/api/manage?resource=workspace",{method:"POST",body});setNotice(message);await load();return true;}catch(e){setError(e.message);if(e.status===401)refreshSession();return false;}finally{setBusy(false);}}
+ async function save(body,message){setBusy(true);setError("");setNotice("");try{const result=await authRequest("/api/manage?resource=workspace",{method:"POST",body});if(body.action==="team_register"&&result?.id)setSelected(pair(body.tournamentId,result.id));setNotice(message);await load();return true;}catch(e){setError(e.message);if(e.status===401)refreshSession();return false;}finally{setBusy(false);}}
  const referee=user.role==="referee",items=referee?data?.matches:data?.teams,active=items?.find(i=>pair(i.tournament_id,i.id)===selected)||items?.[0];
  const sameTournament=p=>p.tournament_id===active?.tournament_id;
  const report=data?.reports.find(r=>sameTournament(r)&&r.match_id===active?.id);
  return <main className="site-container py-6 space-y-4"><header className="home-hero rounded-xl p-6 text-white"><div className="flex flex-wrap justify-between gap-3"><div><p className="text-xs font-bold uppercase text-limeflash">{roleLabel(user.role)}</p><h1 className="mt-2 text-2xl font-black">{referee?"Trung tâm trọng tài":"Trung tâm quản lý đội bóng"}</h1><p className="mt-2 text-sm">{user.displayName}</p></div><div className="flex flex-wrap gap-2"><button className={btn} type="button" onClick={()=>setPassword(v=>!v)}>{password?"Về công việc":"Đổi mật khẩu"}</button><button className={btn} type="button" onClick={async()=>{try{await logout();window.location.hash="#/login";}catch(e){setError(e.message);}}}>Đăng xuất</button></div></div></header>
- {password?<PasswordChange/>:<><div className="site-surface p-4 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><Label name={referee?"Trận được phân công":"Đội được phân công"}><select className={input} value={active?pair(active.tournament_id,active.id):""} onChange={e=>setSelected(e.target.value)}>{!items?.length&&<option value="">Chưa được phân công</option>}{items?.map(i=><option key={pair(i.tournament_id,i.id)} value={pair(i.tournament_id,i.id)}>{i.tournament_name} · {referee?i.home_name+" – "+i.away_name:i.name}</option>)}</select></Label></div><button type="button" className={btn} disabled={loading||busy} onClick={()=>load()}>Tải lại</button></div>{error&&<p role="alert" className="rounded bg-red-50 p-3 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded bg-green-50 p-3 text-green-800">{notice}</p>}{loading&&<p>Đang tải...</p>}
- {data&&active&&(referee?<RefereeMatch key={pair(active.tournament_id,active.id)+":"+report?.revision+":"+report?.status} m={active} players={data.players.filter(p=>sameTournament(p)&&[active.home_team_id,active.away_team_id].includes(p.team_id))} report={report} lineups={data.lineups.filter(l=>sameTournament(l)&&l.match_id===active.id)} save={save} busy={busy||loading}/>:<CoachTeam key={pair(active.tournament_id,active.id)} team={active} players={data.players.filter(p=>sameTournament(p)&&p.team_id===active.id)} save={save} busy={busy||loading}/>)}{data&&!referee&&<CoachRegistration tournaments={data.tournaments||[]} save={save} busy={busy||loading}/>} {data&&!active&&(referee||!data.tournaments?.some(t=>!t.has_team&&!t.is_demo&&t.status==="registration"&&!t.has_schedule))&&<p className="site-surface p-5">Chưa có đội/trận hoặc giải đủ điều kiện đăng ký. Liên hệ BTC để được cấp quyền.</p>}</>}
+ {password?<PasswordChange/>:<><div className="site-surface p-4 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><Label name={referee?"Trận được phân công":"Đội bóng của tôi"}><select className={input} value={active?pair(active.tournament_id,active.id):""} onChange={e=>setSelected(e.target.value)}>{!items?.length&&<option value="">{referee?"Chưa được phân công":"Chưa có đội"}</option>}{items?.map(i=><option key={pair(i.tournament_id,i.id)} value={pair(i.tournament_id,i.id)}>{i.tournament_name} · {referee?i.home_name+" – "+i.away_name:i.name}</option>)}</select></Label></div><button type="button" className={btn} disabled={loading||busy} onClick={()=>load()}>Tải lại</button></div>{error&&<p role="alert" className="rounded bg-red-50 p-3 text-red-800">{error}</p>}{notice&&<p role="status" className="rounded bg-green-50 p-3 text-green-800">{notice}</p>}{loading&&<p>Đang tải...</p>}
+ {data&&referee&&<p className="site-surface p-4">Giải được phân công: {data.tournaments?.map(t=>t.name+" · "+t.season).join(", ")||"Chưa có giải"}</p>}
+ {data&&!referee&&<CoachRegistration tournaments={data.tournaments||[]} save={save} busy={busy||loading}/>}
+ {data&&active&&(referee?<RefereeMatch key={pair(active.tournament_id,active.id)+":"+report?.revision+":"+report?.status} m={active} players={data.players.filter(p=>sameTournament(p)&&[active.home_team_id,active.away_team_id].includes(p.team_id))} report={report} lineups={data.lineups.filter(l=>sameTournament(l)&&l.match_id===active.id)} save={save} busy={busy||loading}/>:<CoachTeam key={pair(active.tournament_id,active.id)} team={active} players={data.players.filter(p=>sameTournament(p)&&p.team_id===active.id)} save={save} busy={busy||loading}/>)} {data&&referee&&!active&&<p className="site-surface p-5">Chưa có trận được phân công.</p>}</>}
  </main>;
 }
