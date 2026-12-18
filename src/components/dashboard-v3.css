@@ -1,0 +1,1103 @@
+.dv {
+  --ink: #102338;
+  --green: #06674c;
+  --muted: #617184;
+  --line: #e5ebee;
+  color: var(--ink);
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.dv
+  :where(
+    button,
+    h2,
+    h3,
+    .dr,
+    .dh,
+    .ds,
+    .ds span,
+    .quickD,
+    .snap span,
+    .legendD > div,
+    .matchD > b,
+    .tipD,
+    .jobD,
+    .matchD > span
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dv button {
+  font-weight: 650;
+  font-size: 13px;
+}
+.dv .dr,
+.dv .dh {
+  justify-content: space-between;
+}
+.dv .lead h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  font-weight: 800;
+}
+.dv .lead p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.dv .lead p b {
+  color: var(--green);
+}
+.dv .db {
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #dbe3e6;
+  border-radius: 9px;
+}
+.dv .heroD {
+  border-radius: 17px;
+  margin-top: 18px;
+  background:
+    linear-gradient(95deg, #071c30 0%, #06312de8 38%, #04463565 67%, #092a2022),
+    url("/dashboard-pitch.webp") center 53% / cover;
+  color: white;
+  padding: 24px 27px;
+}
+.dv .heroD h2 {
+  font-size: 27px;
+  letter-spacing: -0.85px;
+  margin: 10px 0 6px;
+  font-weight: 760;
+}
+.dv .heroD h2 svg {
+  background: #ffffff21;
+  border-radius: 50%;
+  padding: 3px;
+  margin-left: 4px;
+}
+.dv .ds {
+  font-size: 12px;
+  color: #e0eee9;
+  font-weight: 500;
+  gap: 6px;
+}
+.dv .ds span {
+  border-radius: 20px;
+  background: #d2fa90;
+  color: #134b31;
+  padding: 5px 12px;
+  font-weight: 750;
+  margin-right: 9px;
+  gap: 7px;
+}
+.dv i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dv .metaD {
+  justify-content: start;
+  font-size: 13px;
+  color: #edf8f5;
+}
+.dv .metaD u {
+  height: 13px;
+  border-left: 1px solid #ffffff54;
+  margin: 0 7px;
+}
+.dv .quickD {
+  margin-top: 22px;
+}
+.dv .quickD button {
+  border-radius: 8px;
+  border: 1px solid #ffffff33;
+  background: #ffffff15;
+  padding: 9px 13px;
+  font-size: 12px;
+}
+.dv .snap {
+  margin: 17px 1px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dv .snap button,
+.dv .dh button {
+  color: var(--green);
+  font-size: 12px;
+}
+.dv .statsD,
+.dv .colsD {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.dv .paper {
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: 0 3px 9px #19364004;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.dv .statsD button {
+  text-align: left;
+  color: #415469;
+  padding: 19px 15px;
+  align-items: start;
+  gap: 12px;
+  font-weight: 600;
+}
+.dv .statsD strong {
+  display: block;
+  font-size: 31px;
+  color: var(--ink);
+  font-weight: 780;
+  letter-spacing: -1px;
+  margin: 2px 0;
+}
+.dv small {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.dv .sq {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+.dv .s0 {
+  background: #e4f6ee;
+  color: #00795a;
+}
+.dv .s1 {
+  background: #eaf2ff;
+  color: #2663c6;
+}
+.dv .s2 {
+  background: #f0ebff;
+  color: #7454c1;
+}
+.dv .s3 {
+  background: #fff3df;
+  color: #ad640a;
+}
+.dv .colsD {
+  grid-template-columns: 1.47fr 1fr;
+  gap: 18px;
+  margin: 18px 0;
+}
+.dv .dh {
+  padding: 17px 21px;
+}
+.dv section .dh {
+  border-bottom: 1px solid var(--line);
+}
+.dv .dh h3 {
+  font-size: 16px;
+  letter-spacing: -0.36px;
+  font-weight: 740;
+}
+.dv .dh h3 svg {
+  color: var(--green);
+}
+.dv em {
+  font-style: normal;
+  font-size: 12px;
+  color: #a75500;
+  background: #fff1d7;
+  border-radius: 7px;
+  padding: 2px 8px;
+}
+.dv .jobD {
+  margin: 0 20px;
+  padding: 14px 0;
+  gap: 12px;
+  width: calc(100% - 40px);
+  text-align: left;
+  font-size: 13px;
+}
+.dv .jobD + .jobD,
+.dv .matchD + .matchD {
+  border-top: 1px solid #edf1f4;
+}
+.dv .jobD > :last-child {
+  margin-left: auto;
+  color: #728195;
+}
+.dv .jobD small {
+  margin-top: 3px;
+}
+.dv .jobD b {
+  font-weight: 650;
+}
+.dv .chartD {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 26px;
+  padding: 21px 7% 17px;
+}
+.dv .dialD {
+  width: 140px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    #087955 0 62%,
+    white 62% 62.5%,
+    #f4ad42 62.5% 74.6%,
+    white 74.6% 75%,
+    #e9f0f2 75% 99.5%,
+    white 99.5%
+  );
+  border-radius: 100%;
+}
+.dv .dialD > div {
+  background: white;
+  text-align: center;
+  border-radius: 100%;
+  width: 78%;
+  height: 78%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dv .dialD b {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+.dv .legendD {
+  width: 51%;
+  font-size: 13px;
+  color: #44556a;
+}
+.dv .legendD > div {
+  padding: 9px 0;
+}
+.dv .legendD i {
+  background: #087955;
+  width: 10px;
+  height: 10px;
+}
+.dv .legendD div:nth-child(2) i {
+  background: #f4ad42;
+}
+.dv .legendD div:last-child i {
+  background: #d7e2e6;
+}
+.dv .legendD b {
+  margin-left: auto;
+  color: var(--ink);
+}
+.dv .tipD {
+  background: #eef9f4;
+  color: #116548;
+  margin: 0 20px 16px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.dv .tipD b {
+  margin-left: auto;
+}
+.dv .emptyD {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 32px 14%;
+  gap: 10px;
+}
+.dv .emptyD .sq {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.dv .paper + .paper.dh {
+  margin-top: 12px;
+}
+.dv .matchD {
+  display: grid;
+  grid-template-columns: 60px 1fr 55px 1fr 54px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  margin: 0 18px;
+  padding: 19px 0;
+}
+.dv .matchD > b:nth-child(2) {
+  justify-content: flex-end;
+}
+.dv .matchD b {
+  font-weight: 650;
+}
+.dv .matchD strong,
+.dv .matchD > span {
+  font-size: 12px;
+  text-align: center;
+  border-radius: 7px;
+  background: #f1f5f8;
+  padding: 6px;
+}
+.dv .matchD strong.liveD {
+  color: #006346;
+  background: #e1f7ec;
+  font-size: 15px;
+}
+.dv .matchD > span {
+  background: #ffefef;
+  color: #bf312c;
+  font-weight: 700;
+  justify-content: center;
+}
+.dv .crest {
+  clip-path: polygon(50% 0, 98% 14%, 94% 70%, 50% 100%, 6% 70%, 2% 14%);
+  color: white;
+  font-size: 10px;
+  padding: 7px 0;
+  text-align: center;
+  width: 25px;
+  display: inline-block;
+}
+.dv .progressD {
+  padding: 25px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.dv .progressD strong {
+  font-size: 29px;
+  color: var(--ink);
+  margin-right: 12px;
+}
+.dv .progressD div {
+  height: 10px;
+  background: linear-gradient(90deg, #087955 50%, #e9f0f2 50%);
+  border-radius: 8px;
+  margin: 12px 0 22px;
+}
+.dv .progressD p {
+  margin-top: 13px;
+}
+.dv .progressD b {
+  float: right;
+  color: var(--ink);
+}
+.dv .opt,
+.dv .selectD,
+.dv .selectD b,
+.dv .pub,
+.dv .crown,
+.dv .metaD,
+.dv .heroFoot,
+.dv .snap,
+.dv .snap span,
+.dv .statsD button > div,
+.dv .finishD,
+.dv .phase,
+.dv .systemRow,
+.dv .systemRow > div,
+.dv .barD > div,
+.dv .keyD span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dv .opt {
+  gap: 18px;
+}
+.dv .opt button:first-child {
+  color: #08654f;
+}
+.dv .spotlight {
+  margin-top: 18px;
+}
+.dv .selectD {
+  padding: 16px 22px;
+  gap: 12px;
+}
+.dv .selectD small {
+  font-size: 10px;
+  letter-spacing: 1.25px;
+  font-weight: 700;
+}
+.dv .selectD b {
+  font-size: 16px;
+  letter-spacing: -0.28px;
+  margin-top: 3px;
+}
+.dv .selectD .pub {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+}
+.dv .demo,
+.dv .ds span {
+  font-size: 12px;
+  font-weight: 650;
+  background: #fff4db;
+  color: #935605;
+  border-radius: 7px;
+  padding: 5px 10px;
+}
+.dv .heroD {
+  margin: 0 10px;
+  border-radius: 12px;
+  padding: 25px 32px;
+  min-height: 224px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dv .heroD.cupD {
+  background:
+    linear-gradient(100deg, #071b2e 0%, #071b2eec 17%, #03232c75 53%, transparent 80%),
+    url("/dashboard-cup.webp") right 40%/80% auto no-repeat,
+    #071b2e;
+}
+.dv .ds span {
+  background: #ddf8a6;
+  color: #144634;
+}
+.dv .cupD .ds span {
+  background: #ffffff1c;
+  color: #fff;
+  border: 1px solid #ffffff35;
+}
+.dv .ds {
+  gap: 13px;
+}
+.dv .ds u {
+  border-left: 1px solid #ffffff66;
+  height: 12px;
+}
+.dv .crown {
+  margin-top: 19px;
+  color: #fada8b;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  font-size: 12px;
+}
+.dv .heroD h2 {
+  font-size: 32px;
+  margin: 13px 0 6px;
+}
+.dv .cupD h2 {
+  font-size: 48px;
+  line-height: 1.15;
+  margin: 5px 0 13px;
+  letter-spacing: -1.6px;
+}
+.dv .metaD b {
+  color: #ffdf95;
+  background: #f3cf761c;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 15px;
+}
+.dv .metaD {
+  font-weight: 550;
+}
+.dv .heroTrack {
+  width: 40%;
+  height: 6px;
+  border-radius: 8px;
+  background: #ffffff38;
+  margin: 20px 0 8px;
+}
+.dv .heroTrack div {
+  height: 100%;
+  background: #bef68a;
+  border-radius: 8px;
+}
+.dv .heroFoot {
+  font-size: 12px;
+  width: 40%;
+  justify-content: space-between;
+}
+.dv .quickD {
+  margin: 0;
+  padding: 14px 0;
+  gap: 0;
+}
+.dv .quickD button {
+  width: 33.33%;
+  border-radius: 0;
+  padding: 5px 24px;
+  font-size: 13px;
+}
+.dv .quickD button + button {
+  border-left: 1px solid var(--line);
+}
+.dv .quickD svg,
+.dv .dh h3 svg,
+.dv .phase svg {
+  color: var(--green);
+}
+.dv .quickD svg:last-child {
+  margin-left: auto;
+}
+.dv .snap {
+  justify-content: space-between;
+  margin: 22px 0 12px;
+}
+.dv h3 {
+  font-size: 16px;
+  font-weight: 740;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+}
+.dv .statsD button {
+  display: block;
+  padding: 16px 19px;
+}
+.dv .statsD button > div {
+  font-size: 13px;
+  color: #3d5065;
+  gap: 10px;
+}
+.dv .statsD button > div > svg {
+  margin-left: auto;
+  color: #8a9da7;
+}
+.dv .statsD strong {
+  line-height: 1.25;
+  margin: 9px 0 2px;
+  font-size: 32px;
+  letter-spacing: -1.1px;
+}
+.dv .sq {
+  height: 34px;
+  width: 34px;
+  border-radius: 10px;
+}
+.dv .paper {
+  box-shadow: 0 3px 12px #10233706;
+  border-color: #e3e9ec;
+}
+.dv .colsD {
+  grid-template-columns: 1.46fr 1fr;
+}
+.dv .matchD {
+  grid-template-columns: 80px 1fr 62px 1fr 38px;
+  gap: 10px;
+  padding: 17px 0;
+  margin: 0 21px;
+}
+.dv .matchD.win strong {
+  background: #fff4d8;
+  color: #8a5800;
+}
+.dv .matchD svg {
+  justify-self: end;
+}
+.dv .jobD {
+  padding: 13px 0;
+  min-height: 64px;
+}
+.dv .jobD > small {
+  white-space: nowrap;
+}
+.dv .jobD > div > b {
+  font-weight: 600;
+}
+.dv .finishD {
+  padding: 16px 24px;
+  gap: 22px;
+}
+.dv .finishD > div:last-child b {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.dv .ringD {
+  background: #0a815e;
+  width: 88px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+}
+.dv .ringD > div {
+  width: 82%;
+  height: 82%;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 50%;
+  font-size: 17px;
+  color: #096849;
+}
+.dv .phase {
+  font-size: 13px;
+  color: #485e6d;
+  margin: 0 22px;
+  padding: 9px 0;
+  border-top: 1px solid #edf2f4;
+}
+.dv .phase b {
+  margin-left: auto;
+  color: var(--ink);
+}
+.dv .tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 16px 18px 10px;
+}
+.dv .tiles > div {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 10px;
+  background: #f4f8f8;
+  color: #44586a;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.dv .tiles strong {
+  font-size: 19px;
+  color: var(--ink);
+}
+.dv .lastD {
+  color: #5a6d7d;
+  font-size: 12px;
+  margin: 16px 20px;
+}
+.dv .systemD .dh {
+  padding: 13px 21px;
+}
+.dv .systemRow {
+  padding: 22px;
+  gap: 24px;
+}
+.dv .systemRow > div {
+  gap: 13px;
+  flex: 1;
+}
+.dv .systemRow strong {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+.dv .systemRow .barD {
+  display: block;
+  flex: 3.8;
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+  font-size: 13px;
+}
+.dv .barD > div {
+  justify-content: space-between;
+}
+.dv .barD button {
+  color: var(--green);
+  font-size: 12px;
+}
+.dv .barD .strip {
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+  gap: 3px;
+  margin: 13px 0;
+}
+.dv .strip span {
+  height: 100%;
+  flex: 4;
+  background: #078059;
+}
+.dv .strip span + span {
+  flex: 3;
+  background: #558ae5;
+}
+.dv .strip span:last-child {
+  flex: 2;
+  background: #9b85da;
+}
+.dv .keyD {
+  font-size: 12px;
+  color: #576b7c;
+}
+.dv .keyD b {
+  color: var(--ink);
+}
+.dv .keyD span {
+  gap: 6px;
+}
+.dv .keyD span i {
+  background: #078059;
+}
+.dv .keyD span:nth-child(2) i {
+  background: #558ae5;
+}
+.dv .keyD span:nth-child(3) i {
+  background: #9b85da;
+}
+.dv .keyD span:last-child i {
+  background: #d1d9df;
+}
+.dv {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+}
+.dv svg {
+  flex-shrink: 0;
+}
+.dv button:hover:not(:disabled) {
+  filter: brightness(0.96);
+  color: var(--green);
+}
+.dv button:disabled {
+  opacity: 0.55;
+}
+.dv :focus-visible,
+.dv .pickD:focus-within {
+  outline: 3px solid #129573;
+  outline-offset: 3px;
+}
+.dv .pickD {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+.dv .pickD select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.dv .selectD > span {
+  flex-shrink: 0;
+}
+.dv .heroD :is(h2, .metaD) {
+  max-width: 66%;
+  flex-wrap: wrap;
+}
+.dv .cupD h2 {
+  font-size: clamp(27px, 3.4vw, 44px);
+}
+.dv .heroD.cupD {
+  background-size:
+    cover,
+    auto 117%,
+    cover;
+}
+.dv .champLogo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 11px;
+  background: white;
+}
+.dv .metaD b {
+  display: inline-block;
+}
+.dv .heroTrack,
+.dv .heroFoot {
+  width: min(410px, 70%);
+}
+.dv .statsD {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dv .statsD button {
+  width: 100%;
+}
+.dv .statsD button > div > svg {
+  flex-shrink: 0;
+}
+.dv .colsD {
+  grid-template-columns: minmax(0, 1.46fr) minmax(0, 1fr);
+}
+.dv .matchD {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 16% 1fr minmax(48px, auto) 1fr 14%;
+  width: calc(100% - 36px);
+  margin: 0 18px;
+  gap: 6px;
+}
+.dv .matchD strong {
+  max-width: 92px;
+  text-align: center;
+}
+.dv .matchD > b:nth-child(2) {
+  text-align: right;
+}
+.dv .matchD > span {
+  font-size: 11px;
+  gap: 3px;
+}
+.dv .crest {
+  flex: none;
+  background: #126955;
+}
+.dv .matchD > b:nth-child(4) .crest {
+  background: #4164ae;
+}
+.dv .jobD > small {
+  white-space: normal;
+  text-align: right;
+  max-width: 110px;
+}
+.dv .tipD {
+  width: calc(100% - 40px);
+  text-align: left;
+}
+.dv .tipD svg:last-child {
+  margin-left: auto;
+}
+.dv .systemRow > button {
+  text-align: left;
+  flex: 1;
+}
+.dv .systemRow .barD {
+  flex: 4;
+}
+.dv .keyD,
+.dv .snap,
+.dv .lead,
+.dv .systemRow,
+.dv .dh {
+  flex-wrap: wrap;
+}
+.dv .strip span:nth-child(4) {
+  background: #d1d9df;
+}
+.dv .extrasD {
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.dv .systemD {
+  margin-top: 18px;
+}
+.dv .snap {
+  gap: 6px;
+  display: flex;
+  align-items: center;
+}
+.dv .heroFoot {
+  gap: 12px;
+}
+@media (max-width: 1250px) {
+  .dv .statsD button {
+    padding: 13px;
+  }
+  .dv .statsD button > div > svg,
+  .dv .crest {
+    display: none;
+  }
+  .dv .systemRow .barD {
+    flex: 3;
+  }
+  .dv .selectD {
+    flex-wrap: wrap;
+  }
+  .dv .colsD {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  }
+  .dv .heroD.cupD {
+    background-size:
+      cover,
+      auto 100%,
+      cover;
+  }
+  .dv .quickD button {
+    padding: 6px 14px;
+  }
+}
+@media (max-width: 850px) {
+  .dv .colsD {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dv .statsD {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dv .systemRow .barD {
+    flex: 1 0 100%;
+    padding: 12px 0 0;
+    border: 0;
+  }
+  .dv .quickD button {
+    padding: 4px 6px;
+    flex-direction: column;
+    text-align: center;
+    font-size: 12px;
+  }
+  .dv .quickD svg:last-child {
+    display: none;
+  }
+  .dv .heroD {
+    padding: 18px;
+    min-height: 200px;
+  }
+  .dv .selectD .pub {
+    margin-left: 0;
+  }
+  .dv .pickD {
+    flex: 1 0 75%;
+  }
+}
+@media (max-width: 600px) {
+  .dv .lead {
+    gap: 12px;
+  }
+  .dv .lead h1 {
+    font-size: 23px;
+  }
+  .dv .opt {
+    gap: 10px;
+  }
+  .dv .selectD {
+    padding: 12px;
+    gap: 8px;
+  }
+  .dv .pickD b {
+    font-size: 14px;
+  }
+  .dv .heroD {
+    margin: 0 5px;
+    background-position: 72% center;
+    background-color: #082d37;
+    background-blend-mode: normal, multiply;
+  }
+  .dv .heroD.cupD {
+    background-image: linear-gradient(90deg, #061a2efc, #06192787 76%, #06192733), url("/dashboard-cup.webp");
+    background-size:
+      cover,
+      auto 95%;
+    background-position:
+      center,
+      87% center;
+    background-blend-mode: normal;
+  }
+  .dv .heroD :is(h2, .metaD) {
+    max-width: 100%;
+  }
+  .dv .heroD h2 {
+    font-size: 23px;
+  }
+  .dv .heroTrack,
+  .dv .heroFoot {
+    width: 100%;
+  }
+  .dv .statsD {
+    gap: 9px;
+  }
+  .dv .statsD button {
+    padding: 12px;
+  }
+  .dv .statsD button > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .dv .statsD strong {
+    font-size: 26px;
+  }
+  .dv .statsD .sq {
+    width: 28px;
+    height: 28px;
+  }
+  .dv .dh {
+    padding: 13px;
+  }
+  .dv h3 {
+    font-size: 15px;
+  }
+  .dv .matchD {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .dv .matchD > div:first-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dv .matchD > :last-child {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .dv .chartD {
+    padding: 15px 10px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .dv .dialD {
+    width: 105px;
+  }
+  .dv .dialD b {
+    font-size: 21px;
+  }
+  .dv .legendD {
+    width: 53%;
+    font-size: 12px;
+  }
+  .dv .legendD > div {
+    gap: 4px;
+  }
+  .dv .jobD {
+    margin: 0 12px;
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+  .dv .jobD > small {
+    max-width: 82px;
+    font-size: 11px;
+  }
+  .dv .tiles {
+    margin: 13px 10px;
+  }
+  .dv .systemRow {
+    padding: 14px;
+    gap: 12px;
+  }
+  .dv .systemRow > button {
+    min-width: 108px;
+  }
+}
+.dv .matchD > b,
+.dv .matchD > div {
+  min-width: 0;
+}
+.dv .matchD > div > b {
+  display: block;
+}
+.dv .matchD > span {
+  flex-wrap: wrap;
+}
+.dv .heroD h2,
+.dv .selectD b {
+  min-width: 0;
+}
+.dv .extrasD {
+  justify-content: space-between;
+}
+@media (min-width: 851px) and (max-width: 1250px) {
+  .dv .matchD {
+    grid-template-columns: 18% 1fr auto 1fr;
+    margin: 0 12px;
+    width: calc(100% - 24px);
+  }
+  .dv .matchD > :last-child {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .dv .matchD > div > small {
+    font-size: 10px;
+  }
+}

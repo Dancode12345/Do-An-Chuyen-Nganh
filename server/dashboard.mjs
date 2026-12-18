@@ -4,7 +4,7 @@ import { HttpError } from "./auth.mjs";
 // the same active-account / tournament membership predicate.
 export const dashboardSql = `
 WITH permitted AS (
- SELECT t.id,t.status,t.format,t.is_published,t.is_demo,t.registration_online,t.champion_team_id,to_jsonb(t)->'competition_profile' AS competition_profile
+ SELECT t.id,t.status,t.format,t.is_published,t.is_demo,t.registration_online,t.max_teams,t.champion_team_id,to_jsonb(t)->'competition_profile' AS competition_profile
  FROM tournaments t
  WHERE t.id=$1 AND EXISTS(
   SELECT 1 FROM users u WHERE u.id=$2::uuid AND u.is_active=true AND u.role=$3
@@ -14,7 +14,7 @@ WITH permitted AS (
  )
 )
 SELECT t.id AS "tournamentId",t.status,t.format,t.is_published AS "isPublished",
- t.is_demo AS "isDemo",t.registration_online AS "registrationOnline",now() AS "asOf",
+ t.is_demo AS "isDemo",t.registration_online AS "registrationOnline",t.max_teams AS "maxTeams",now() AS "asOf",
  champion.name AS "championName",champion.logo AS "championLogo",
  jsonb_build_object(
   'teams',tc.total,'approved',tc.approved,'pending',tc.pending,'withdrawn',tc.withdrawn,
@@ -23,7 +23,7 @@ SELECT t.id AS "tournamentId",t.status,t.format,t.is_published AS "isPublished",
   'unassignedMatches',(SELECT count(*)::int FROM matches m WHERE m.tournament_id=t.id AND m.status IN ('scheduled','live') AND NOT EXISTS(SELECT 1 FROM referee_assignments a WHERE a.tournament_id=m.tournament_id AND a.match_id=m.id)),
   'players',(SELECT count(*)::int FROM players p WHERE p.tournament_id=t.id),
   'groups',(SELECT count(*)::int FROM tournament_groups g WHERE g.tournament_id=t.id),
-  'matches',mc.total,'finished',mc.finished,'live',mc.live,'upcoming',mc.upcoming,
+  'knockouts',mc.knockouts,'groupMatches',mc.group_matches,'matches',mc.total,'finished',mc.finished,'live',mc.live,'upcoming',mc.upcoming,
   'overdue',mc.overdue,'undated',mc.undated,'needsReview',mc.needs_review,'goals',mc.goals,
   'news',nc.total,'publishedNews',nc.published,'draftNews',nc.total-nc.published,
   'regulations',(SELECT count(*)::int FROM regulations r WHERE r.tournament_id=t.id)
@@ -37,6 +37,18 @@ SELECT t.id AS "tournamentId",t.status,t.format,t.is_published AS "isPublished",
   WHERE m.tournament_id=t.id AND (m.status='live' OR (m.status='scheduled' AND m.kickoff>=now()))
   ORDER BY (m.status='live') DESC,m.kickoff NULLS LAST,m.id LIMIT 6
  ) x),'[]'::jsonb) AS "nextMatches",
+ COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x.priority DESC,x.kickoff DESC NULLS LAST,x.id)
+ FROM (
+  SELECT m.id,m.stage,m.round_name AS round,m.kickoff,
+    CASE WHEN m.stage='knockout' AND m.round_name='Chung kết' THEN 2
+         WHEN m.stage='knockout' AND m.round_name='Bán kết' THEN 1 ELSE 0 END AS priority,
+    h.name AS "homeName",a.name AS "awayName",m.home_score AS "homeScore",m.away_score AS "awayScore",
+    m.home_penalties AS "homePenalties",m.away_penalties AS "awayPenalties"
+  FROM matches m JOIN teams h ON h.tournament_id=m.tournament_id AND h.id=m.home_team_id
+  JOIN teams a ON a.tournament_id=m.tournament_id AND a.id=m.away_team_id
+  WHERE t.status='completed' AND m.tournament_id=t.id AND m.status='finished'
+  ORDER BY priority DESC,m.kickoff DESC NULLS LAST,m.id LIMIT 3
+ ) x),'[]'::jsonb) AS "results",
  COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x."createdAt" DESC,x.sequence DESC)
  FROM (
   SELECT l.id::text AS id,l.id AS sequence,l.action,l.created_at AS "createdAt",u.display_name AS actor
@@ -60,6 +72,8 @@ CROSS JOIN LATERAL (
 ) tc
 CROSS JOIN LATERAL (
  SELECT count(*)::int AS total,
+  count(*) FILTER (WHERE stage='knockout')::int AS knockouts,
+  count(*) FILTER (WHERE stage='group')::int AS group_matches,
   count(*) FILTER (WHERE status='finished')::int AS finished,
   count(*) FILTER (WHERE status='live')::int AS live,
   count(*) FILTER (WHERE status='scheduled' AND kickoff>=now())::int AS upcoming,
