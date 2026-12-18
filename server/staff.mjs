@@ -1,3 +1,4 @@
+import { visibleCoachTournaments } from "../src/utils/coach-directory.js";
 import { requireFreeSlot, checkTransition } from "./team-capacity.mjs";
 
 import {HttpError,requireAdmin,requireManager,normalizeUsername,validUsername,validPassword,hashPassword} from "./auth.mjs";
@@ -215,7 +216,7 @@ export async function getWorkspace(pool,actor){
                  t.created_at DESC,t.id`,[actor.id])).rows;
       const teams=(await c.query("SELECT x.tournament_id,x.id,x.name,x.short_name,x.logo,x.color,x.status,x.representative_name,x.contact_phone,x.contact_email,x.affiliation,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,t.competition_profile,EXISTS(SELECT 1 FROM matches m WHERE m.tournament_id=t.id) AS has_schedule FROM coach_assignments ca JOIN teams x ON x.tournament_id=ca.tournament_id AND x.id=ca.team_id JOIN tournaments t ON t.id=x.tournament_id WHERE ca.user_id=$1 ORDER BY t.name,x.name",[actor.id])).rows;
       const players=(await c.query("SELECT p.tournament_id,p.id,p.team_id,p.name,p.jersey_number,p.position,p.avatar_url FROM players p WHERE EXISTS(SELECT 1 FROM coach_assignments ca WHERE ca.user_id=$1 AND ca.tournament_id=p.tournament_id AND ca.team_id=p.team_id) ORDER BY p.jersey_number",[actor.id])).rows;
-      return {role:actor.role,tournaments,teams,players,matches:[],lineups:[],reports:[]};
+      return {role:actor.role,tournaments:visibleCoachTournaments(tournaments),teams,players,matches:[],lineups:[],reports:[]};
     }
     const tournaments=(await c.query("SELECT t.id,t.name,t.season FROM tournaments t JOIN tournament_memberships tm ON tm.tournament_id=t.id WHERE tm.user_id=$1 ORDER BY t.created_at DESC",[actor.id])).rows;
     const matches=(await c.query("SELECT m.tournament_id,m.id,m.round_name,m.kickoff,m.status,m.stage,m.home_team_id,m.away_team_id,m.home_score,m.away_score,m.venue,t.name AS tournament_name,t.status AS tournament_status,t.is_demo,h.name AS home_name,a.name AS away_name FROM matches m JOIN tournaments t ON t.id=m.tournament_id JOIN teams h ON h.tournament_id=m.tournament_id AND h.id=m.home_team_id JOIN teams a ON a.tournament_id=m.tournament_id AND a.id=m.away_team_id WHERE EXISTS(SELECT 1 FROM referee_assignments ra WHERE ra.tournament_id=m.tournament_id AND ra.match_id=m.id AND ra.user_id=$1) ORDER BY m.kickoff,m.id",[actor.id])).rows;

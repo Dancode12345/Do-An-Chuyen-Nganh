@@ -11,6 +11,11 @@ export function registrationState(t) {
   return { label, left, open, category: t.has_team ? "mine" : open ? "open" : "closed" };
 }
 
+export function visibleCoachTournaments(tournaments) {
+  return tournaments.filter(t => t.is_published && !t.is_demo && t.status !== "draft"
+    && (t.has_team || registrationState(t).open));
+}
+
 export function searchKey(value) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replaceAll("đ","d").trim();
 }

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Trophy, CalendarDays, MapPin, Users, Building2, Search, ArrowRight, ChevronLeft, ClipboardList } from "lucide-react";
 import { competitionProfileLabels, rosterLimitFor } from "../utils/competition-profile";
-import { registrationState, searchKey } from "../utils/coach-directory";
+import { registrationState, searchKey, visibleCoachTournaments } from "../utils/coach-directory";
 
 const formats = {
   round_robin: "Vòng tròn một lượt", double_round_robin: "Vòng tròn hai lượt",
   group_knockout: "Vòng bảng + loại trực tiếp", knockout: "Loại trực tiếp"
 };
-const tabs = [["all","Tất cả"],["open","Có thể đăng ký"],["mine","Đội của tôi"],["closed","Không nhận đội"]];
+const tabs = [["all","Tất cả"],["open","Đang mở đăng ký"],["mine","Đã tham gia"]];
 const date = value => value?.split("-").reverse().join("/");
 function period(t) {
   const start = date(t.starts_on), end = date(t.ends_on);
@@ -22,7 +22,7 @@ function Info({icon:Icon,children}) {
 }
 export default function CoachDirectory({tournaments,teams,busy,onTeam,renderForm}) {
   const [filter,setFilter]=useState("all"), [query,setQuery]=useState(""), [selected,setSelected]=useState("");
-  const entries=tournaments.map(t=>({t,...registrationState(t),tags:competitionProfileLabels(t.competition_profile)}))
+  const entries=visibleCoachTournaments(tournaments).map(t=>({t,...registrationState(t),tags:competitionProfileLabels(t.competition_profile)}))
     .sort((a,b)=>Number(b.category==="open")-Number(a.category==="open"));
   const current=entries.find(e=>e.t.id===selected && e.category==="open");
   const filtered=entries.filter(({t,category,tags})=>(filter==="all"||category===filter) &&
@@ -45,7 +45,7 @@ export default function CoachDirectory({tournaments,teams,busy,onTeam,renderForm
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-black text-navypro"><Trophy size={22} className="text-pitch"/>Khám phá giải đấu</h2>
-          <p className="mt-1 text-sm text-slate-600">Các giải chính thức đã công bố · Mỗi HLV đăng ký một đội mỗi giải.</p>
+          <p className="mt-1 text-sm text-slate-600">Giải đang nhận đăng ký và các giải có đội của bạn.</p>
         </div>
         <label className="flex w-full items-center gap-2 rounded-lg border border-slate-300 px-3 py-2.5 focus-within:border-pitch sm:w-72">
           <Search size={17} className="shrink-0 text-slate-500"/>
@@ -58,7 +58,7 @@ export default function CoachDirectory({tournaments,teams,busy,onTeam,renderForm
           {name} · {entries.filter(e=>id==="all"||e.category===id).length}
         </button>)}
       </div>
-      {!filtered.length&&<p role="status" className="rounded-lg bg-slate-50 p-5 text-sm">{!entries.length?"Chưa có giải chính thức được công bố.":"Không có giải phù hợp với bộ lọc."}</p>}
+      {!filtered.length&&<p role="status" className="rounded-lg bg-slate-50 p-5 text-sm">{!entries.length?"Chưa có giải đang nhận đăng ký hoặc có đội của bạn.":"Không có giải phù hợp với bộ lọc."}</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {filtered.map(({t,category,tags,label,left,open})=>{
           const team=teams.find(x=>x.tournament_id===t.id);
