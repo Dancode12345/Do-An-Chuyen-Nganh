@@ -7,15 +7,12 @@ import {ChampionBadge} from "./ChampionHero";
 import { statusText } from "../utils/navigation";
 
 function Metric({Icon,label,value,detail,onClick}){
- return <button type="button" onClick={onClick} className="site-surface op-metric">
-    <span><Icon size={21}/></span><div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div>
+ return <button type="button" onClick={onClick} className="site-surface dashboard-metric min-w-0 p-4 text-left">
+  <div className="flex items-center justify-between gap-2"><span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-pitch"><Icon size={20}/></span><ArrowRight size={16} className="text-slate-400"/></div>
+  <p className="mt-3 text-2xl font-extrabold tabular-nums text-navypro sm:text-3xl">{value}</p>
+  <p className="mt-1 text-sm font-bold text-navypro">{label}</p><p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
  </button>;
 }
-
-
-
-
-
 function timeLabel(value){
  const v=typeof value==="string"?value:"";
  const d=homeKickoffLabel({kickoff:v});
@@ -51,23 +48,23 @@ export default function DashboardWorkspace({tournament,onGo}){
  if(state.error)return <section className="site-surface mt-5 p-5"><Heading Icon={Activity} title="Tổng quan giải đấu" action={action}/><p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{state.error}</p></section>;
  const d=state.data,c=d.counts,tasks=dashboardTasks(d),progress=dashboardProgress(c);
  return <div className="mt-5 space-y-4">
-  <section className="op-summary">
-   <Heading Icon={Activity} title="Tình hình giải đấu" description={"Dữ liệu tại "+timeLabel(d.asOf)+" (giờ Việt Nam) · "+statusText(d.status)} action={action}/>
+  <section className="site-surface p-4 sm:p-5">
+   <Heading Icon={Activity} title="Tổng quan giải đấu" description={"Dữ liệu tại "+timeLabel(d.asOf)+" (giờ Việt Nam) · "+statusText(d.status)} action={action}/>
    {d.isDemo&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-900">Giải minh họa; không sử dụng số liệu này làm kết quả chính thức.</p>}
    {d.status==="completed"&&d.championName&&<div className="mt-4"><ChampionBadge name={d.championName} logo={d.championLogo} season={tournament.season} isDemo={d.isDemo}/></div>}
-   <div className="op-metrics">
+   <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
     <Metric Icon={Shield} label="Đội đã duyệt" value={c.approved} detail={c.teams+" hồ sơ · "+c.pending+" chờ duyệt"} onClick={()=>go("roster")}/>
     <Metric Icon={Users} label="Cầu thủ đăng ký" value={c.players} detail="Tất cả hồ sơ trong giải" onClick={()=>go("roster")}/>
     <Metric Icon={CalendarDays} label="Trận đã lập" value={c.matches} detail={c.finished+" kết thúc · "+c.live+" đang đá"} onClick={()=>go("competition")}/>
     <Metric Icon={Target} label="Bàn thắng" value={c.goals} detail="Tỷ số trận kết thúc, không tính luân lưu" onClick={()=>go("competition")}/>
    </div>
-   <div className="op-progress">
+   <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
     <div className="flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-navypro">Tiến độ lịch đã lập</h3><p className="mt-1 text-xs text-slate-500">{c.finished}/{c.matches} trận đã kết thúc</p></div><strong className="text-xl tabular-nums text-pitch">{c.matches?progress+"%":"—"}</strong></div>
     <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Tỷ lệ trận kết thúc trong lịch đã lập" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="rounded-full bg-pitch" style={{width:progress+"%"}}/></div>
-    <p className="mt-3 text-xs leading-5 text-slate-600">Sắp tới: {c.upcoming} · Quá giờ chưa đấu: {c.overdue} · Chưa rõ giờ: {c.undated}</p>
+    <p className="mt-3 text-xs leading-5 text-slate-600">Sắp tới: {c.upcoming} · Quá giờ chưa đấu: {c.overdue} · Chưa rõ giờ: {c.undated}. Tỷ lệ này chỉ tính các trận đã lập, không dự đoán các vòng chưa sinh lịch.</p>
    </div>
   </section>
-  <div className="op-columns op-schedule">
+  <div className="grid items-start gap-4 xl:grid-cols-2">
    <section className="site-surface min-w-0 p-4 sm:p-5">
     <Heading Icon={ClipboardList} title="Việc cần xử lý" description={tasks.length+" nhóm công việc cần xem xét"}/>
     {tasks.length?<div className="mt-3 divide-y divide-slate-100">{tasks.map(t=><button type="button" key={t.id} onClick={()=>go(t.panel)} className="flex w-full min-w-0 items-start gap-3 rounded-lg px-1 py-3 text-left hover:bg-slate-50"><span className={"grid h-9 w-9 shrink-0 place-items-center rounded-lg "+(t.level==="attention"?"bg-amber-50 text-amber-800":"bg-emerald-50 text-pitch")}>{t.level==="attention"?<AlertTriangle size={17}/>:<Flag size={17}/>}</span><span className="min-w-0 flex-1"><span className="block break-words text-sm font-bold text-navypro">{t.title}</span><span className="mt-1 block break-words text-xs leading-5 text-slate-500">{t.detail}</span></span>{t.count!==null&&<span className="mt-1 shrink-0 text-sm font-extrabold tabular-nums text-navypro">{t.count}</span>}<ArrowRight className="mt-1 shrink-0 text-pitch" size={16}/></button>)}</div>:<div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600"><CheckCircle2 className="mb-2 text-pitch" size={24}/>Chưa phát hiện công việc cần xử lý theo các tiêu chí tổng quan.</div>}
