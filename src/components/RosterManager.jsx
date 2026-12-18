@@ -16,13 +16,13 @@ const positions=["Thủ môn","Hậu vệ","Tiền vệ","Tiền đạo"];
 const emptyTeam={name:"",shortName:"",logo:"",color:"#17A964",group:"",representative:"",phone:"",email:"",affiliation:""};
 const emptyPlayer={name:"",number:"",position:"",avatarUrl:""};
 
-export default function RosterManager({tournaments,selectedId,onSelect}){
+export default function RosterManager({tournaments,selectedId}){
   const tournament=tournaments.find(t=>t.id===selectedId);
   return <section id="roster-manager" className="mt-6 scroll-mt-28 rounded-xl border border-slate-200 bg-white p-5 md:p-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="flex items-center gap-2 text-xl font-black text-navypro"><Users size={23}/> Đội bóng và cầu thủ</h2><p className="mt-1 text-sm text-slate-500">Quản lý danh sách tham dự theo từng giải đấu.</p></div>
-      <label className="w-full max-w-md text-xs font-bold text-slate-600">Chọn giải đấu<select value={tournament?.id||""} onChange={e=>onSelect(e.target.value)} className={input}><option value="">Chọn giải cần quản lý</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label>
-    </div>
+
+
+
+
     {tournament?<RosterWorkspace key={tournament.id} tournament={tournament}/>:<p className="mt-5 rounded bg-slate-50 p-4 text-sm text-slate-500">Chọn giải để xem hoặc nhập danh sách đăng ký.</p>}
   </section>;
 }
@@ -42,6 +42,8 @@ function RosterWorkspace({tournament}){
   const [playerForm,setPlayerForm]=useState(emptyPlayer);
   const [playerEditor,setPlayerEditor]=useState(null);
   const [search,setSearch]=useState("");
+  const [view,setView]=useState("teams");
+  const [pool,setPool]=useState("");
   const load=useCallback(async(signal)=>{
     setLoading(true);setError("");
     try{const result=await authRequest("/api/manage?resource=roster&tournamentId="+encodeURIComponent(id),{signal});if(!signal?.aborted)setData(result);}
@@ -64,7 +66,7 @@ function RosterWorkspace({tournament}){
   const structureEditable=editable&&!data?.hasSchedule;
   const locked=busy||loading;
   const exportRows=[["Đội","Trạng thái","Bảng","Số áo","Cầu thủ","Vị trí"],...teams.flatMap(t=>t.players.length?t.players.map(p=>[t.name,t.status,t.group,p.number,p.name,p.position]):[[t.name,t.status,t.group,"","",""]])];
-  const visible=teams.filter(t=>(t.name+" "+t.shortName).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")));
+  const visible=teams.filter(t=>(view!=="pending"||t.status==="pending")&&(!pool||t.group===pool)&&(t.name+" "+t.shortName).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")));
   const grouped=tournament.format==="group_knockout";
   const approved=teams.filter(t=>t.status==="approved"),understrength=profile?approved.filter(t=>t.players.length<profile.playersPerSide||t.players.length>profile.rosterLimit):[];
   const [requested,setRequested]=useState(null);
@@ -83,20 +85,24 @@ function RosterWorkspace({tournament}){
   function teamEdit(t){setTeamEditor({id:t.id,hasMatches:t.hasMatches});setTeamForm({name:t.name,shortName:t.shortName,logo:t.logo||"",color:t.color||"#17A964",group:t.group||"",representative:t.representative||"",phone:t.phone||"",email:t.email||"",affiliation:t.affiliation||""});}
   async function submitTeam(e){e.preventDefault();if(await save({...teamForm,action:teamEditor.id?"team_edit":"team_create",teamId:teamEditor.id},teamEditor.id?"Đã cập nhật đội bóng.":"Đã thêm đội ở trạng thái chờ duyệt.")){setTeamEditor(null);setTeamForm(emptyTeam);}}
   async function submitPlayer(e){e.preventDefault();if(await save({...playerForm,...(!playerEditor.id&&!playerForm.avatarUrl?{avatarUrl:undefined}:{}),action:playerEditor.id?"player_edit":"player_create",teamId:current.id,playerId:playerEditor.id},"Đã lưu hồ sơ cầu thủ.")){setPlayerEditor(null);setPlayerForm(emptyPlayer);}}
-  return <div className="mt-5 space-y-5"><div className="flex justify-end"><ExportButton name={"danh-sach-"+id} rows={exportRows}/></div>
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
-      <span className="text-sm font-black text-navypro">{tournament.name} — {tournament.season}</span><button type="button" className={btn} disabled={locked} onClick={()=>load()}><RefreshCw size={15}/> Tải lại danh sách</button>
-    </div>
+  return <div className="mt-5 space-y-5"><div className="flex flex-wrap justify-end gap-2"><ExportButton name={"danh-sach-"+id} rows={exportRows}/><button type="button" className={btn} disabled={locked} onClick={()=>load()}><RefreshCw size={15}/> Tải lại danh sách</button></div>
+
+
+
     {error&&<p role="alert" className="rounded bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
     {notice&&<p role="status" className="rounded bg-green-50 p-3 text-sm font-bold text-green-800">{notice}</p>}
     {loading&&<p className="text-sm text-slate-500">Đang tải danh sách...</p>}
     {!data?null:<>
       {!editable&&<p className="rounded bg-amber-50 p-3 text-sm text-amber-900">Giải đã bắt đầu hoặc kết thúc: chỉ xem danh sách, không sửa hồ sơ đăng ký.</p>}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[[teams.length,"Đội đăng ký"],[teams.filter(t=>t.status==="approved").length,"Đã duyệt"],[teams.reduce((n,t)=>n+t.players.length,0),"Cầu thủ"],[groups.length,"Bảng đấu"]].map(([value,label])=><div key={label} className="rounded border p-3"><p className="text-xs font-bold text-slate-500">{label}</p><p className="mt-1 text-2xl font-black text-navypro">{value}</p></div>)}
+      <div className="op-tabs">
+        {[["teams","Danh sách đội",teams.length],["players","Cầu thủ",teams.reduce((n,t)=>n+t.players.length,0)],
+          ...(grouped?[["groups","Bảng đấu",groups.length]]:[]),["pending","Hồ sơ chờ duyệt",teams.filter(t=>t.status==="pending").length]]
+          .map(([key,label,n])=><button key={key} disabled={locked} aria-pressed={view===key} onClick={()=>{setView(key);setPool("");setSearch("")}}>{label}<em>{n}</em></button>)}
       </div>
+
+
       {editable&&data.hasSchedule&&<p className="rounded bg-amber-50 p-3 text-sm">Đã lập lịch: danh sách đội/bảng được khóa. Tải lại danh sách sau khi xóa lịch nếu cần thay đổi. Vẫn được bổ sung cầu thủ trước khi giải bắt đầu.</p>}
-      {grouped&&<section className="rounded-lg border p-4">
+      {grouped&&view==="groups"&&<section className="rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 font-black text-navypro"><Flag size={18}/> Bảng đấu · {groups.length} bảng</h3>
           <span className="text-sm font-bold text-pitch">{approved.length} đội đã duyệt</span>
@@ -127,15 +133,16 @@ function RosterWorkspace({tournament}){
         </div>}
         {limit<2&&<p className="text-sm">Hãy tăng giới hạn giải lên ít nhất 4 đội để chia 2 bảng.</p>}
         {!structureEditable&&<p className="mt-2 text-sm">Đã khóa phân bảng vì giải đã có lịch hoặc đã bắt đầu.</p>}
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 ">
           {groups.map(g=>{
             const members=approved.filter(t=>t.group===g.code);
-            return <div key={g.code} className="rounded-lg border p-3">
+            return <div key={g.code} className="op-card">
               <div className="flex items-center justify-between gap-2 text-sm font-bold text-navypro">
                 <span>{g.name} · {members.length} đội</span>
                 {structureEditable&&!teams.some(t=>t.group===g.code)&&<button type="button" disabled={locked} aria-label={"Xóa bảng "+g.code} onClick={()=>{if(window.confirm("Xóa bảng chưa có đội?"))save({action:"group_remove",code:g.code},"Đã xóa bảng trống.").then(ok=>{if(ok)setRequested(null);});}} className="text-red-700"><Trash2 size={15}/></button>}
               </div>
-              {members.map(t=><p key={t.id} className="mt-2 break-words border-t pt-2 text-sm">{t.name}</p>)}
+              {members.map((t,j)=><div key={t.id} className="op-member"><small>{j+1}</small><span className="op-avatar">{t.shortName?.slice(0,2)}</span><b>{t.name}</b>
+              {structureEditable&&!t.hasMatches?<button className={btn} disabled={locked} onClick={()=>{setView("teams");teamEdit(t)}}>Chuyển bảng</button>:<small>{t.players.length} cầu thủ</small>}</div>)}
               {members.length<2&&<p className="mt-2 text-xs text-amber-800">Thiếu {2-members.length} đội đã duyệt</p>}
             </div>;
           })}
@@ -146,7 +153,7 @@ function RosterWorkspace({tournament}){
           <button className={primary} disabled={locked}><Plus size={16}/> Thêm bảng</button>
         </form>}
       </section>}
-      <section className="rounded-lg border p-4">
+      {(view==="teams"||view==="pending")&&      <section className="rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-navypro">Danh sách đội bóng</h3>{structureEditable&&<button type="button" disabled={locked} className={primary} onClick={()=>{setTeamForm(emptyTeam);setTeamEditor({id:null});}}><Plus size={17}/> Thêm đội</button>}</div>
         {editable&&understrength.length>0&&<p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{understrength.length} đội đã duyệt chưa đủ điều kiện quân số ({profile.playersPerSide}–{profile.rosterLimit} cầu thủ). Cần bổ sung trước khi bắt đầu giải.</p>}
         {editable&&teamEditor&&<form onSubmit={submitTeam} className="mt-4 rounded bg-slate-50 p-4">
@@ -162,16 +169,17 @@ function RosterWorkspace({tournament}){
           </div>
           <div className="mt-4 flex justify-end gap-2"><button type="button" disabled={locked} onClick={()=>setTeamEditor(null)} className={btn}>Hủy</button><button disabled={locked} className={primary}>Lưu đội</button></div>
         </form>}
-        <input className="mt-4 w-full rounded border px-3 py-2 text-sm" aria-label="Tìm đội bóng" placeholder="Tìm đội bóng..." value={search} onChange={e=>setSearch(e.target.value)}/>
+        <div className="op-filters">        <input className="mt-4 w-full rounded border px-3 py-2 text-sm" aria-label="Tìm đội bóng" placeholder="Tìm đội bóng..." value={search} onChange={e=>setSearch(e.target.value)}/>
+          {grouped&&<select aria-label="Lọc theo bảng" value={pool} onChange={e=>setPool(e.target.value)}><option value="">Tất cả bảng</option>{groups.map(g=><option key={g.code} value={g.code}>{g.name}</option>)}</select>}</div>
         <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="p-3">Đội bóng</th><th className="p-3">Bảng</th><th className="p-3">Cầu thủ</th><th className="p-3">Trạng thái</th><th className="p-3">Thao tác</th></tr></thead>
-          <tbody>{visible.map(t=><tr key={t.id} className="border-t"><td className="p-3"><p className="font-black text-navypro">{t.name}</p><p className="text-xs text-slate-500">{t.shortName}</p>{(t.representative||t.phone)&&<p className="mt-1 break-words text-xs text-slate-600">{[t.representative,t.phone].filter(Boolean).join(" · ")}</p>}</td><td className="p-3">{t.group||"—"}</td><td className="p-3">{t.players.length}{understrength.some(x=>x.id===t.id)&&<p className="text-xs font-medium text-amber-800">{t.players.length<profile.playersPerSide?"Thiếu "+(profile.playersPerSide-t.players.length)+" cầu thủ":"Vượt giới hạn"}</p>}</td><td className="p-3 font-bold">{states[t.status]||t.status}</td><td className="p-3"><div className="flex flex-wrap gap-2">
-            <button type="button" className={btn} disabled={locked} onClick={()=>{chooseTeam(t.id);document.getElementById("roster-players")?.scrollIntoView({behavior:"smooth",block:"start"});}}><Users size={14}/> Cầu thủ</button>
+          <tbody>{visible.map(t=><tr key={t.id} className="border-t"><td className="p-3"><p className="font-black text-navypro"><span className="op-avatar mr-2">{t.shortName?.slice(0,2)}</span>{t.name}</p><p className="text-xs text-slate-500">{t.shortName}</p>{(t.representative||t.phone)&&<p className="mt-1 break-words text-xs text-slate-600">{[t.representative,t.phone].filter(Boolean).join(" · ")}</p>}</td><td className="p-3">{t.group||"—"}</td><td className="p-3">{t.players.length}{understrength.some(x=>x.id===t.id)&&<p className="text-xs font-medium text-amber-800">{t.players.length<profile.playersPerSide?"Thiếu "+(profile.playersPerSide-t.players.length)+" cầu thủ":"Vượt giới hạn"}</p>}</td><td className="p-3 font-bold"><span className="op-badge" data-muted={t.status!=="approved"}>{states[t.status]||t.status}</span></td><td className="p-3"><div className="flex flex-wrap gap-2">
+            <button type="button" className={btn} disabled={locked} onClick={()=>{chooseTeam(t.id);setView("players");}}><Users size={14}/> Cầu thủ</button>
             {editable&&<><button type="button" className={btn} disabled={locked} onClick={()=>teamEdit(t)}><Pencil size={14}/> Sửa</button>{structureEditable&&!t.hasMatches&&<select aria-label={"Trạng thái "+t.name} disabled={locked} value={t.status} className="rounded border px-2 py-1 text-xs" onChange={e=>{const status=e.target.value;if(window.confirm("Đổi trạng thái đội thành "+states[status]+"?"))save({action:"team_status",teamId:t.id,status},"Đã cập nhật trạng thái đội.");}}>{Object.entries(states).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>}</>}
           </div></td></tr>)}</tbody>
         </table>{!visible.length&&<p className="p-4 text-center text-sm text-slate-500">Chưa có đội phù hợp.</p>}</div>
-      </section>
-      <section id="roster-players" className="scroll-mt-28 rounded-lg border p-4">
+      </section>}
+      {view==="players"&&      <section id="roster-players" className="scroll-mt-28 rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-navypro">Hồ sơ cầu thủ</h3>{playerEditable&&<button type="button" className={primary} disabled={locked||!!profile&&current.players.length>=profile.rosterLimit} onClick={()=>{setPlayerEditor({id:null});setPlayerForm(emptyPlayer);}}><Plus size={17}/> Thêm cầu thủ</button>}</div>
         <label className="mt-3 block max-w-lg text-sm font-bold">Chọn đội<select className={input} value={activeTeam} onChange={e=>chooseTeam(e.target.value)}><option value="">Chọn đội bóng</option>{teams.map(t=><option key={t.id} value={t.id}>{t.name} ({t.shortName})</option>)}</select></label>
         {current&&(current.representative||current.phone||current.email||current.affiliation)&&<div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3"><h4 className="text-sm font-bold text-navypro">Liên hệ nội bộ — {current.name}</h4><dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">{[["Đại diện",current.representative],["Điện thoại",current.phone],["Email",current.email],["Đơn vị",current.affiliation]].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="break-words">{value||"—"}</dd></div>)}</dl></div>}
@@ -187,7 +195,7 @@ function RosterWorkspace({tournament}){
           <div className="mt-4 flex justify-end gap-2"><button type="button" className={btn} disabled={locked} onClick={()=>setPlayerEditor(null)}>Hủy</button><button className={primary} disabled={locked}><Check size={16}/> Lưu cầu thủ</button></div>
         </form>}
         {current?<div className="mt-4 divide-y rounded border">{current.players.map(p=><article key={p.id} className="flex flex-wrap items-center gap-3 p-3"><PlayerPhotoThumb player={p}/><span className="w-10 text-lg font-black text-pitch">#{p.number}</span><div className="min-w-0 flex-1"><p className="font-black text-navypro">{p.name}</p><p className="text-xs text-slate-500">{p.position||"Chưa xác định"}</p></div>{playerEditable&&<><button type="button" className={btn} disabled={locked} onClick={()=>{setPlayerEditor({id:p.id});setPlayerForm({name:p.name,number:String(p.number),position:p.position||"",avatarUrl:p.avatarUrl||""});}}><Pencil size={14}/> Sửa</button><button type="button" className={btn} disabled={locked} onClick={()=>{if(window.confirm("Xóa hồ sơ cầu thủ này?"))save({action:"player_remove",teamId:current.id,playerId:p.id},"Đã xóa hồ sơ chưa có sự kiện.");}}><Trash2 size={14}/> Xóa</button></>}</article>)}{!current.players.length&&<p className="p-4 text-sm text-slate-500">Chưa đăng ký cầu thủ.</p>}</div>:<p className="mt-4 text-sm text-slate-500">Chọn đội để xem danh sách cầu thủ.</p>}
-      </section>
+      </section>}
     </>}
   </div>;
 }

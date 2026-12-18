@@ -6,10 +6,10 @@ import AwardsManager from "./AwardsManager";
 const input="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal";
 const btn="rounded border border-slate-300 px-3 py-2 text-sm font-bold text-navypro disabled:opacity-50";
 const primary="rounded bg-navypro px-4 py-2 text-sm font-black text-white disabled:opacity-50";
-export default function ContentManager({tournaments,selectedId,onSelect}){
+export default function ContentManager({tournaments,selectedId}){
  const t=tournaments.find(t=>t.id===selectedId);
  return <section id="content-manager" className="mt-6 scroll-mt-28 rounded-xl border border-slate-200 bg-white p-5 md:p-6">
-   <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black text-navypro">Tin tức &amp; điều lệ</h2><p className="mt-1 text-sm text-slate-500">Biên tập nội dung theo từng giải đấu.</p></div><label className="w-full max-w-md text-xs font-bold">Chọn giải<select value={t?.id||""} onChange={e=>onSelect(e.target.value)} className={input}><option value="">Chọn giải</option>{tournaments.map(t=><option key={t.id} value={t.id}>{t.name} — {t.season}</option>)}</select></label></div>
+
    {t?<Workspace key={t.id} tournament={t}/>:<p className="mt-4 rounded bg-slate-50 p-4 text-sm text-slate-500">Chọn giải để quản lý nội dung.</p>}
  </section>;
 }
@@ -36,9 +36,12 @@ function Workspace({tournament}){
    try{await authRequest("/api/manage?resource=content",{method:"POST",body:{...body,tournamentId:id,action}});const ok=await load();refresh();setNotice(ok?"Đã lưu nội dung.":"Đã lưu, nhưng chưa tải lại được danh sách.");return true;}
    catch(e){setError(e.message);if(e.status===401)refreshSession();if(e.status===403)setData(null);return false;}finally{setBusy(false);}
  }
- const items=tab==="news"?data?.news||[]:data?.regulations||[];
+ const [query,setQuery]=useState(""),[publication,setPublication]=useState("");
+ const items=(tab==="news"?data?.news||[]:data?.regulations||[]).filter(item=>
+   (!publication||String(item.isPublished)===publication)&&
+   [item.title,item.category].join(" ").toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi")));
  return <div className="mt-5 space-y-4">
-   <div className="flex flex-wrap items-center gap-2">{[["news","Tin tức"],["rule","Điều lệ"],...(tournament.status==="completed"?[["awards","Giải thưởng"]]:[])].map(([k,l])=><button type="button" disabled={locked} key={k} onClick={()=>{setTab(k);setEditor(null);}} className={tab===k?primary:btn}>{l}</button>)}<button type="button" disabled={locked} className={btn+" ml-auto"} onClick={()=>load()}>Tải lại</button></div>
+   <div className="op-tabs">{[["news","Tin tức"],["rule","Điều lệ"],...(tournament.status==="completed"?[["awards","Giải thưởng"]]:[])].map(([k,l])=><button type="button" disabled={locked} key={k} onClick={()=>{setTab(k);setQuery("");setPublication("");setEditor(null);}} aria-pressed={tab===k}>{l}</button>)}<button type="button" disabled={locked} className={btn+" ml-auto"} onClick={()=>load()}>Tải lại</button></div>
    {error&&<p role="alert" className="rounded bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
    {notice&&<p role="status" className="rounded bg-green-50 p-3 text-sm font-bold text-green-800">{notice}</p>}
    {loading&&<p className="text-sm text-slate-500">Đang tải...</p>}
@@ -58,9 +61,11 @@ function Workspace({tournament}){
        {tab==="news"&&<p className="text-xs text-slate-500">Bài mới lưu nháp. Sửa bài đã công bố sẽ cập nhật nội dung công khai.</p>}
        <div className="flex justify-end gap-2"><button disabled={locked} type="button" className={btn} onClick={()=>setEditor(null)}>Hủy</button><button disabled={locked} className={primary}>Lưu nội dung</button></div>
      </form>}
+     <div className="op-filters"><input type="search" aria-label="Tìm nội dung" placeholder="Tìm tiêu đề, chuyên mục…" value={query} onChange={e=>setQuery(e.target.value)}/>
+     {tab==="news"&&<select aria-label="Trạng thái bài viết" value={publication} onChange={e=>setPublication(e.target.value)}><option value="">Tất cả trạng thái</option><option value="true">Đã công bố</option><option value="false">Nháp / đang ẩn</option></select>}</div>
      <div className="divide-y rounded border">
        {!items.length&&<p className="p-4 text-sm text-slate-500">Chưa có nội dung.</p>}
-       {items.map(item=><article className="p-4" key={item.id}><div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0 flex-1"><h4 className="font-black text-navypro">{tab==="rule"?item.sortOrder+". ":""}{item.title}</h4>{tab==="news"&&<p className="text-xs text-slate-500">{item.category} · {item.createdAt} · {item.isPublished?"Đã công bố":"Nháp / đang ẩn"}</p>}</div>{canEdit&&<div className="flex flex-wrap gap-2"><button disabled={locked} type="button" className={btn} onClick={()=>edit(item)}>Sửa</button>{tab==="news"&&<button disabled={locked} type="button" className={btn} onClick={()=>save(item.isPublished?"news_unpublish":"news_publish",{id:item.id})}>{item.isPublished?"Ẩn bài":"Công bố"}</button>}{(tab==="rule"||!item.isPublished)&&<button disabled={locked} type="button" className={btn} onClick={()=>{if(window.confirm("Xóa nội dung này?"))save(tab+"_remove",{id:item.id});}}>Xóa</button>}</div>}</div><p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{item.content}</p></article>)}
+       {items.map(item=><article className="p-4" key={item.id}><div className="flex flex-wrap items-center justify-between gap-2">{tab==="news"&&item.imageUrl&&<img alt="" loading="lazy" className="h-12 w-20 rounded-lg object-cover" src={item.imageUrl}/>}<div className="min-w-0 flex-1"><h4 className="font-black text-navypro">{tab==="rule"?item.sortOrder+". ":""}{item.title}</h4>{tab==="news"&&<p className="text-xs text-slate-500">{item.category} · {item.createdAt} · <span className="op-badge" data-muted={!item.isPublished}>{item.isPublished?"Đã công bố":"Nháp / đang ẩn"}</span></p>}</div>{canEdit&&<div className="flex flex-wrap gap-2"><button disabled={locked} type="button" className={btn} onClick={()=>edit(item)}>Sửa</button>{tab==="news"&&<button disabled={locked} type="button" className={btn} onClick={()=>save(item.isPublished?"news_unpublish":"news_publish",{id:item.id})}>{item.isPublished?"Ẩn bài":"Công bố"}</button>}{(tab==="rule"||!item.isPublished)&&<button disabled={locked} type="button" className={btn} onClick={()=>{if(window.confirm("Xóa nội dung này?"))save(tab+"_remove",{id:item.id});}}>Xóa</button>}</div>}</div><details className="mt-2 text-xs text-pitch"><summary>Xem nội dung</summary><p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{item.content}</p></details></article>)}
      </div>
    </>}
  </div>;
