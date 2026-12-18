@@ -1,3 +1,4 @@
+import {groupLimit,groupPlan} from "../utils/group-format";
 import { useCallback,useEffect,useState } from "react";
 import { Users,Plus,Pencil,Trash2,RefreshCw,Check,Flag } from "lucide-react";
 import { authRequest,useAuth } from "../context/AuthContext";
@@ -66,7 +67,18 @@ function RosterWorkspace({tournament}){
   const visible=teams.filter(t=>(t.name+" "+t.shortName).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")));
   const grouped=tournament.format==="group_knockout";
   const approved=teams.filter(t=>t.status==="approved"),understrength=profile?approved.filter(t=>t.players.length<profile.playersPerSide||t.players.length>profile.rosterLimit):[];
-  const canDraw=structureEditable&&!tournament.isDemo&&grouped&&groups.length===2&&approved.length>=4&&approved.length<=32&&!teams.some(t=>t.status==="pending")&&approved.every(t=>!t.group);
+  const [requested,setRequested]=useState(null);
+  const capacity=data?.tournament?.maxTeams??tournament.maxTeams??32;
+  const limit=groupLimit(capacity);
+  const minimum=Math.max(2,groups.length);
+  const basis=approved.length>=4?approved.length:capacity;
+  const suggested=Math.min(limit,Math.max(2,Math.ceil(basis/4)));
+  const target=Math.max(minimum,Math.min(limit,requested??(groups.length>=2?groups.length:suggested)));
+  const preview=groupPlan(target,basis);
+  const assigned=approved.some(t=>t.group);
+  const pending=teams.some(t=>t.status==="pending");
+  const canDraw=structureEditable&&!tournament.isDemo&&grouped&&groups.length>=2&&approved.length>=2*groups.length&&approved.length<=32&&!pending;
+  const nextCode=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find(code=>!groups.some(g=>g.code===code));
   const playerEditable=editable&&current&&!["rejected","withdrawn"].includes(current.status);
   function teamEdit(t){setTeamEditor({id:t.id,hasMatches:t.hasMatches});setTeamForm({name:t.name,shortName:t.shortName,logo:t.logo||"",color:t.color||"#17A964",group:t.group||"",representative:t.representative||"",phone:t.phone||"",email:t.email||"",affiliation:t.affiliation||""});}
   async function submitTeam(e){e.preventDefault();if(await save({...teamForm,action:teamEditor.id?"team_edit":"team_create",teamId:teamEditor.id},teamEditor.id?"Đã cập nhật đội bóng.":"Đã thêm đội ở trạng thái chờ duyệt.")){setTeamEditor(null);setTeamForm(emptyTeam);}}
@@ -85,14 +97,52 @@ function RosterWorkspace({tournament}){
       </div>
       {editable&&data.hasSchedule&&<p className="rounded bg-amber-50 p-3 text-sm">Đã lập lịch: danh sách đội/bảng được khóa. Tải lại danh sách sau khi xóa lịch nếu cần thay đổi. Vẫn được bổ sung cầu thủ trước khi giải bắt đầu.</p>}
       {grouped&&<section className="rounded-lg border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-black text-navypro"><Flag size={18}/> Bảng đấu</h3>{canDraw&&<button type="button" className={primary} disabled={locked} onClick={()=>{if(window.confirm("Bốc thăm ngẫu nhiên các đội chưa phân bảng? Kết quả sẽ được lưu."))save({action:"group_draw"},"Đã bốc thăm và phân bảng.");}}>Bốc thăm tự động</button>}</div><p className="mt-2 text-xs text-slate-500">Hỗ trợ hai bảng. Bốc thăm sau khi xử lý hết hồ sơ chờ duyệt, trước khi phân bảng và lập lịch.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {groups.map(g=><div key={g.code} className="flex items-center gap-2 rounded bg-slate-100 px-3 py-2 text-sm font-bold text-navypro">{g.name} ({teams.filter(t=>t.group===g.code).length} đội){structureEditable&&!teams.some(t=>t.group===g.code)&&<button type="button" disabled={locked} aria-label={"Xóa bảng "+g.code} onClick={()=>{if(window.confirm("Xóa bảng chưa có đội?"))save({action:"group_remove",code:g.code},"Đã xóa bảng trống.");}} className="text-red-700"><Trash2 size={15}/></button>}</div>)}
-          {!groups.length&&<p className="text-sm text-slate-500">Chưa có bảng. Có thể tạo bảng trước hoặc sau khi thêm đội.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-black text-navypro"><Flag size={18}/> Bảng đấu · {groups.length} bảng</h3>
+          <span className="text-sm font-bold text-pitch">{approved.length} đội đã duyệt</span>
         </div>
-        {structureEditable&&groups.length<2&&<form className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end" onSubmit={async e=>{e.preventDefault();if(await save({action:"group_create",...groupForm},"Đã tạo bảng đấu."))setGroupForm({code:"",name:""});}}>
-          <label className="text-sm font-bold">Mã bảng<input required maxLength={12} value={groupForm.code} onChange={e=>setGroupForm({...groupForm,code:e.target.value.toUpperCase()})} className={input} placeholder="A"/></label>
-          <label className="text-sm font-bold">Tên bảng<input required maxLength={60} value={groupForm.name} onChange={e=>setGroupForm({...groupForm,name:e.target.value})} className={input} placeholder="Bảng A"/></label>
+        {structureEditable&&limit>=2&&<div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-sm font-bold">Tổng số bảng
+              <select className={input} disabled={locked} value={target} onChange={e=>setRequested(Number(e.target.value))}>
+                {Array.from({length:Math.max(0,limit-minimum+1)},(_,i)=>minimum+i).map(n=><option key={n} value={n}>{n} bảng{n===suggested?" · Gợi ý":""}</option>)}
+              </select>
+            </label>
+            {target>groups.length&&<button type="button" className={primary} disabled={locked} onClick={async()=>{
+              if(await save({action:"group_create",totalGroups:target},"Đã tạo đủ "+target+" bảng."))setRequested(null);
+            }}><Plus size={16}/>Tạo thêm {target-groups.length} bảng</button>}
+            {target===groups.length&&canDraw&&<button type="button" className={primary} disabled={locked} onClick={()=>{
+              if(window.confirm(assigned?"Bốc thăm lại sẽ thay toàn bộ phân bảng của các đội đã duyệt. Tiếp tục?":"Bốc thăm và lưu kết quả cho "+approved.length+" đội?"))
+                save({action:"group_draw",redraw:assigned},"Đã bốc thăm và phân bảng.");
+            }}>{assigned?"Bốc thăm lại":"Bốc thăm tự động"}</button>}
+          </div>
+          <p className="mt-3 text-sm font-bold text-navypro">Dự kiến với {basis} đội {approved.length<4?"(theo giới hạn giải)":"đã duyệt"}</p>
+          {basis>=target*2?<p className="mt-1 text-sm">Số đội từng bảng: {preview.sizes.join(" / ")} · {preview.matches} trận vòng bảng</p>:<p className="text-sm text-amber-900">Cần thêm {target*2-basis} đội để mỗi bảng có ít nhất 2 đội.</p>}
+          <p className="mt-1 text-sm font-bold text-pitch">{preview.rule}</p>
+          {preview.runners===target&&basis>=target*2&&basis<target*3&&<p className="mt-1 text-xs text-amber-900">Bảng chỉ có 2 đội sẽ có cả hai đội đi tiếp. Hãy cân nhắc giảm số bảng.</p>}
+          {preview.runners<target&&<p className="mt-1 text-xs">So sánh đội nhì theo điểm, hiệu số rồi bàn thắng bình quân mỗi trận. Nếu bằng nhau ở suất cuối, BTC phân định theo điều lệ.</p>}
+          <p className="mt-2 text-xs text-slate-600">Gợi ý {suggested} bảng cho {basis} đội. Muốn giảm số bảng, hãy xóa bảng trống.</p>
+          {pending&&<p className="mt-2 text-sm text-amber-900">Xử lý hết hồ sơ chờ duyệt trước khi bốc thăm.</p>}
+          {approved.length<target*2&&<p className="mt-2 text-sm text-amber-900">Cần ít nhất {target*2} đội đã duyệt để bốc thăm.</p>}
+        </div>}
+        {limit<2&&<p className="text-sm">Hãy tăng giới hạn giải lên ít nhất 4 đội để chia 2 bảng.</p>}
+        {!structureEditable&&<p className="mt-2 text-sm">Đã khóa phân bảng vì giải đã có lịch hoặc đã bắt đầu.</p>}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {groups.map(g=>{
+            const members=approved.filter(t=>t.group===g.code);
+            return <div key={g.code} className="rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-2 text-sm font-bold text-navypro">
+                <span>{g.name} · {members.length} đội</span>
+                {structureEditable&&!teams.some(t=>t.group===g.code)&&<button type="button" disabled={locked} aria-label={"Xóa bảng "+g.code} onClick={()=>{if(window.confirm("Xóa bảng chưa có đội?"))save({action:"group_remove",code:g.code},"Đã xóa bảng trống.").then(ok=>{if(ok)setRequested(null);});}} className="text-red-700"><Trash2 size={15}/></button>}
+              </div>
+              {members.map(t=><p key={t.id} className="mt-2 break-words border-t pt-2 text-sm">{t.name}</p>)}
+              {members.length<2&&<p className="mt-2 text-xs text-amber-800">Thiếu {2-members.length} đội đã duyệt</p>}
+            </div>;
+          })}
+        </div>
+        {structureEditable&&groups.length<limit&&<form className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end" onSubmit={async e=>{e.preventDefault();if(await save({action:"group_create",...groupForm},"Đã tạo bảng đấu.")){setGroupForm({code:"",name:""});setRequested(null);}}}>
+          <label className="text-sm font-bold">Mã bảng<input required maxLength={12} value={groupForm.code} onChange={e=>setGroupForm({...groupForm,code:e.target.value.toUpperCase()})} className={input} placeholder={nextCode}/></label>
+          <label className="text-sm font-bold">Tên bảng<input required maxLength={60} value={groupForm.name} onChange={e=>setGroupForm({...groupForm,name:e.target.value})} className={input} placeholder={"Bảng "+nextCode}/></label>
           <button className={primary} disabled={locked}><Plus size={16}/> Thêm bảng</button>
         </form>}
       </section>}

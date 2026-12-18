@@ -65,7 +65,7 @@ Trong /#/admin, chọn Đội & cầu thủ ở thẻ giải. Thao tác chỉ d�
 
 ## Lịch thi đấu và kết quả
 
-Chạy lại npm run db:setup để thêm champion_team_id (không xóa dữ liệu, vẫn 13 bảng). Trong trang quản trị chọn Lịch & kết quả. Mở đăng ký và duyệt/từ chối hết đội, sinh lịch (tối đa 32 đội, hai khung giờ/ngày, khoảng cách 120 phút, mỗi đội một trận/ngày). Vòng bảng + KO MVP đúng hai bảng, lấy hai đội đầu mỗi bảng; vòng tròn một/hai lượt và KO số đội lũy thừa 2 cũng hỗ trợ. Có thể đổi lịch chưa thi đấu hoặc xóa toàn bộ lịch trước khi bắt đầu. Bắt đầu giải, nhập tỷ số và sự kiện theo cầu thủ đã đăng ký; chi tiết thiếu được đánh dấu needs_review. Sinh vòng sau khi mọi trận hiện tại kết thúc, xử lý đồng hạng bằng lựa chọn có căn cứ. Kết thúc khi có nhà vô địch; khóa cập nhật. Dữ liệu mẫu 2026 chỉ đọc nghiệp vụ thi đấu. Không tạo tỷ số hoặc hồ sơ lịch sử giả. API GET/POST /api/manage?resource=competition bảo vệ theo phiên và phạm vi giải, ghi audit. Chưa có kiểm thử end-to-end với Neon hoặc giao diện tại máy người dùng.
+Chạy lại npm run db:setup để thêm champion_team_id (không xóa dữ liệu, vẫn 13 bảng). Trong trang quản trị chọn Lịch & kết quả. Mở đăng ký và duyệt/từ chối hết đội, sinh lịch (tối đa 32 đội, hai khung giờ/ngày, khoảng cách 120 phút, mỗi đội một trận/ngày). Vòng bảng hỗ trợ 2–16 bảng, mỗi bảng tối thiểu hai đội. Hệ thống cũng hỗ trợ vòng tròn một hoặc hai lượt và loại trực tiếp với số đội là lũy thừa của 2. Có thể đổi lịch chưa thi đấu hoặc xóa toàn bộ lịch trước khi bắt đầu. Bắt đầu giải, nhập tỷ số và sự kiện theo cầu thủ đã đăng ký; chi tiết thiếu được đánh dấu needs_review. Sinh vòng sau khi mọi trận hiện tại kết thúc, xử lý đồng hạng bằng lựa chọn có căn cứ. Kết thúc khi có nhà vô địch; khóa cập nhật. Dữ liệu mẫu 2026 chỉ đọc nghiệp vụ thi đấu. Không tạo tỷ số hoặc hồ sơ lịch sử giả. API GET/POST /api/manage?resource=competition bảo vệ theo phiên và phạm vi giải, ghi audit. Chưa có kiểm thử end-to-end với Neon hoặc giao diện tại máy người dùng.
 
 ## Quản trị nội dung và đánh dấu giải minh họa
 
@@ -196,3 +196,10 @@ Không chạy lại seed toàn DB. Đây là fixture tiện ích chạy cục b�
 ### Ảnh cầu thủ khi đăng ký đội
 
 HLV và biểu mẫu đăng ký công khai có thể tải ảnh riêng cho từng thành viên (không bắt buộc), xem trước, đổi hoặc gỡ ảnh. Ảnh JPG/PNG/WebP đầu vào tối đa 8 MB được nén JPEG tối đa 480 px / 60 KiB; logo vẫn dùng giới hạn cũ. Giới hạn request 3 MiB đủ cho tối đa 32 ảnh cầu thủ và một logo; tối đa 1.200 ảnh mỗi giải. Backend lưu ảnh vào `tournament_media` cùng giao dịch đăng ký, lưu `players.avatar_url` và không nhận URL ảnh tùy ý từ client. HLV chỉ đọc ảnh của đội được phân công; hồ sơ chưa duyệt không công khai ảnh. Các quy tắc khóa hồ sơ khi đã lập lịch/kết thúc giải vẫn giữ nguyên. Gỡ ảnh bỏ liên kết công khai (không tự xóa blob dùng chung). Cần đồng ý cung cấp/công bố ảnh của cầu thủ trước khi gửi.
+
+
+## Chia nhiều bảng và xét suất đi tiếp
+
+Trong **Đội & cầu thủ → Bảng đấu**, chọn tổng số bảng rồi tạo thêm các bảng còn thiếu hoặc đặt tên từng bảng. Hệ thống gợi ý khoảng 4 đội mỗi bảng. Khi đã xử lý hết đơn chờ duyệt, BTC có thể bốc thăm cân bằng hoặc xếp thủ công. Bốc thăm lại thay toàn bộ phân bảng của đội đã duyệt sau khi xác nhận. Khi giải đã có lịch, hệ thống khóa thao tác này.
+
+Mỗi cặp trong bảng gặp nhau một lần. Với 2, 4, 8 hoặc 16 bảng, hai đội đầu mỗi bảng đi tiếp. Các số bảng khác lấy toàn bộ đội nhất và bổ sung đội nhì tốt nhất cho đủ 4, 8 hoặc 16 suất. Ví dụ, 3 bảng lấy 3 đội nhất và 1 đội nhì. Xét đội nhì theo điểm, hiệu số, bàn thắng bình quân mỗi trận theo thứ tự đó. Nếu hòa tại suất cuối, BTC chọn đội và ghi căn cứ theo điều lệ. Hai đội cùng bảng không gặp lại ngay ở lượt loại trực tiếp đầu tiên.

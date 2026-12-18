@@ -61,7 +61,7 @@ export async function mutateCompetition(pool,actor,body){
         const lastDate=matches.map(m=>vnDate(m.kickoff)).sort().at(-1);
         const scheduled=schedulePairs(pairs,tournament,body,dayAfter(lastDate));
         await insertPairs(client,tid,scheduled);
-        details={count:scheduled.length,round:scheduled[0].round,reason:typeof body.reason==="string"?body.reason.slice(0,300):"",rankChoices:body.rankChoices||{}};
+        details={count:scheduled.length,round:scheduled[0].round,reason:typeof body.reason==="string"?body.reason.slice(0,300):"",rankChoices:body.rankChoices||{},runnerGroups:body.runnerGroups||[]};
       }else if(action==="reschedule"){
         if(!["registration","in_progress"].includes(tournament.status))throw new HttpError(409,"Giải chưa mở đăng ký.");
         const m=matches.find(m=>m.id===body.matchId);

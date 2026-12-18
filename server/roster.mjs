@@ -1,3 +1,4 @@
+import {groupLimit} from "../src/utils/group-format.js";
 import { checkTransition } from "./team-capacity.mjs";
 import { HttpError } from "./auth.mjs";
 import {randomInt} from "node:crypto";
@@ -96,11 +97,11 @@ export async function getRoster(pool,actor,tid){
 }
 export function balancedGroupDraw(teams,groups,pick=randomInt){
  const approved=teams.filter(t=>t.status==="approved");
- if(groups.length!==2||new Set(groups.map(g=>g.code)).size!==2||approved.length<4||approved.length>32||teams.some(t=>t.status==="pending")||approved.some(t=>t.group_code))throw new HttpError(409,"Cần đúng hai bảng, 4–32 đội đã duyệt chưa phân bảng và không còn hồ sơ chờ duyệt.");
+ if(groups.length<2||groups.length>groupLimit(approved.length)||new Set(groups.map(g=>g.code)).size!==groups.length||approved.length>32||teams.some(t=>t.status==="pending")||approved.some(t=>t.group_code))throw new HttpError(409,"Cần tối thiểu 2 đội đã duyệt mỗi bảng, chưa phân bảng và không còn hồ sơ chờ duyệt.");
  const ids=approved.map(t=>t.id);
  if(new Set(ids).size!==ids.length)throw new HttpError(400,"Đội bóng bị trùng.");
  for(let i=ids.length-1;i>0;i--){const j=pick(i+1);[ids[i],ids[j]]=[ids[j],ids[i]];}
- return ids.map((id,i)=>({id,group:groups[i%2].code}));
+ return ids.map((id,i)=>({id,group:groups[i%groups.length].code}));
 }
 export async function mutateRoster(pool,actor,body){
   const tid=body.tournamentId;
@@ -117,17 +118,34 @@ export async function mutateRoster(pool,actor,body){
       if(action==="group_create"){
         if(tournament.format!=="group_knockout")throw new HttpError(409,"Thể thức này không chia bảng.");
         const {rows:existingGroups}=await client.query("SELECT code FROM tournament_groups WHERE tournament_id=$1",[tid]);
-        if(existingGroups.length>=2)throw new HttpError(409,"Thể thức hiện tại hỗ trợ đúng hai bảng.");
+        const limit=groupLimit(tournament.max_teams);
+        if(existingGroups.length>=limit)throw new HttpError(409,"Mỗi bảng cần ít nhất hai đội. Hãy kiểm tra giới hạn đội của giải.");
+        if(body.totalGroups!==undefined){
+          const target=body.totalGroups;
+          if(!Number.isInteger(target)||target<2||target>limit||target<=existingGroups.length)
+            throw new HttpError(400,"Số bảng không hợp lệ. Hãy tải lại danh sách.");
+          const used=new Set(existingGroups.map(g=>g.code));
+          const added=[];
+          for(const code of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
+            if(used.size===target)break;
+            if(used.has(code))continue;
+            await client.query("INSERT INTO tournament_groups(tournament_id,code,name) VALUES($1,$2,$3)",[tid,code,"Bảng "+code]);
+            used.add(code);added.push(code);
+          }
+          entity=tid;details={added};
+        }else{
         const f=parseGroup(body);
         await client.query("INSERT INTO tournament_groups(tournament_id,code,name) VALUES($1,$2,$3)",[tid,f.code,f.name]);
         entity=f.code;
+        }
       }else if(action==="group_draw"){
         if(tournament.format!=="group_knockout"||tournament.is_demo)throw new HttpError(409,"Giải không hỗ trợ bốc thăm.");
         const {rows:groups}=await client.query("SELECT code FROM tournament_groups WHERE tournament_id=$1 ORDER BY code",[tid]);
         const {rows:teams}=await client.query("SELECT id,status,group_code FROM teams WHERE tournament_id=$1 ORDER BY id",[tid]);
-        const draw=balancedGroupDraw(teams,groups);
+        const redraw=body.redraw===true;
+        const draw=balancedGroupDraw(redraw?teams.map(t=>({...t,group_code:null})):teams,groups);
         for(const row of draw)await client.query("UPDATE teams SET group_code=$3 WHERE tournament_id=$1 AND id=$2",[tid,row.id,row.group]);
-        entity=tid;details={draw};
+        entity=tid;details={draw,redraw};
       }else if(action==="group_remove"){
         if(tournament.format!=="group_knockout")throw new HttpError(409,"Thể thức này không chia bảng.");
         const code=parseGroup({code:body.code,name:"Bảng"}).code;

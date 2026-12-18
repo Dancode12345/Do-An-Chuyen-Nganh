@@ -1,3 +1,4 @@
+import {groupPlan,runnerCut} from "../utils/group-format";
 import { useState,useEffect,useCallback } from "react";
 import { CalendarDays, Trophy, RefreshCw, Plus, Trash2 } from "lucide-react";
 import { useAuth,authRequest } from "../context/AuthContext";
@@ -63,12 +64,14 @@ function Workspace({tournament,onChanged}){
   const same=(a,b)=>a&&b&&a.points===b.points&&a.goalDifference===b.goalDifference&&a.goalsFor===b.goalsFor&&a.headToHeadPoints===b.headToHeadPoints;
   const groupTies=canAdvance&&!ko.length&&tournament.format==="group_knockout"?groups.filter(g=>{const r=standings.filter(t=>t.group===g.code);return same(r[0],r[1])||same(r[1],r[2]);}):[];
   const leagueTie=canFinish&&isLeague&&same(standings[0],standings[1]);
-  const rankReason=groupTies.length>0||leagueTie;
+  const [runnerGroups,setRunnerGroups]=useState([]);
+  const plan=tournament.format==="group_knockout"&&!ko.length?groupPlan(groups.length,standings.length):null;
+  const cut=canAdvance&&plan?runnerCut(groups,standings):null;
   const finalWinner=matches.find(m=>m.round==="Chung kết")?.winnerTeamId;
   const visible=matches.filter(m=>filter==="all"||m.status===filter);
   function setField(key,value){setForm(old=>({...old,[key]:value}));}
   function setEvent(i,key,value){setEvents(old=>old.map((e,j)=>i===j?{...e,[key]:value}:e));}
-  async function generate(e){e.preventDefault();const firstDate=schedule.firstDate||(canAdvance?nextDate:tournament.startsOn);if(await save(canAdvance?"advance":"generate",{...schedule,firstDate,rankChoices,reason},"Đã tạo lịch")){setSchedule(old=>({...old,firstDate:""}));setRankChoices({});setReason("");}}
+  async function generate(e){e.preventDefault();const firstDate=schedule.firstDate||(canAdvance?nextDate:tournament.startsOn);if(await save(canAdvance?"advance":"generate",{...schedule,firstDate,rankChoices,reason,runnerGroups:cut?.needed?runnerGroups:[]},"Đã tạo lịch")){setSchedule(old=>({...old,firstDate:""}));setRankChoices({});setRunnerGroups([]);setReason("");}}
   return <div className="mt-5 space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 p-3"><span className="text-sm font-black text-navypro">{tournament.name} — {tournament.season}</span><button type="button" className={btn} disabled={locked} onClick={()=>load()}><RefreshCw size={15}/> Tải lại</button></div>
     {error&&<p role="alert" className="rounded bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
@@ -81,6 +84,7 @@ function Workspace({tournament,onChanged}){
       {!readonly&&status==="draft"&&<p className="rounded bg-amber-50 p-3 text-sm">Mở đăng ký ở mục Quản lý giải đấu trước khi sinh lịch.</p>}
       {(canGenerate||canAdvance)&&<form onSubmit={generate} className="rounded-lg border bg-slate-50 p-4">
         <h3 className="font-black text-navypro">{canAdvance?"Tạo vòng loại trực tiếp tiếp theo":"Tự động sinh lịch thi đấu"}</h3>
+        {plan&&<p className="my-2 rounded bg-emerald-50 p-3 text-sm font-bold text-pitch">{groups.length} bảng · {plan.rule} {plan.runners<groups.length?"Xét đội nhì theo điểm, hiệu số và bàn thắng bình quân mỗi trận.":""}</p>}
         <p className="mt-1 text-xs text-slate-500">Mỗi đội tối đa một trận/ngày; hai khung giờ cách nhau tối thiểu 120 phút. Loại trực tiếp ghép theo thứ tự đăng ký; vòng bảng ghép vòng tròn. Có thể để trống giờ thứ hai.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm font-bold">Ngày bắt đầu<input className={input} type="date" required min={nextDate||tournament.startsOn||undefined} max={tournament.endsOn||undefined} value={schedule.firstDate||nextDate||tournament.startsOn||""} onChange={e=>setSchedule({...schedule,firstDate:e.target.value})}/></label>
@@ -89,7 +93,14 @@ function Workspace({tournament,onChanged}){
           <label className="text-sm font-bold">Sân thi đấu<input className={input} required maxLength={180} value={schedule.venue} onChange={e=>setSchedule({...schedule,venue:e.target.value})}/></label>
         </div>
         {groupTies.map(g=><div key={g.code} className="mt-3 rounded border border-amber-200 bg-amber-50 p-3"><p className="text-sm font-bold text-amber-900">{g.name}: còn đồng hạng. Xác nhận thứ tự theo điều lệ.</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{[0,1].map(i=><label key={i} className="text-sm font-bold">Hạng {i+1}<select className={input} required value={rankChoices[g.code]?.[i]||""} onChange={e=>setRankChoices(old=>({...old,[g.code]:[0,1].map(j=>i===j?e.target.value:old[g.code]?.[j]||"")}))}><option value="">Chọn đội</option>{standings.filter(r=>r.group===g.code&&same(r,standings.filter(x=>x.group===g.code)[i])).map(r=><option key={r.id} value={r.id}>{name(r.id)}</option>)}</select></label>)}</div></div>)}
-        {groupTies.length>0&&<label className="mt-3 block text-sm font-bold">Căn cứ phân định đồng hạng<input className={input} required maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
+        {!!cut?.needed&&<fieldset className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <legend className="text-sm font-bold">Chọn {cut.needed} suất nhì bảng còn đồng hạng</legend>
+          {cut.tied.map(r=><label key={r.group} className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={runnerGroups.includes(r.group)} onChange={e=>setRunnerGroups(e.target.checked?[...runnerGroups,r.group]:runnerGroups.filter(code=>code!==r.group))}/>
+            Nhì bảng {r.group} · {r.points} điểm · HS {r.goalDifference} · {r.goalsFor} bàn / {r.played} trận
+          </label>)}
+        </fieldset>}
+        {(groupTies.length>0||!!cut?.needed)&&<label className="mt-3 block text-sm font-bold">Căn cứ phân định đồng hạng<input className={input} required maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
         <button className={primary+" mt-4"} disabled={locked}><CalendarDays size={17}/>{canAdvance?"Tạo vòng tiếp theo":"Sinh lịch"}</button>
       </form>}
       {!readonly&&status==="registration"&&matches.length>0&&<div className="flex flex-wrap items-center gap-3 rounded bg-amber-50 p-3 text-sm"><span className="flex-1">Lịch đã lập. Hoàn thiện cầu thủ rồi nhấn Bắt đầu giải ở mục Quản lý giải đấu.</span><button type="button" className={btn} disabled={locked} onClick={()=>{if(window.confirm("Xóa toàn bộ lịch chưa thi đấu của giải này?"))save("reset",{},"Đã xóa lịch");}}>Xóa lịch để lập lại</button></div>}

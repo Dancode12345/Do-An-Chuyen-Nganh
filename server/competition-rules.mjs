@@ -1,3 +1,4 @@
+import {groupPlan,runnerCut} from "../src/utils/group-format.js";
 import { HttpError } from "./auth.mjs";
 import { calculateStandings } from "../src/utils/standings.js";
 
@@ -27,7 +28,7 @@ export function initialPairs(tournament,teams,groups){
   const approved=teams.filter(t=>t.status==="approved");
   if(approved.length<2||approved.length>32)throw new HttpError(409,"Bản MVP hỗ trợ từ 2 đến 32 đội đã duyệt.");
   if(tournament.format==="group_knockout"){
-    if(groups.length!==2||approved.some(t=>!groups.some(g=>g.code===t.group_code)))throw new HttpError(409,"Thể thức vòng bảng + loại trực tiếp hiện yêu cầu đúng hai bảng và mọi đội đã duyệt được phân bảng.");
+    if(!groupPlan(groups.length,approved.length)||new Set(groups.map(g=>g.code)).size!==groups.length||approved.some(t=>!groups.some(g=>g.code===t.group_code)))throw new HttpError(409,"Cần từ 2 đến 16 bảng và mọi đội đã duyệt phải được phân bảng.");
     const byGroup=groups.map(g=>approved.filter(t=>t.group_code===g.code).map(t=>t.id));
     if(byGroup.some(ids=>ids.length<2))throw new HttpError(409,"Mỗi bảng cần ít nhất hai đội đã duyệt.");
     const queues=groups.map((g,i)=>rrPairs(byGroup[i],g.code));
@@ -133,10 +134,37 @@ export function advancePairs(tournament,teams,groups,matches,body){
   const ko=matches.filter(m=>m.stage==="knockout");
   if(ko.some(m=>m.round_name==="Chung kết"))throw new HttpError(409,"Đã có trận chung kết.");
   if(tournament.format==="group_knockout"&&!ko.length){
-    if(groups.length!==2)throw new HttpError(409,"Cần đúng hai bảng.");
+
     const rows=calculateStandings(teams.filter(t=>t.status==="approved").map(t=>({id:t.id,name:t.name,group:t.group_code})),matches.map(m=>({stage:m.stage,status:m.status,homeTeamId:m.home_team_id,awayTeamId:m.away_team_id,homeScore:m.home_score,awayScore:m.away_score})));
-    const [a,b]=groups.map(g=>resolveRank(rows.filter(r=>r.group===g.code),2,body.rankChoices?.[g.code],body.reason));
-    return knockoutPairs([a[0],b[1],b[0],a[1]]);
+    const cut=runnerCut(groups,rows);
+    if(!cut)throw new HttpError(409,"Chưa đủ kết quả để xếp hạng các bảng.");
+    const ranks=groups.map(g=>resolveRank(rows.filter(r=>r.group===g.code),2,body.rankChoices?.[g.code],body.reason));
+    const qualified=new Set(cut.qualified.map(r=>r.group));
+    if(cut.needed){
+      const picks=body.runnerGroups;
+      if(!Array.isArray(picks)||picks.length!==cut.needed||new Set(picks).size!==cut.needed||
+        picks.some(code=>!cut.tied.some(r=>r.group===code))||
+        typeof body.reason!=="string"||!body.reason.trim()||body.reason.trim().length>300)
+        throw new HttpError(409,"Chọn đúng số đội nhì đồng hạng và ghi căn cứ phân định.");
+      for(const code of picks)qualified.add(code);
+    }
+    // Place reciprocal fixtures in opposite halves of a full bracket.
+    const ids=[];
+    if(qualified.size===groups.length){
+      for(const offset of [0,1])for(let i=offset;i<groups.length;i+=2)
+        ids.push(ranks[i][0],ranks[i^1][1]);
+    }else{
+      // Each qualifying runner plays the next group's winner, never its own.
+      const remaining=new Set(ranks.map(r=>r[0]));
+      groups.forEach((g,i)=>{
+        if(!qualified.has(g.code))return;
+        const winner=ranks[(i+1)%groups.length][0];
+        remaining.delete(winner);
+        ids.push(winner,ranks[i][1]);
+      });
+      ids.push(...remaining);
+    }
+    return knockoutPairs(ids);
   }
   if(!["group_knockout","knockout"].includes(tournament.format)||!ko.length)throw new HttpError(409,"Giải này không có vòng loại trực tiếp tiếp theo.");
   const order=["Vòng 32 đội","Vòng 16 đội","Tứ kết","Bán kết","Chung kết"];
