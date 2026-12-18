@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import {ChampionBadge} from "./ChampionHero";
 import CompetitionProfileFields from "./CompetitionProfileFields";
 import {competitionProfileText,defaultCompetitionProfile,TYPES} from "../utils/competition-profile";
-import { Plus, Pencil, Eye, EyeOff, Calendar, MapPin, RefreshCw } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, EyeOff, Calendar, MapPin, RefreshCw } from "lucide-react";
 
 const formatNames={round_robin:"Vòng tròn một lượt",group_knockout:"Vòng bảng + loại trực tiếp",knockout:"Loại trực tiếp",double_round_robin:"Vòng tròn lượt đi – lượt về"};
 const statusNames={draft:"Nháp",registration:"Mở đăng ký",in_progress:"Đang thi đấu",completed:"Đã kết thúc"};
@@ -10,6 +10,24 @@ const empty={maxTeams:8,name:"",season:"",organizer:"",venue:"",format:"group_kn
 const inputClass="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal disabled:bg-slate-100";
 const secondary="inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 px-3 py-2 text-xs font-bold text-navypro hover:bg-slate-50 disabled:opacity-50";
 export default function TournamentManager({tournaments,loading,busy,onReload,onSave,hasOverview,onRoster,onCompetition,onContent,canMarkDemo}){
+  const dialog=useRef(null);
+  const [target,setTarget]=useState(null);
+  const [confirmation,setConfirmation]=useState("");
+  function askDelete(t){
+    setTarget(t);
+    setConfirmation("");
+  }
+  useEffect(()=>{if(target)dialog.current.showModal();},[target]);
+  async function removeTournament(event){
+    event.preventDefault();
+    if(!target||busy||loading||confirmation.trim()!==target.name.trim())return;
+    const ok=await onSave("PATCH",{
+      action:"delete",tournamentId:target.id,confirmName:confirmation,
+      confirmSeason:target.season,confirmStatus:target.status
+    },"Đã xóa giải "+target.name+" · "+target.season+".");
+    if(ok&&editor?.id===target.id)setEditor(null);
+    dialog.current?.close();
+  }
   const [editor,setEditor]=useState(null);
   const [form,setForm]=useState(empty);
   const [search,setSearch]=useState("");
@@ -29,6 +47,27 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
   const visible=tournaments.filter(t=>(filter==="all"||t.status===filter)&&(sportFilter==="all"||(t.competitionProfile?.type||"unclassified")===sportFilter)&&[t.name,t.season,t.organizer,competitionProfileText(t.competitionProfile)].some(v=>String(v||"").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))));
   const action=(t,action,message,confirm)=>{if(!confirm||window.confirm(confirm))onSave("PATCH",{tournamentId:t.id,action},message);};
   return <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 md:p-6">
+    <dialog ref={dialog} aria-labelledby="delete-title" onClose={()=>setTarget(null)}
+      onCancel={e=>{if(busy)e.preventDefault();}}
+      className="m-auto w-11/12 max-w-md rounded-2xl bg-white p-0 text-navypro shadow-xl backdrop:bg-slate-950/60">
+      {target&&<form onSubmit={removeTournament} className="space-y-4 p-6">
+        <h3 id="delete-title" className="flex items-center gap-2 text-xl font-black text-red-700"><Trash2 size={22}/>Xóa vĩnh viễn giải đấu?</h3>
+        <div className="rounded-lg bg-slate-50 p-3">
+          <p className="break-words font-black">{target.name}</p>
+          <p className="text-sm">{target.season} · {statusNames[target.status]} · {target.registeredTeams} đội đăng ký</p>
+        </div>
+        <p className="text-sm">Toàn bộ đội, cầu thủ, lịch, kết quả, tin tức, hình ảnh và phân công của giải sẽ bị xóa. Tài khoản người dùng vẫn được giữ lại.</p>
+        <p className="text-sm font-bold text-red-700">Không thể hoàn tác. Nếu chỉ muốn gỡ khỏi trang công khai, hãy dùng Ẩn giải.</p>
+        <label className="block text-sm font-bold">Nhập đúng tên giải để xác nhận
+          <input className={inputClass} autoComplete="off" required value={confirmation} disabled={busy} onChange={e=>setConfirmation(e.target.value)}/>
+        </label>
+        <div className="flex justify-end gap-3">
+          <button className={secondary} type="button" disabled={busy} onClick={()=>dialog.current.close()}>Hủy</button>
+          <button type="submit" disabled={busy||loading||confirmation.trim()!==target.name.trim()}
+            className="rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-40">{busy?"Đang xóa…":"Xóa vĩnh viễn"}</button>
+        </div>
+      </form>}
+    </dialog>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-xl font-black text-navypro">Quản lý giải đấu</h2><p className="mt-1 text-sm text-slate-500">Tạo, chỉnh sửa, mở đăng ký và công bố từng giải.</p></div>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={onReload} disabled={loading||busy} className={secondary}><RefreshCw size={15}/> Tải lại</button><button type="button" onClick={startCreate} disabled={loading||busy||!hasOverview} className="inline-flex items-center gap-2 rounded bg-pitch px-4 py-2.5 text-sm font-black text-white disabled:opacity-50"><Plus size={18}/> Tạo giải đấu</button></div>
@@ -88,6 +127,11 @@ export default function TournamentManager({tournaments,loading,busy,onReload,onS
           {t.status==="registration"&&<button type="button" disabled={busy||loading} onClick={()=>action(t,"start","Đã chuyển giải sang đang thi đấu.","Bắt đầu giải? Hệ thống yêu cầu ít nhất một trận đã được lập lịch.")} className={secondary}>Bắt đầu giải</button>}
           {t.isPublished?<button type="button" disabled={busy||loading} onClick={()=>action(t,"unpublish","Đã ẩn giải khỏi trang công khai.","Ẩn giải khỏi trang công khai? Dữ liệu vẫn được giữ nguyên.")} className={secondary}><EyeOff size={15}/> Ẩn giải</button>:t.status!=="draft"&&<button type="button" disabled={busy||loading} onClick={()=>action(t,"publish","Đã công bố giải đấu.","Công bố giải trên trang chủ?")} className={secondary}><Eye size={15}/> Công bố</button>}
           {t.isPublished&&<a className={secondary} href={"?tournament="+encodeURIComponent(t.id)+"#/"}>Xem công khai</a>}
+          <button type="button" disabled={busy||loading} onClick={()=>askDelete(t)}
+            aria-label={"Xóa giải "+t.name+" "+t.season}
+            className="ml-auto inline-flex items-center gap-1.5 rounded border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+            <Trash2 size={15}/> Xóa giải
+          </button>
         </div>
       </article>)}
     </div>

@@ -96,9 +96,20 @@ export async function createTournament(pool,actor,body){
 export async function updateTournament(pool,actor,body){
   const action=body.action,id=body.tournamentId;
   if(action==="mark_demo")requireAdmin(actor);
-  if(!["edit","open_registration","publish","unpublish","start","mark_demo","registration_enable","registration_disable"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
+  if(!["delete","edit","open_registration","publish","unpublish","start","mark_demo","registration_enable","registration_disable"].includes(action))throw new HttpError(400,"Thao tác giải đấu không hợp lệ.");
   return withActorTransaction(pool,actor,async client=>{
     const current=await lockTournament(client,actor,id);
+    if(action==="delete"){
+      if(typeof body.confirmName!=="string" || body.confirmName.trim()!==current.name.trim()
+        || body.confirmSeason!==current.season || body.confirmStatus!==current.status){
+        throw new HttpError(409,"Tên xác nhận không khớp hoặc giải đã thay đổi. Hãy tải lại và kiểm tra giải.");
+      }
+      // Audit survives the cascade via entity_id and ON DELETE SET NULL.
+      await recordAudit(client,actor,id,"delete",{name:current.name,season:current.season,status:current.status});
+      const result=await client.query("DELETE FROM tournaments WHERE id=$1 RETURNING id",[id]);
+      if(result.rowCount!==1)throw new HttpError(409,"Không thể xóa giải. Hãy tải lại danh sách.");
+      return {id,deleted:true};
+    }
     let row;
     if(action==="registration_enable"||action==="registration_disable"){
       const enable=action==="registration_enable";
